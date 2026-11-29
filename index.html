@@ -226,9 +226,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" class="btn" id="mNext" aria-label="다음 달" style="flex:0 0 56px">&#8250;</button>
       </div>
       <div class="seg" role="group" aria-label="먼쓸리 합산 종류" style="margin:0">
-        <button type="button" data-mf="run" aria-pressed="false">RUN</button>
-        <button type="button" data-mf="trail" aria-pressed="false">TRAIL RUN</button>
-        <button type="button" data-mf="runtrail" aria-pressed="true">RUN +<br>TRAIL RUN</button>
+        <button type="button" data-mf="all" aria-pressed="true">ALL</button>
+        <button type="button" data-mf="runtrail" aria-pressed="false">RUN + TRAIL</button>
         <button type="button" data-mf="hike" aria-pressed="false">HIKE</button>
       </div>
     </div>
@@ -1715,9 +1714,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 먼쓸리 모드 — 한 달 기록을 합산해서 보여줌
   // =========================================================
   var MONTH_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-  var MFILTER_TYPES = { run: ['run'], trail: ['trail'], runtrail: ['run', 'trail'], hike: ['hike'] };
-  var MFILTER_LABEL = { run: 'RUN', trail: 'TRAIL RUN', runtrail: 'RUN + TRAIL', hike: 'HIKE' };
-  var MFILTER_KO = { run: '러닝', trail: '트레일러닝', runtrail: '러닝 + 트레일러닝', hike: '하이킹' };
+  var MFILTER_TYPES = { all: ['run', 'trail', 'hike'], run: ['run'], trail: ['trail'], runtrail: ['run', 'trail'], hike: ['hike'] };
+  var MFILTER_LABEL = { all: 'ALL', run: 'RUN', trail: 'TRAIL RUN', runtrail: 'RUN + TRAIL', hike: 'HIKE' };
+  var MFILTER_KO = { all: '러닝 + 트레일러닝 + 하이킹', run: '러닝', trail: '트레일러닝', runtrail: '러닝 + 트레일러닝', hike: '하이킹' };
   // 기록을 불러오기 전 미리보기용 예시 달 (2026년 10월)
   var SAMPLE_MONTH = (function () {
     var D = { 2: [8.1, 'run', 330, 40], 4: [12.4, 'run', 342, 95], 5: [6.0, 'run', 318, 22], 8: [10.2, 'run', 326, 48], 11: [18.6, 'trail', 612, 980],
@@ -1725,15 +1724,27 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       22: [12.0, 'run', 324, 60], 25: [21.1, 'run', 318, 110], 26: [11.2, 'hike', 980, 820], 27: [6.2, 'run', 340, 20], 29: [10.5, 'run', 322, 44], 31: [15.0, 'trail', 590, 860] };
     return Object.keys(D).map(function (d) { var r = D[d]; return { date: '2026.10.' + String(d).padStart(2, '0'), km: r[0], type: r[1], paceSec: r[2], timeSec: r[0] * r[2], elevGain: r[3], name: '' }; });
   })();
-  var mode = 'daily', mFilter = 'runtrail', monthKey = null;
+  var mode = 'daily', mFilter = 'all', monthKey = null;
 
   function monthPool() { return (src !== 'manual' && workouts[src] && workouts[src].length) ? workouts[src] : SAMPLE_MONTH; }
   function monthKeys() {
     var seen = {}, ks = [];
     monthPool().forEach(function (w) { var k = String(w.date).slice(0, 7); if (/^\d{4}\.\d{2}$/.test(k) && !seen[k]) { seen[k] = 1; ks.push(k); } });
+    // 기본 선택 달(오늘 기준)은 기록이 없어도 목록에 넣음
+    if (monthPool() !== SAMPLE_MONTH) { var dk = defaultMonthKey(); if (!seen[dk]) ks.push(dk); }
     return ks.sort().reverse();
   }
-  function currentMonthKey() { var ks = monthKeys(); if (!monthKey || ks.indexOf(monthKey) === -1) monthKey = ks[0] || '2026.10'; return monthKey; }
+  // 기본 달: 오늘이 1~9일이면 지난달, 10일부터는 이번 달
+  function defaultMonthKey() {
+    var t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1;
+    if (t.getDate() < 10) { m -= 1; if (m < 1) { m = 12; y -= 1; } }
+    return y + '.' + String(m).padStart(2, '0');
+  }
+  function currentMonthKey() {
+    var ks = monthKeys();
+    if (!monthKey || ks.indexOf(monthKey) === -1) { var dk = defaultMonthKey(); monthKey = ks.indexOf(dk) !== -1 ? dk : (ks[0] || '2026.10'); }
+    return monthKey;
+  }
   function monthTypes() { return MFILTER_TYPES[mFilter]; }
   function monthAgg(types, k) {
     var key = currentMonthKey(), y = +key.slice(0, 4), m = +key.slice(5, 7);
