@@ -2284,6 +2284,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   (function () { var d = new Date(); $('inDate').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   function calcManualTime() { var km = num($('inDist').value), ps = parseClock($('inPace').value); $('inTime').value = km > 0 && ps > 0 ? fmtTime(km * ps) : ''; }
   calcManualTime();
+  // 페이스: 숫자 키패드에는 ':'가 없어서 숫자만 쳐도 자동으로 '분:초' 형태로 맞춤 (530 → 5:30, 1026 → 10:26)
+  $('inPace').addEventListener('input', function (e) {
+    var el = e.target, d = el.value.replace(/[^0-9]/g, '').slice(0, 4);
+    el.value = d.length >= 3 ? d.slice(0, -2) + ':' + d.slice(-2) : d;
+  });
   ['inDist', 'inPace'].forEach(function (id) { $(id).addEventListener('input', calcManualTime); });
   ['inDate', 'inDist', 'inPace', 'inTime', 'inElev'].forEach(function (id) { $(id).addEventListener('change', function () { calcManualTime(); onRecordChanged(); }); });
   function loadTitleFont() { try { document.fonts.load('600 19px "Pretendard Variable"', ($('inTitle').value || '') + '러닝트레일하이킹0123456789.'); } catch (e) {} }
