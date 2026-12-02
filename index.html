@@ -156,13 +156,13 @@ body.feLock .overlay{z-index:950}
 .feX{width:44px;height:44px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}
 .feTitle{font-family:RMAnton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.01em}
 .feSave{height:36px;padding:0 16px;border:1.5px solid var(--line,#111);background:var(--pri,#FC4C02);color:#111;font-weight:700;font-size:14px}
-.feStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--stage,#E2DDD2)}
+.feStage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--stage,#E2DDD2)}
 .feStage canvas#view{max-height:none;max-width:none;border-radius:0}
-.feTabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--line,#111);border-bottom:1.5px solid var(--line,#111)}
+.feTabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr) 44px;border-top:1.5px solid var(--line,#111);border-bottom:1.5px solid var(--line,#111)}
 .feTabs button{height:40px;border:0;border-left:1.5px solid var(--line,#111);background:transparent;color:inherit;font-weight:700;font-size:13px}
 .feTabs button:first-child{border-left:0}
 .feTabs button[aria-pressed="true"]{background:#111;color:#EFEBE3}
-.feP{flex:none;height:178px;box-sizing:border-box;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.feP{flex:none;height:200px;box-sizing:border-box;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overflow-y:auto}
 .feP.feHide{display:none}
 .feScroll{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:2px}.feP .feScroll button{flex:none;min-width:72px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 8px}
 .feP .feFontBtn{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px}.feFontBtn small{font-size:9px;font-weight:700;letter-spacing:.04em}
@@ -186,6 +186,12 @@ body.feLock .overlay{z-index:950}
 .feSheet.hidden{display:none}
 .feSheetIn{width:100%;background:var(--bg,#EFEBE3);border-top:1.5px solid #111;padding:16px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .feSheet .feGrid2 button{min-height:52px;font-size:15px}
+.fePlay{position:absolute;right:10px;bottom:10px;z-index:2;height:36px;padding:0 12px;display:flex;align-items:center;gap:6px;border:1.5px solid #111;background:#F7F4EE;color:#111;font-weight:700;font-size:13px}
+.feTabs .feFold{border-left:1.5px solid var(--line,#111);display:flex;align-items:center;justify-content:center;padding:0}
+.feBackWrap{display:flex;align-items:center;gap:8px}
+.feP .feBack{min-height:32px;display:flex;align-items:center;gap:2px;padding:0 8px 0 4px;font-size:12px}
+.feP .feFontBtn{height:44px;min-height:44px;padding:0 4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.feText{flex:1;height:38px;border:1.5px solid var(--line,#111);background:#fff;padding:0 10px;font:inherit;font-size:15px;color:#111;min-width:0}
 </style>
 </head>
 <body>
@@ -605,6 +611,8 @@ body.feLock .overlay{z-index:950}
     if (MI && Array.isArray(w.elevProfile)) w = Object.assign({}, w, { elevProfile: w.elevProfile.map(function (q) { return [q[0] / 1.609344, q[1] * 3.28084]; }) });
     return { date: String(w.date || '').replace(/-/g, '.'), km: km, paceSec: paceSec, timeSec: timeSec, elevGain: num(w.elevGain) * elevF, type: classify(w), name: w.name || w.title || '',
       activityId: w.activityId || null, elevProfile: validProfile(w.elevProfile), route: toRoute(w.polyline),
+      hrProfile: validProfile(MI && Array.isArray(w.hrProfile) ? w.hrProfile.map(function (q) { return [q[0] / 1.609344, q[1]]; }) : w.hrProfile),
+      paceProfile: validProfile(MI && Array.isArray(w.paceProfile) ? w.paceProfile.map(function (q) { return [q[0] / 1.609344, q[1] * 1.609344]; }) : w.paceProfile),
       start: validLL(w.start) || firstLL(w.polyline), summit: validLL(w.summit), startTime: w.startTime || '' };
   }
   // GPS 경로: 스트라바는 인코딩된 문자열, 가민은 [{lat, lon}] → 화면용 평면 좌표 [[x, y]]
@@ -2277,6 +2285,7 @@ body.feLock .overlay{z-index:950}
       if (n !== lastLoop) { lastLoop = n; if (media && media.type === 'video') { try { media.el.currentTime = trimStart; media.el.play().catch(function () {}); } catch (e) {} } }
       if (media && media.type === 'video' && media.el.currentTime > trimStart + CLIP / 1000 - 0.05) { try { media.el.currentTime = trimStart; } catch (e) {} }
     }
+    if (!exporting && freeOpen && st.layout === 'free') t = Math.min(performance.now() - t0, FREE_ANIM); // FREE MODE 편집 중: 한 번만 움직이고 멈춤
     render(t);
     if (exporting && exportT0 && t >= CLIP) finishExport();
     requestAnimationFrame(loop);
@@ -2410,6 +2419,8 @@ body.feLock .overlay{z-index:950}
       var res = await fetch(SERVER + '/api/strava/elevation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tk, activityId: w.activityId }) });
       var json = await res.json();
       w.elevProfile = validProfile(json && json.elevProfile);
+      if (json && json.hrProfile) w.hrProfile = validProfile(json.hrProfile);
+      if (json && json.paceProfile) w.paceProfile = validProfile(json.paceProfile);
       if (json && json.summit) w.summit = validLL(json.summit);
       if (w.elevProfile && record === w) restartAnim();
     } catch (e) { console.error(e); }
@@ -2491,23 +2502,24 @@ body.feLock .overlay{z-index:950}
   });
 
   // =========================================================
-  // FREE 모드 (테스트 버전 전용: html에 rm-free) — 기록 요소를 영상 위에 직접 배치
+  // FREE MODE (테스트 버전 전용: html에 rm-free) — 기록 요소를 영상 위에 직접 배치
   // 요소 위치는 화면 폭·높이 대비 비율(x, y = 왼쪽 위)로 저장 → 비율을 바꿔도 같은 자리
   // =========================================================
   var FREEMODE = document.documentElement.classList.contains('rm-free');
   var freeOpen = false, freeSel = null, freeDrag = null, freeSnap = null, freeBoxes = {}, freeTab = 'el', freeHome = null;
-  // 데이터 폰트 (거리 외 나머지 요소)
+  var FREE_ANIM = 3200; // 편집 중에는 이 시간까지만 움직이고 멈춤 (미리보기 버튼으로 다시 재생)
+  // 나머지 데이터 폰트
   var FREE_FONTS = [
-    { id: 'heros', name: 'HEROS', f: function (s) { return HELV(s); } },
-    { id: 'anton', name: 'ANTON', f: function (s) { return ANTON(s); } },
-    { id: 'wide', name: 'WIDE', f: function (s) { return Math.round(s * 0.74) + 'px RMGothic, sans-serif'; } } // 넓은 폰트라 조금 작게
+    { id: 'heros', f: function (s) { return HELV(s); } },
+    { id: 'anton', f: function (s) { return ANTON(s); } },
+    { id: 'wide', f: function (s) { return Math.round(s * 0.74) + 'px RMGothic, sans-serif'; } } // 넓은 폰트라 조금 작게
   ];
-  // 거리 숫자 전용 폰트 (모두 무료 라이선스: OFL / GUST)
+  // 거리 숫자 폰트 (KILOMETERS도 같은 폰트)
   var FREE_NUMFONTS = [
-    { id: 'anton', name: 'ANTON', css: '{s}px RMAnton, Impact, sans-serif' },
-    { id: 'gothic', name: 'WIDE', css: '{s}px RMGothic, sans-serif' },
-    { id: 'bigsh', name: 'BIG SHOULDERS', css: '{s}px RMBigSh, sans-serif' },
-    { id: 'ex', name: 'EX', css: '{s}px RMEX, sans-serif' }
+    { id: 'anton', css: '{s}px RMAnton, Impact, sans-serif' },
+    { id: 'gothic', css: '{s}px RMGothic, sans-serif' },
+    { id: 'bigsh', css: '{s}px RMBigSh, sans-serif' },
+    { id: 'ex', css: '{s}px RMEX, sans-serif' }
   ];
   function freeNumFont(s) {
     var F = FREE_NUMFONTS.filter(function (x) { return x.id === free.sty.num; })[0] || FREE_NUMFONTS[0];
@@ -2516,22 +2528,25 @@ body.feLock .overlay{z-index:950}
   var FREE_COLORS = ['#FFFFFF', '#D7FF3A', '#FC4C02', '#0B0B0B', '#FE1721', '#7FB2FF'];
   var FREE_BGS = [{ id: 'none', name: '없음' }, { id: 'box', name: '박스' }, { id: 'semi', name: '반투명' }, { id: 'shadow', name: '그림자' }];
   var FREE_DEF = [
-    { id: 'date', name: '날짜·제목', on: true, x: 0.067, y: 0.11, s: 1 },
+    { id: 'date', name: '날짜', on: true, x: 0.067, y: 0.11, s: 1 },
+    { id: 'title', name: '제목', on: false, x: 0.067, y: 0.15, s: 1 },
     { id: 'route', name: '코스맵', on: true, x: 0.6, y: 0.14, s: 1 },
     { id: 'dist', name: '거리', on: true, x: 0.067, y: 0.55, s: 1 },
     { id: 'pace', name: '페이스', on: true, x: 0.067, y: 0.84, s: 1 },
     { id: 'time', name: '시간', on: true, x: 0.38, y: 0.84, s: 1 },
     { id: 'elev', name: '고도', on: true, x: 0.66, y: 0.84, s: 1 },
-    { id: 'graph', name: '고도 그래프', on: false, x: 0.067, y: 0.42, s: 1 },
-    { id: 'wx', name: '날씨', on: false, x: 0.067, y: 0.16, s: 1 },
-    { id: 'brand', name: 'RUNIMATE', on: false, x: 0.62, y: 0.11, s: 1 }
+    { id: 'graph', name: '고도 그래프', on: false, x: 0.067, y: 0.29, s: 1 },
+    { id: 'hrg', name: '심박 그래프', on: false, x: 0.067, y: 0.42, s: 1 },
+    { id: 'pcg', name: '페이스 그래프', on: false, x: 0.38, y: 0.29, s: 1 },
+    { id: 'wx', name: '날씨', on: false, x: 0.067, y: 0.2, s: 1 }
   ];
-  var free = { els: JSON.parse(JSON.stringify(FREE_DEF)), sty: { font: 'heros', num: 'anton', color: '#FFFFFF', bg: 'none' } };
+  var free = { els: JSON.parse(JSON.stringify(FREE_DEF)), sty: { font: 'heros', num: 'anton', color: '#FFFFFF', bg: 'none', ta: 'left' } };
   try {
     var fs0 = JSON.parse(localStorage.getItem('rm_free') || 'null');
     if (fs0 && fs0.els && fs0.sty) {
       free.sty = Object.assign(free.sty, fs0.sty);
-      free.els = FREE_DEF.map(function (d) { var o = fs0.els.filter(function (e) { return e.id === d.id; })[0]; return Object.assign({}, d, o || {}); });
+      if (free.sty.ta !== 'center') free.sty.ta = 'left';
+      free.els = FREE_DEF.map(function (d) { var o = fs0.els.filter(function (e) { return e.id === d.id; })[0]; return Object.assign({}, d, o || {}, { name: d.name }); });
       var ord = fs0.els.map(function (e) { return e.id; }), ix = function (e) { var i = ord.indexOf(e.id); return i < 0 ? 999 : i; };
       free.els.sort(function (a, b) { return ix(a) - ix(b); });
     }
@@ -2539,35 +2554,65 @@ body.feLock .overlay{z-index:950}
   function freeSave() { try { localStorage.setItem('rm_free', JSON.stringify(free)); } catch (e) {} }
   function freeEl(id) { return free.els.filter(function (e) { return e.id === id; })[0]; }
   function freeFont(s) { var F = FREE_FONTS.filter(function (x) { return x.id === free.sty.font; })[0] || FREE_FONTS[0]; return F.f(s); }
+  // 심박·페이스 그래프 데이터: 실제 기록이면 그 기록 것, 기록을 고르기 전이면 예시
+  function sampleProfile(kind) {
+    var E = SAMPLE_ELEV && SAMPLE_ELEV.length > 2 ? SAMPLE_ELEV : [[0, 0], [10, 0], [21.3, 0]], n = E.length;
+    return E.map(function (q, i) { var u = i / (n - 1);
+      return kind === 'hr' ? [q[0], Math.round(128 + 30 * u + 6 * Math.sin(u * 19))] : [q[0], Math.round(335 + 45 * Math.sin(u * 7.3) + 12 * Math.sin(u * 23))]; });
+  }
+  function hrProfileNow() { if (mode === 'monthly') return null; if (src !== 'manual' && record) return record.hrProfile || null; return sampleProfile('hr'); }
+  function paceProfileNow() { if (mode === 'monthly') return null; if (src !== 'manual' && record) return record.paceProfile || null; return sampleProfile('pace'); }
+  function freeTitle(d) { return ((d && d.title) || '').trim(); }
   function freeAvail(id) {
     if (id === 'route') return !!routeNow();
     if (id === 'graph') { var E = elevProfileNow(); return !!(E && E.length > 2); }
+    if (id === 'hrg') { var H = hrProfileNow(); return !!(H && H.length > 2); }
+    if (id === 'pcg') { var Q = paceProfileNow(); return !!(Q && Q.length > 2); }
     if (id === 'wx') return !!wxNow();
     return true;
   }
-  // 요소 크기 (배율 1 기준, 디자인 단위)
-  function freeSize(c, el, v, d) {
-    switch (el.id) {
-      case 'dist': return { w: Math.max(measure(c, v.dist, freeNumFont(72)), measure(c, 'KILOMETERS', freeNumFont(13), 2)), h: 76 };
-      case 'pace': case 'time': case 'elev':
-        var fv = freeVal(el.id, v); return { w: Math.max(measure(c, fv[0], HELV(9), 1.5), measure(c, fv[1], freeFont(20))), h: 33 };
-      case 'date': return { w: Math.max(10, measure(c, freeDateText(d), freeFont(12))), h: 13 };
-      case 'route': return { w: 110, h: 110 };
-      case 'graph': return { w: 200, h: 56 };
-      case 'wx': return { w: 30 + measure(c, wxNow() ? wxTemp() : '', freeFont(20)), h: 24 };
-      case 'brand': return { w: measure(c, 'RUNIMATE', HELV(11), 2.5), h: 11 };
-    }
-    return { w: 40, h: 20 };
-  }
+  function freeTitleFont(s, txt) { return /[가-힣ㄱ-ㅎ]/.test(txt) ? PRET(s, 700) : freeFont(s); } // 한글 제목은 Pretendard Bold
+  function capH(c, font, s) { setFont(c, font); var m = c.measureText(s || '0'); return m.actualBoundingBoxAscent || 14; }
   function freeVal(id, v) {
     if (id === 'pace') return ['PACE', v.pace + ' /KM'];
     if (id === 'time') return ['TIME', v.time];
     return ['ELEV', '+' + v.elev + ' M'];
   }
-  function freeDateText(d) { var t = (d.title || '').trim(); return (d.ymd || '') + (t ? ' · ' + t : ''); }
+  // 요소 크기 (배율 1 기준). 숫자가 올라가는 동안 흔들리지 않게 v는 최종값으로 잼
+  function freeSize(c, el, v, d) {
+    switch (el.id) {
+      case 'dist': return { w: Math.max(measure(c, v.dist, freeNumFont(72)), measure(c, 'KILOMETERS', freeNumFont(13), 2)), h: 76 };
+      case 'pace': case 'time': case 'elev':
+        var fv = freeVal(el.id, v); return { w: Math.max(measure(c, fv[0], HELV(9), 1.5), measure(c, fv[1], freeFont(20))), h: 33 };
+      case 'date': return { w: Math.max(10, measure(c, d.ymd || '', freeFont(12))), h: 13 };
+      case 'title': var tt = freeTitle(d) || '제목을 입력하세요'; return { w: Math.max(40, measure(c, tt, freeTitleFont(18, tt))), h: 20 };
+      case 'route': return { w: 110, h: 110 };
+      case 'graph': case 'hrg': case 'pcg': return { w: 200, h: 58 };
+      case 'wx':
+        var tw = measure(c, wxNow() ? wxTemp() : '', freeFont(20)), ah = capH(c, freeFont(20), '0');
+        return el.wxv === 'v' ? { w: Math.max(32, tw), h: 32 + 8 + ah } : { w: 32 + 8 + tw, h: 32 };
+    }
+    return { w: 40, h: 20 };
+  }
+  // 심박·페이스 선그래프 (페이스는 빠를수록 위)
+  function freeGraph(c, P, w, h, p, A, label, val, invert) {
+    var mn = Infinity, mx = -Infinity, d0 = P[0][0], km = P[P.length - 1][0] - d0 || 1;
+    P.forEach(function (q) { mn = Math.min(mn, q[1]); mx = Math.max(mx, q[1]); });
+    if (mx - mn < 1) { mn -= 1; mx += 1; }
+    var gy = 16, gh = h - gy;
+    function X(q) { return (q[0] - d0) / km * w; }
+    function Y(v) { var u = (v - mn) / (mx - mn); return gy + (invert ? u : 1 - u) * gh; }
+    function path(close) { c.beginPath(); P.forEach(function (q, i) { if (i) c.lineTo(X(q), Y(q[1])); else c.moveTo(X(q), Y(q[1])); }); if (close) { c.lineTo(w, h); c.lineTo(0, h); c.closePath(); } }
+    c.save(); c.beginPath(); c.rect(-2, 0, w * clamp(p, 0, 1) + 2, h + 4); c.clip();
+    path(true); c.globalAlpha *= 0.22; c.fillStyle = A; c.fill(); c.globalAlpha /= 0.22;
+    path(false); c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = A; c.stroke();
+    c.restore();
+    text(c, label, 0, 9, HELV(9), '#F4F4F0', 'left', 1.5);
+    text(c, val, w, 9, HELV(9), A, 'right', 1);
+  }
   function freeDrawEl(c, el, w, h, v, d, t, col) {
-    // 글자 정렬: 요소 상자 안에서 왼쪽/가운데/오른쪽 (요소 위치는 그대로)
-    var ta = el.ta || 'left', ax = ta === 'center' ? w / 2 : ta === 'right' ? w : 0;
+    var ta = free.sty.ta === 'center' ? 'center' : 'left', ax = ta === 'center' ? w / 2 : 0, gp = ease((t - HOLD) / COUNT);
+    var acc = col === '#FFFFFF' ? '#FC4C02' : col;
     switch (el.id) {
       case 'dist':
         text(c, v.dist, ax, 56, freeNumFont(72), col, ta);
@@ -2576,23 +2621,40 @@ body.feLock .overlay{z-index:950}
         var fv = freeVal(el.id, v);
         c.save(); c.globalAlpha *= 0.8; text(c, fv[0], ax, 8, HELV(9), col, ta, 1.5); c.restore();
         text(c, fv[1], ax, 31, freeFont(20), col, ta); break;
-      case 'date': text(c, freeDateText(d), ax, 11, freeFont(12), col, ta); break;
+      case 'date': text(c, d.ymd || '', ax, 11, freeFont(12), col, ta); break;
+      case 'title':
+        var tt = freeTitle(d);
+        if (tt) text(c, tt, ax, 16, freeTitleFont(18, tt), col, ta);
+        else if (freeOpen && !exporting) { c.save(); c.globalAlpha *= 0.45; text(c, '제목을 입력하세요', ax, 16, PRET(18, 700), col, ta); c.restore(); }
+        break;
       case 'route':
         var P = routeNow(); if (!P) break;
-        drawRoute(c, fitRoute(P, [4, 4, 102, 102]), ease((t - HOLD) / COUNT), { ghost: 'rgba(255,255,255,0.35)', color: col === '#0B0B0B' ? '#0B0B0B' : (col === '#FFFFFF' ? '#FC4C02' : col), w: 3, shadow: true }); break;
+        drawRoute(c, fitRoute(P, [4, 4, 102, 102]), gp, { ghost: 'rgba(255,255,255,0.35)', color: col === '#0B0B0B' ? '#0B0B0B' : acc, w: 3, shadow: true }); break;
       case 'graph':
-        var E = elevProfileNow(); if (E && E.length > 2) drawElevArea(c, E, [0, 14, 200, 42], ease((t - HOLD) / COUNT), col === '#FFFFFF' ? '#FC4C02' : col); break;
+        var E = elevProfileNow(); if (E && E.length > 2) drawElevArea(c, E, [0, 16, 200, 42], gp, acc); break;
+      case 'hrg':
+        var H = hrProfileNow(); if (!H || H.length < 3) break;
+        var hav = Math.round(H.reduce(function (a, q) { return a + q[1]; }, 0) / H.length);
+        freeGraph(c, H, w, h, gp, acc, 'HEART RATE', 'AVG ' + hav + ' BPM', false); break;
+      case 'pcg':
+        var Q = paceProfileNow(); if (!Q || Q.length < 3) break;
+        var qv = Q.reduce(function (a, q) { return a + q[1]; }, 0) / Q.length;
+        freeGraph(c, Q, w, h, gp, acc, 'PACE', 'AVG ' + fmtPace(qv) + ' /KM', true); break;
       case 'wx':
         var W0 = wxNow(); if (!W0) break;
-        wxIcon(c, W0.code, 0, 0, 24, col); text(c, wxTemp(), 30, 20, freeFont(20), col); break;
-      case 'brand': text(c, 'RUNIMATE', 0, 10, HELV(11), col, 'left', 2.5); break;
+        var tf = freeFont(20), tw = measure(c, wxTemp(), tf), ah = capH(c, tf, '0');
+        if (el.wxv === 'v') { wxIcon(c, W0.code, (w - 32) / 2, 0, 32, col); text(c, wxTemp(), w / 2, 40 + ah, tf, col, 'center'); }
+        else { wxIcon(c, W0.code, 0, 0, 32, col); text(c, wxTemp(), 40, 16 + ah / 2, tf, col); } // 아이콘 세로 가운데에 글자 맞춤
+        break;
     }
   }
   function drawFreeEls(c, f, t, v, d) {
     var main = c === ctx; if (main) freeBoxes = {};
+    var vF = vals(d, 1); // 상자 크기는 최종값 기준 → 카운트업 중 좌우 흔들림 없음
     free.els.forEach(function (el, i) {
       if (!el.on || !freeAvail(el.id)) return;
-      var sz = freeSize(c, el, v, d), x = el.x * f.W, y = el.y * f.H, s = el.s || 1;
+      if (el.id === 'title' && !freeTitle(d) && !(freeOpen && !exporting && main)) return;
+      var sz = freeSize(c, el, vF, d), x = el.x * f.W, y = el.y * f.H, s = el.s || 1;
       if (main) freeBoxes[el.id] = { x: x, y: y, w: sz.w * s, h: sz.h * s };
       var a = ease((t - 150 - i * 110) / 500), col = el.color || free.sty.color;
       fade(c, a, (1 - a) * 8, function () {
@@ -2660,7 +2722,7 @@ body.feLock .overlay{z-index:950}
     var hit = freeHit(p);
     if (hit) {
       var el = freeEl(hit), f = st.fmt;
-      if ($('feP').classList.contains('feHide')) { $('feP').classList.remove('feHide'); freeTab = 'el'; setTimeout(feFit, 0); }
+      if ($('feP').classList.contains('feHide') || freeTab !== 'el') { freeTab = 'el'; feSetPanel(true); }
       freeSel = hit; freeDrag = { mode: 'drag', id: hit, ox: p.x - el.x * f.W, oy: p.y - el.y * f.H };
       freeRenderPanel(); return true;
     }
@@ -2714,30 +2776,34 @@ body.feLock .overlay{z-index:950}
   function freeSyncSize() { var r = $('feSize'); if (r && freeSel) { r.value = freeEl(freeSel).s || 1; $('feSizeV').textContent = Math.round((freeEl(freeSel).s || 1) * 100) + '%'; } }
   function feBtn(label, attrs, on) { return '<button type="button" ' + attrs + (on ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>'; }
   function feSw(c, attrs, on, label) { return '<button type="button" class="feSw" ' + attrs + ' aria-label="' + label + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="background:' + c + '"></button>'; }
+  var FE_CHEV = { down: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8L11 14L17 8"/></svg>', up: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 14L11 8L17 14"/></svg>' };
+  function feSetPanel(open) {
+    $('feP').classList.toggle('feHide', !open);
+    var b = $('feFold'); b.innerHTML = open ? FE_CHEV.down : FE_CHEV.up; b.setAttribute('aria-label', open ? '아래 메뉴 접기' : '아래 메뉴 펼치기');
+    setTimeout(feFit, 0);
+  }
   function freeRenderPanel() {
     var P = $('feP'); if (!P) return;
     document.querySelectorAll('#feTabs [data-ft]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ft === freeTab ? 'true' : 'false'); });
     var h = '';
     if (freeTab === 'el' && freeSel) {
       var el = freeEl(freeSel), s = el.s || 1;
-      h += '<div class="feHead"><b>' + el.name + '</b><span class="feBtns">' + feBtn('앞으로', 'data-fa="up" class="feMini"') + feBtn('뒤로', 'data-fa="down" class="feMini"') + feBtn('숨기기', 'data-fa="hide" class="feMini"') + feBtn('완료', 'data-fa="desel" class="feMini"') + '</span></div>';
+      h += '<div class="feHead"><span class="feBackWrap"><button type="button" class="feBack" data-fa="desel" aria-label="요소 목록으로"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 3L5 9L11 15"/></svg>BACK</button><b>' + el.name + '</b></span><span class="feBtns">' + feBtn('앞으로', 'data-fa="up" class="feMini"') + feBtn('뒤로', 'data-fa="down" class="feMini"') + feBtn('숨기기', 'data-fa="hide" class="feMini"') + '</span></div>';
+      if (el.id === 'title') h += '<div class="feRow"><span class="feL">제목</span><input type="text" id="feTitleIn" class="feText" maxlength="40" placeholder="예: 남산 둘레길" value="' + ($('inTitle').value || '').replace(/"/g, '&quot;') + '"></div>';
       h += '<div class="feRow"><span class="feL">크기</span><input type="range" id="feSize" min="0.3" max="4" step="0.01" value="' + s + '" aria-label="요소 크기"><span id="feSizeV" class="feV">' + Math.round(s * 100) + '%</span></div>';
-      var TA = el.ta || 'left';
-      h += '<div class="feRow feAlign"><span class="feL">글자</span>' + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M3 10H12M3 15H15"/></svg>', 'data-ta="left" aria-label="글자 왼쪽 정렬"', TA === 'left') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M6 10H14M4.5 15H15.5"/></svg>', 'data-ta="center" aria-label="글자 가운데 정렬"', TA === 'center') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M8 10H17M5 15H17"/></svg>', 'data-ta="right" aria-label="글자 오른쪽 정렬"', TA === 'right') + '<span class="feL" style="margin-left:8px">위치</span>' + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="4.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="al" aria-label="화면 왼쪽로 옮기기"') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="7.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="ac" aria-label="화면 가운데로 옮기기"') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="10.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="ar" aria-label="화면 오른쪽로 옮기기"') + '</div>';
-      h += '<div class="feRow"><span class="feL">색</span>' + feSw('linear-gradient(135deg,#fff 50%,#999 50%)', 'data-fc=""', !el.color, '스타일 따라감') +
+      if (el.id === 'wx') h += '<div class="feRow"><span class="feL">배치</span><div class="feGrid2" style="flex:1">' + feBtn('가로', 'data-wxv="h"', el.wxv !== 'v') + feBtn('세로', 'data-wxv="v"', el.wxv === 'v') + '</div></div>';
+      h += '<div class="feRow"><span class="feL">색</span>' + feSw('linear-gradient(135deg,#fff 50%,#999 50%)', 'data-fc=""', !el.color, '스타일 색 따라가기') +
         FREE_COLORS.map(function (c) { return feSw(c, 'data-fc="' + c + '"', el.color === c, c); }).join('') + '</div>';
     } else if (freeTab === 'el') {
-      var n = free.els.filter(function (e) { return e.on && freeAvail(e.id); }).length;
-      h += '<div class="feHead"><b>보여줄 요소</b><span>' + n + '개 켜짐</span></div><div class="feGrid4">';
+      h += '<div class="feGrid4">';
       FREE_DEF.forEach(function (d) { var e = freeEl(d.id), ok = freeAvail(d.id); h += '<button type="button" data-fe="' + d.id + '" aria-pressed="' + (e.on && ok ? 'true' : 'false') + '"' + (ok ? '' : ' disabled') + '>' + d.name + '</button>'; });
-      h += '</div><p class="feNote">요소를 탭하면 선택 · 빈 곳을 끌면 영상이 움직여요.</p>';
+      h += '</div><p class="feNote">요소를 탭하면 크기·색을 바꿀 수 있어요. 빈 곳을 끌면 사진/영상이 움직여요.</p>';
     } else if (freeTab === 'style') {
-      h += '<div class="feHead"><b>거리 숫자</b></div><div class="feGrid4">' +
-        FREE_NUMFONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-fn="' + F.id + '" aria-pressed="' + (free.sty.num === F.id || (!FREE_NUMFONTS.some(function (x) { return x.id === free.sty.num; }) && F.id === 'anton') ? 'true' : 'false') + '" aria-label="' + F.name + '"><span class="feNum" style="font:' + F.css.replace('{s}', 20).replace(/"/g, "'") + '">21.3</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
-      h += '<div class="feHead"><b>나머지 데이터</b><span>페이스·시간·고도·날짜</span></div><div class="feGrid3">' +
-        FREE_FONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-ff="' + F.id + '" aria-pressed="' + (free.sty.font === F.id ? 'true' : 'false') + '"><span class="feNum" style="font:' + F.f(16).replace(/"/g, "'") + '">3:42:14</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
-      var allTa = (free.els.filter(function (e) { return e.id === 'dist'; })[0] || {}).ta || 'left';
-      h += '<div class="feRow feAlign"><span class="feL">글자 정렬</span>' + [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']].map(function (q) { return feBtn(q[1], 'data-tall="' + q[0] + '" style="flex:1"', allTa === q[0]); }).join('') + '</div>';
+      h += '<div class="feRow"><span class="feL">거리</span><div class="feGrid4" style="flex:1">' +
+        FREE_NUMFONTS.map(function (F, i) { var on = free.sty.num === F.id || (i === 0 && !FREE_NUMFONTS.some(function (x) { return x.id === free.sty.num; })); return '<button type="button" class="feFontBtn" data-fn="' + F.id + '" aria-pressed="' + on + '" aria-label="거리 폰트 ' + (i + 1) + '"><span style="font:' + F.css.replace('{s}', 22).replace(/"/g, "'") + '">21.3</span></button>'; }).join('') + '</div></div>';
+      h += '<div class="feRow"><span class="feL">데이터</span><div class="feGrid3" style="flex:1">' +
+        FREE_FONTS.map(function (F, i) { return '<button type="button" class="feFontBtn" data-ff="' + F.id + '" aria-pressed="' + (free.sty.font === F.id) + '" aria-label="데이터 폰트 ' + (i + 1) + '"><span style="font:' + F.f(17).replace(/"/g, "'") + '">3:42:14</span></button>'; }).join('') + '</div></div>';
+      h += '<div class="feRow"><span class="feL">정렬</span><div class="feGrid2" style="flex:1">' + feBtn('왼쪽', 'data-sta="left"', free.sty.ta !== 'center') + feBtn('가운데', 'data-sta="center"', free.sty.ta === 'center') + '</div></div>';
       h += '<div class="feRow"><span class="feL">컬러</span>' + FREE_COLORS.map(function (c) { return feSw(c, 'data-sc="' + c + '"', free.sty.color === c, c); }).join('') + '</div>';
       h += '<div class="feRow"><span class="feL">배경</span><div class="feGrid4" style="flex:1">' + FREE_BGS.map(function (B) { return feBtn(B.name, 'data-sb="' + B.id + '"', free.sty.bg === B.id); }).join('') + '</div></div>';
     } else if (freeTab === 'video') {
@@ -2745,9 +2811,9 @@ body.feLock .overlay{z-index:950}
       h += '<div class="feGrid2">' + feBtn(media ? '사진/영상 바꾸기' : '사진/영상 넣기', 'data-fa="pick" class="fePri"') + feBtn('위치 초기화', 'data-fa="reset"') + '</div>';
       h += '<div class="feRow"><span class="feL">어둡게</span><input type="range" id="feDim" min="0" max="0.6" step="0.01" value="' + st.dim + '" aria-label="사진 어둡게"></div>';
       if (vid) h += '<div class="feRow"><span class="feL">구간</span><input type="range" id="feTrim" min="0" max="' + $('trim').max + '" step="0.1" value="' + $('trim').value + '" aria-label="영상 시작 지점"' + ($('trim').disabled ? ' disabled' : '') + '></div><p class="feNote" id="feTrimL">' + $('trimLabel').textContent + '</p>';
-      h += '<p class="feNote">빈 곳을 끌면 영상이 움직이고, 두 손가락으로 확대돼요.</p>';
+      h += '<p class="feNote">빈 곳을 끌면 사진/영상이 움직이고, 두 손가락으로 확대돼요.</p>';
     } else if (freeTab === 'ratio') {
-      h += '<div class="feHead"><b>비율</b></div><div class="feGrid3">' +
+      h += '<div class="feGrid3">' +
         [['F', '피드 3:4'], ['S', '스토리 9:16'], ['R', '릴스 9:16']].map(function (q) { return feBtn(q[1], 'data-fr="' + q[0] + '"', st.fmt.id === q[0]); }).join('') + '</div>';
       h += '<label class="check" style="margin-top:4px"><input type="checkbox" id="feSafe"' + (st.safe ? ' checked' : '') + '>인스타그램 가려지는 영역 보기</label>';
       h += '<p class="feNote">비율을 바꿔도 요소는 화면 대비 같은 자리에 있어요.</p>';
@@ -2759,31 +2825,31 @@ body.feLock .overlay{z-index:950}
     var feWrap = document.createElement('div'); feWrap.id = 'freeEd'; feWrap.className = 'freeEd hidden';
     feWrap.innerHTML =
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
-      '<b class="feTitle">FREE</b><button type="button" class="feSave" id="feSaveBtn">저장</button></div>' +
-      '<div class="feStage" id="feStage"></div>' +
+      '<b class="feTitle">FREE MODE</b><button type="button" class="feSave" id="feSaveBtn">저장</button></div>' +
+      '<div class="feStage" id="feStage"><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
       '<div class="feTabs" id="feTabs" role="group" aria-label="편집 메뉴">' +
-      '<button type="button" data-ft="el">요소</button><button type="button" data-ft="style">스타일</button><button type="button" data-ft="video">영상</button><button type="button" data-ft="ratio">비율</button></div>' +
+      '<button type="button" data-ft="ratio">비율</button><button type="button" data-ft="el">요소</button><button type="button" data-ft="style">스타일</button><button type="button" data-ft="video">사진/영상</button>' +
+      '<button type="button" class="feFold" id="feFold" aria-label="아래 메뉴 접기">' + FE_CHEV.down + '</button></div>' +
       '<div class="feP" id="feP"></div>' +
       '<div class="feSheet hidden" id="feSheet"><div class="feSheetIn"><div class="feHead"><b class="feTitle">SAVE</b><button type="button" class="feMini" data-fa="sheetx">닫기</button></div>' +
       '<div class="feGrid2"><button type="button" class="fePri" data-fa="savev">영상으로 저장</button><button type="button" data-fa="savei">이미지로 저장</button></div>' +
-      '<p class="feNote">지금 배치는 이 기기에 자동으로 기억돼서, 다음에 FREE를 열면 그대로 시작해요.</p></div></div>';
+      '<p class="feNote">지금 배치는 이 기기에 자동으로 기억돼서, 다음에 FREE MODE를 열면 그대로 시작해요.</p></div></div>';
     document.body.appendChild(feWrap);
     $('feClose').addEventListener('click', closeFree);
+    $('fePlay').addEventListener('click', function () { restartAnim(); });
     $('feSaveBtn').addEventListener('click', function () { freeSel = null; freeRenderPanel(); $('feSheet').classList.remove('hidden'); });
     $('feTabs').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-ft]'); if (!b) return;
-      var P = $('feP');
-      if (b.dataset.ft === freeTab && !P.classList.contains('feHide')) P.classList.add('feHide'); // 같은 탭을 한 번 더 누르면 패널 접기 → 화면 크게
-      else { P.classList.remove('feHide'); freeTab = b.dataset.ft; if (freeTab !== 'el') freeSel = null; freeRenderPanel(); }
-      setTimeout(feFit, 0);
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'feFold') { feSetPanel($('feP').classList.contains('feHide')); return; }
+      freeTab = b.dataset.ft; if (freeTab !== 'el') freeSel = null; freeRenderPanel(); feSetPanel(true);
     });
     feWrap.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      var f = st.fmt, el = freeSel && freeEl(freeSel), bx = freeSel && freeBoxes[freeSel];
-      if (b.dataset.fe) { var x = freeEl(b.dataset.fe); x.on = !x.on; if (x.on) restartAnim(); }
+      var b = e.target.closest('button'); if (!b || b.closest('#feTabs') || b.id === 'fePlay') return;
+      var el = freeSel && freeEl(freeSel);
+      if (b.dataset.fe) { var x = freeEl(b.dataset.fe); x.on = !x.on; }
       else if (b.dataset.ff) free.sty.font = b.dataset.ff;
-      else if (b.dataset.ta && el) el.ta = b.dataset.ta;
-      else if (b.dataset.tall) free.els.forEach(function (e) { e.ta = b.dataset.tall; });
+      else if (b.dataset.sta) free.sty.ta = b.dataset.sta;
+      else if (b.dataset.wxv && el) el.wxv = b.dataset.wxv;
       else if (b.dataset.fn) { free.sty.num = b.dataset.fn; var NF = FREE_NUMFONTS.filter(function (x) { return x.id === b.dataset.fn; })[0]; if (NF && document.fonts) document.fonts.load(NF.css.replace('{s}', 40)).then(function () { FONT_NORM = {}; }); }
       else if (b.dataset.sc) free.sty.color = b.dataset.sc;
       else if (b.dataset.sb) free.sty.bg = b.dataset.sb;
@@ -2792,9 +2858,6 @@ body.feLock .overlay{z-index:950}
       else if (b.dataset.fa) {
         var a = b.dataset.fa, i = el ? free.els.indexOf(el) : -1;
         if (a === 'desel') freeSel = null;
-        else if (a === 'al' && bx) el.x = f.L / f.W;
-        else if (a === 'ac' && bx) el.x = (f.W - bx.w) / 2 / f.W;
-        else if (a === 'ar' && bx) el.x = (f.L + f.BW - bx.w) / f.W;
         else if (a === 'up' && i >= 0 && i < free.els.length - 1) { free.els.splice(i, 1); free.els.splice(i + 1, 0, el); }
         else if (a === 'down' && i > 0) { free.els.splice(i, 1); free.els.splice(i - 1, 0, el); }
         else if (a === 'hide' && el) { el.on = false; freeSel = null; }
@@ -2810,6 +2873,7 @@ body.feLock .overlay{z-index:950}
       if (t.id === 'feSize' && freeSel) { var el = freeEl(freeSel), b = freeBoxes[freeSel], f = st.fmt, ns = parseFloat(t.value) || 1;
         if (b) { var cx = b.x + b.w / 2, cy = b.y + b.h / 2, k = ns / (el.s || 1); el.x = (cx - b.w * k / 2) / f.W; el.y = (cy - b.h * k / 2) / f.H; }
         el.s = ns; $('feSizeV').textContent = Math.round(ns * 100) + '%'; freeSave(); }
+      else if (t.id === 'feTitleIn') { $('inTitle').value = t.value; $('inTitle').dispatchEvent(new Event('input')); try { document.fonts.load('700 18px "Pretendard Variable"', t.value); } catch (er) {} }
       else if (t.id === 'feDim') { st.dim = parseFloat(t.value) || 0; $('dim').value = st.dim; }
       else if (t.id === 'feTrim') { $('trim').value = t.value; $('trim').dispatchEvent(new Event('input')); if ($('feTrimL')) $('feTrimL').textContent = $('trimLabel').textContent; }
     });
