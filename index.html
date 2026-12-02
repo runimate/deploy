@@ -159,7 +159,7 @@ body.feLock .overlay{z-index:950}
 .feStage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--stage,#E2DDD2)}
 .feStage canvas#view{max-height:none;max-width:none;border-radius:0}
 .feTabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr) 44px;border-top:1.5px solid var(--line,#111);border-bottom:1.5px solid var(--line,#111)}
-.feTabs button{height:40px;border:0;border-left:1.5px solid var(--line,#111);background:transparent;color:inherit;font-weight:700;font-size:13px}
+.feTabs button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;border:0;border-left:1.5px solid var(--line,#111);background:transparent;color:inherit;font-weight:700;font-size:13px}
 .feTabs button:first-child{border-left:0}
 .feTabs button[aria-pressed="true"]{background:#111;color:#EFEBE3}
 .feP{flex:none;height:200px;box-sizing:border-box;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overflow-y:auto}
@@ -194,6 +194,9 @@ body.feLock .overlay{z-index:950}
 .feText{flex:1;height:38px;border:1.5px solid var(--line,#111);background:#fff;padding:0 10px;font:inherit;font-size:15px;color:#111;min-width:0}
 .stage{position:relative}
 .feEnter{position:absolute;top:20px;right:20px;z-index:3;height:36px;padding:0 12px;display:flex;align-items:center;gap:6px;border:1.5px solid #111;background:#FC4C02;color:#111;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.feToast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;background:#111;color:#EFEBE3;font-size:12px;font-weight:700;padding:8px 12px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
+.feToast.feGone{opacity:0;pointer-events:none}
+.feHb{font-weight:700}.feHs{font-size:11px;color:var(--mute,#6B665C)}
 </style>
 </head>
 <body>
@@ -2707,6 +2710,7 @@ body.feLock .overlay{z-index:950}
   function freeActive() { return freeOpen && st.layout === 'free'; }
   function freeDown(p) {
     if (!freeActive()) return false;
+    if ($('feToast')) $('feToast').classList.add('feGone');
     if (pointers.size === 2 && freeSel && freeDrag) {
       var a = Array.from(pointers.values());
       freeDrag = { mode: 'pinch', id: freeSel, d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), s0: freeEl(freeSel).s || 1 };
@@ -2768,6 +2772,7 @@ body.feLock .overlay{z-index:950}
     freeOpen = true; freeHome = canvas.parentNode;
     $('feStage').appendChild(canvas); $('freeEd').classList.remove('hidden'); document.body.classList.add('feLock');
     freeRenderPanel(); feFit(); restartAnim();
+    var tst = $('feToast'); tst.classList.remove('feGone'); clearTimeout(openFree._t); openFree._t = setTimeout(function () { tst.classList.add('feGone'); }, 4000);
   }
   function closeFree() {
     if (!freeOpen) return;
@@ -2809,9 +2814,10 @@ body.feLock .overlay{z-index:950}
       h += '<div class="feRow"><span class="feL">색</span>' + feSw('linear-gradient(135deg,#fff 50%,#999 50%)', 'data-fc=""', !el.color, '스타일 색 따라가기') +
         FREE_COLORS.map(function (c) { return feSw(c, 'data-fc="' + c + '"', el.color === c, c); }).join('') + '</div>';
     } else if (freeTab === 'el') {
-      h += '<div class="feGrid4">';
+      var nOn = free.els.filter(function (e) { return e.on && freeAvail(e.id); }).length;
+      h += '<div class="feHead"><div class="feHb">보여줄 요소</div><div class="feHs">' + nOn + '개 켜짐</div></div><div class="feGrid4">';
       FREE_DEF.forEach(function (d) { var e = freeEl(d.id), ok = freeAvail(d.id); h += '<button type="button" data-fe="' + d.id + '" aria-pressed="' + (e.on && ok ? 'true' : 'false') + '"' + (ok ? '' : ' disabled') + '>' + d.name + '</button>'; });
-      h += '</div><p class="feNote">요소를 탭하면 크기·색을 바꿀 수 있어요. 빈 곳을 끌면 사진/영상이 움직여요.</p>';
+      h += '</div>';
     } else if (freeTab === 'style') {
       h += '<div class="feRow"><span class="feL">거리</span><div class="feGrid4" style="flex:1">' +
         FREE_NUMFONTS.map(function (F, i) { var on = free.sty.num === F.id || (i === 0 && !FREE_NUMFONTS.some(function (x) { return x.id === free.sty.num; })); return '<button type="button" class="feFontBtn" data-fn="' + F.id + '" aria-pressed="' + on + '" aria-label="거리 폰트 ' + (i + 1) + '"><span style="font:' + F.css.replace('{s}', 22).replace(/"/g, "'") + '">21.3</span></button>'; }).join('') + '</div></div>';
@@ -2844,9 +2850,9 @@ body.feLock .overlay{z-index:950}
     feWrap.innerHTML =
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
       '<b class="feTitle">FREE MODE</b><button type="button" class="feSave" id="feSaveBtn">저장</button></div>' +
-      '<div class="feStage" id="feStage"><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
+      '<div class="feStage" id="feStage"><div class="feToast" id="feToast">요소를 탭하면 선택 · 빈 곳을 끌면 사진/영상 이동</div><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
       '<div class="feTabs" id="feTabs" role="group" aria-label="편집 메뉴">' +
-      '<button type="button" data-ft="ratio">비율</button><button type="button" data-ft="el">요소</button><button type="button" data-ft="style">스타일</button><button type="button" data-ft="video">사진/영상</button>' +
+      '<button type="button" data-ft="ratio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="18"/><path d="M9 7H15M9 17H15"/></svg><span>비율</span></button><button type="button" data-ft="el"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span>요소</span></button><button type="button" data-ft="style"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20L10.5 4H13.5L19 20M7.5 13H16.5"/></svg><span>스타일</span></button><button type="button" data-ft="video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M10 9L15 12L10 15Z"/></svg><span>사진/영상</span></button>' +
       '<button type="button" class="feFold" id="feFold" aria-label="아래 메뉴 접기">' + FE_CHEV.down + '</button></div>' +
       '<div class="feP" id="feP"></div>' +
       '<div class="feSheet hidden" id="feSheet"><div class="feSheetIn"><div class="feHead"><b class="feTitle">SAVE</b><button type="button" class="feMini" data-fa="sheetx">닫기</button></div>' +
