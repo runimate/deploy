@@ -175,7 +175,8 @@ body.feLock .overlay{z-index:950}
 .feBtns{display:flex;gap:4px}.feP .feBtns button{min-height:32px;font-size:12px;padding:0 7px;color:#111}
 .feP .feMini,.feSheet .feMini{min-height:32px;font-size:12px}
 .feGrid2,.feGrid3,.feGrid4{display:grid;gap:6px}.feGrid2{grid-template-columns:1fr 1fr}.feGrid3{grid-template-columns:repeat(3,1fr)}.feGrid4{grid-template-columns:repeat(4,1fr)}
-.feRow{display:flex;align-items:center;gap:8px}.feRow input[type=range]{flex:1}
+.feRow{display:flex;align-items:center;gap:8px}
+.feP .feAlign button{min-height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center}.feP .feAlign{gap:4px}.feRow input[type=range]{flex:1}
 .feL{font-size:12px;font-weight:700;min-width:44px}.feV{font-size:12px;font-weight:700;min-width:40px;text-align:right}
 .feP .feSw{width:30px;min-height:30px;height:30px;padding:0;border:1.5px solid #111}.feP .feSw[aria-pressed="true"]{outline:3px solid var(--pri,#FC4C02);outline-offset:1px}
 .feP .fePri,.feSheet .fePri{background:var(--pri,#FC4C02);color:#111}
@@ -2547,7 +2548,7 @@ body.feLock .overlay{z-index:950}
   // 요소 크기 (배율 1 기준, 디자인 단위)
   function freeSize(c, el, v, d) {
     switch (el.id) {
-      case 'dist': return { w: Math.max(measure(c, v.dist, freeNumFont(72)), measure(c, 'KILOMETERS', HELV(11), 2)), h: 76 };
+      case 'dist': return { w: Math.max(measure(c, v.dist, freeNumFont(72)), measure(c, 'KILOMETERS', freeNumFont(13), 2)), h: 76 };
       case 'pace': case 'time': case 'elev':
         var fv = freeVal(el.id, v); return { w: Math.max(measure(c, fv[0], HELV(9), 1.5), measure(c, fv[1], freeFont(20))), h: 33 };
       case 'date': return { w: Math.max(10, measure(c, freeDateText(d), freeFont(12))), h: 13 };
@@ -2565,15 +2566,17 @@ body.feLock .overlay{z-index:950}
   }
   function freeDateText(d) { var t = (d.title || '').trim(); return (d.ymd || '') + (t ? ' · ' + t : ''); }
   function freeDrawEl(c, el, w, h, v, d, t, col) {
+    // 글자 정렬: 요소 상자 안에서 왼쪽/가운데/오른쪽 (요소 위치는 그대로)
+    var ta = el.ta || 'left', ax = ta === 'center' ? w / 2 : ta === 'right' ? w : 0;
     switch (el.id) {
       case 'dist':
-        text(c, v.dist, 0, 56, freeNumFont(72), col);
-        text(c, 'KILOMETERS', 0, 74, HELV(11), col, 'left', 2); break;
+        text(c, v.dist, ax, 56, freeNumFont(72), col, ta);
+        text(c, 'KILOMETERS', ax, 75, freeNumFont(13), col, ta, 2); break;
       case 'pace': case 'time': case 'elev':
         var fv = freeVal(el.id, v);
-        c.save(); c.globalAlpha *= 0.8; text(c, fv[0], 0, 8, HELV(9), col, 'left', 1.5); c.restore();
-        text(c, fv[1], 0, 31, freeFont(20), col); break;
-      case 'date': text(c, freeDateText(d), 0, 11, freeFont(12), col); break;
+        c.save(); c.globalAlpha *= 0.8; text(c, fv[0], ax, 8, HELV(9), col, ta, 1.5); c.restore();
+        text(c, fv[1], ax, 31, freeFont(20), col, ta); break;
+      case 'date': text(c, freeDateText(d), ax, 11, freeFont(12), col, ta); break;
       case 'route':
         var P = routeNow(); if (!P) break;
         drawRoute(c, fitRoute(P, [4, 4, 102, 102]), ease((t - HOLD) / COUNT), { ghost: 'rgba(255,255,255,0.35)', color: col === '#0B0B0B' ? '#0B0B0B' : (col === '#FFFFFF' ? '#FC4C02' : col), w: 3, shadow: true }); break;
@@ -2719,7 +2722,8 @@ body.feLock .overlay{z-index:950}
       var el = freeEl(freeSel), s = el.s || 1;
       h += '<div class="feHead"><b>' + el.name + '</b><span class="feBtns">' + feBtn('앞으로', 'data-fa="up" class="feMini"') + feBtn('뒤로', 'data-fa="down" class="feMini"') + feBtn('숨기기', 'data-fa="hide" class="feMini"') + feBtn('완료', 'data-fa="desel" class="feMini"') + '</span></div>';
       h += '<div class="feRow"><span class="feL">크기</span><input type="range" id="feSize" min="0.3" max="4" step="0.01" value="' + s + '" aria-label="요소 크기"><span id="feSizeV" class="feV">' + Math.round(s * 100) + '%</span></div>';
-      h += '<div class="feGrid3">' + feBtn('왼쪽 정렬', 'data-fa="al"') + feBtn('가운데', 'data-fa="ac"') + feBtn('오른쪽 정렬', 'data-fa="ar"') + '</div>';
+      var TA = el.ta || 'left';
+      h += '<div class="feRow feAlign"><span class="feL">글자</span>' + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M3 10H12M3 15H15"/></svg>', 'data-ta="left" aria-label="글자 왼쪽 정렬"', TA === 'left') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M6 10H14M4.5 15H15.5"/></svg>', 'data-ta="center" aria-label="글자 가운데 정렬"', TA === 'center') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5H17M8 10H17M5 15H17"/></svg>', 'data-ta="right" aria-label="글자 오른쪽 정렬"', TA === 'right') + '<span class="feL" style="margin-left:8px">위치</span>' + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="4.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="al" aria-label="화면 왼쪽로 옮기기"') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="7.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="ac" aria-label="화면 가운데로 옮기기"') + feBtn('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none"/><rect x="10.5" y="7" width="5" height="6" fill="currentColor" stroke="none"/></svg>', 'data-fa="ar" aria-label="화면 오른쪽로 옮기기"') + '</div>';
       h += '<div class="feRow"><span class="feL">색</span>' + feSw('linear-gradient(135deg,#fff 50%,#999 50%)', 'data-fc=""', !el.color, '스타일 따라감') +
         FREE_COLORS.map(function (c) { return feSw(c, 'data-fc="' + c + '"', el.color === c, c); }).join('') + '</div>';
     } else if (freeTab === 'el') {
@@ -2732,6 +2736,8 @@ body.feLock .overlay{z-index:950}
         FREE_NUMFONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-fn="' + F.id + '" aria-pressed="' + (free.sty.num === F.id || (!FREE_NUMFONTS.some(function (x) { return x.id === free.sty.num; }) && F.id === 'anton') ? 'true' : 'false') + '" aria-label="' + F.name + '"><span class="feNum" style="font:' + F.css.replace('{s}', 20).replace(/"/g, "'") + '">21.3</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
       h += '<div class="feHead"><b>나머지 데이터</b><span>페이스·시간·고도·날짜</span></div><div class="feGrid3">' +
         FREE_FONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-ff="' + F.id + '" aria-pressed="' + (free.sty.font === F.id ? 'true' : 'false') + '"><span class="feNum" style="font:' + F.f(16).replace(/"/g, "'") + '">3:42:14</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
+      var allTa = (free.els.filter(function (e) { return e.id === 'dist'; })[0] || {}).ta || 'left';
+      h += '<div class="feRow feAlign"><span class="feL">글자 정렬</span>' + [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']].map(function (q) { return feBtn(q[1], 'data-tall="' + q[0] + '" style="flex:1"', allTa === q[0]); }).join('') + '</div>';
       h += '<div class="feRow"><span class="feL">컬러</span>' + FREE_COLORS.map(function (c) { return feSw(c, 'data-sc="' + c + '"', free.sty.color === c, c); }).join('') + '</div>';
       h += '<div class="feRow"><span class="feL">배경</span><div class="feGrid4" style="flex:1">' + FREE_BGS.map(function (B) { return feBtn(B.name, 'data-sb="' + B.id + '"', free.sty.bg === B.id); }).join('') + '</div></div>';
     } else if (freeTab === 'video') {
@@ -2776,6 +2782,8 @@ body.feLock .overlay{z-index:950}
       var f = st.fmt, el = freeSel && freeEl(freeSel), bx = freeSel && freeBoxes[freeSel];
       if (b.dataset.fe) { var x = freeEl(b.dataset.fe); x.on = !x.on; if (x.on) restartAnim(); }
       else if (b.dataset.ff) free.sty.font = b.dataset.ff;
+      else if (b.dataset.ta && el) el.ta = b.dataset.ta;
+      else if (b.dataset.tall) free.els.forEach(function (e) { e.ta = b.dataset.tall; });
       else if (b.dataset.fn) { free.sty.num = b.dataset.fn; var NF = FREE_NUMFONTS.filter(function (x) { return x.id === b.dataset.fn; })[0]; if (NF && document.fonts) document.fonts.load(NF.css.replace('{s}', 40)).then(function () { FONT_NORM = {}; }); }
       else if (b.dataset.sc) free.sty.color = b.dataset.sc;
       else if (b.dataset.sb) free.sty.bg = b.dataset.sb;
