@@ -192,6 +192,8 @@ body.feLock .overlay{z-index:950}
 .feP .feBack{min-height:32px;display:flex;align-items:center;gap:2px;padding:0 8px 0 4px;font-size:12px}
 .feP .feFontBtn{height:44px;min-height:44px;padding:0 4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .feText{flex:1;height:38px;border:1.5px solid var(--line,#111);background:#fff;padding:0 10px;font:inherit;font-size:15px;color:#111;min-width:0}
+.stage{position:relative}
+.feEnter{position:absolute;top:20px;right:20px;z-index:3;height:36px;padding:0 12px;display:flex;align-items:center;gap:6px;border:1.5px solid #111;background:#FC4C02;color:#111;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -2486,7 +2488,7 @@ body.feLock .overlay{z-index:950}
   function setMode(m) {
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'); });
-    buildChips();
+    buildChips(); if ($('feEnter')) $('feEnter').classList.toggle('hidden', m === 'monthly');
     setLayout(m === 'monthly' ? 'mcal' : (LAB ? 'nkN1' : 'bento'));
     renderList(); onRecordChanged();
   }
@@ -2506,7 +2508,7 @@ body.feLock .overlay{z-index:950}
   // 요소 위치는 화면 폭·높이 대비 비율(x, y = 왼쪽 위)로 저장 → 비율을 바꿔도 같은 자리
   // =========================================================
   var FREEMODE = document.documentElement.classList.contains('rm-free');
-  var freeOpen = false, freeSel = null, freeDrag = null, freeSnap = null, freeBoxes = {}, freeTab = 'el', freeHome = null;
+  var freePrev = null, freeOpen = false, freeSel = null, freeDrag = null, freeSnap = null, freeBoxes = {}, freeTab = 'el', freeHome = null;
   var FREE_ANIM = 3200; // 편집 중에는 이 시간까지만 움직이고 멈춤 (미리보기 버튼으로 다시 재생)
   // 나머지 데이터 폰트
   var FREE_FONTS = [
@@ -2674,7 +2676,8 @@ body.feLock .overlay{z-index:950}
     if (!freeOpen || exporting) return;
     if (freeSnap) {
       c.save(); c.strokeStyle = '#FC4C02'; c.lineWidth = 1;
-      freeSnap.forEach(function (sx) { c.beginPath(); c.moveTo(sx + 0.5, 0); c.lineTo(sx + 0.5, f.H); c.stroke(); });
+      freeSnap.v.forEach(function (sx) { c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, f.H); c.stroke(); });
+      freeSnap.h.forEach(function (sy) { c.beginPath(); c.moveTo(0, sy); c.lineTo(f.W, sy); c.stroke(); });
       c.restore();
     }
     var b = freeSel && freeBoxes[freeSel]; if (!b) return;
@@ -2722,7 +2725,7 @@ body.feLock .overlay{z-index:950}
     var hit = freeHit(p);
     if (hit) {
       var el = freeEl(hit), f = st.fmt;
-      if ($('feP').classList.contains('feHide') || freeTab !== 'el') { freeTab = 'el'; feSetPanel(true); }
+      if (freeTab !== 'el') freeTab = 'el'; // 아래 메뉴가 접혀 있으면 그대로 둠
       freeSel = hit; freeDrag = { mode: 'drag', id: hit, ox: p.x - el.x * f.W, oy: p.y - el.y * f.H };
       freeRenderPanel(); return true;
     }
@@ -2733,10 +2736,19 @@ body.feLock .overlay{z-index:950}
     if (!freeDrag || !freeActive()) return false;
     var el = freeEl(freeDrag.id), f = st.fmt, b = freeBoxes[freeDrag.id];
     if (freeDrag.mode === 'drag' && b) {
-      var nx = p.x - freeDrag.ox, ny = p.y - freeDrag.oy, snaps = [], T = 4;
-      var cands = [[nx + b.w / 2, f.W / 2], [nx, f.L], [nx + b.w, f.L + f.BW]];
-      cands.forEach(function (q) { if (Math.abs(q[0] - q[1]) < T && !snaps.length) { nx += q[1] - q[0]; snaps.push(q[1]); } });
-      freeSnap = snaps.length ? snaps : null;
+      var nx = p.x - freeDrag.ox, ny = p.y - freeDrag.oy;
+      // 자석 정렬: 내 왼쪽·가운데·오른쪽(위·가운데·아래)이 다른 요소나 화면 기준선과 가까우면 딱 맞춤
+      var tx = [f.W / 2, f.L, f.L + f.BW], ty = [f.H / 2, f.T, f.T + f.BH];
+      Object.keys(freeBoxes).forEach(function (id) { if (id === freeDrag.id) return; var o = freeBoxes[id];
+        tx.push(o.x, o.x + o.w / 2, o.x + o.w); ty.push(o.y, o.y + o.h / 2, o.y + o.h); });
+      function snap1(pos, size, targets) {
+        var best = null; [0, size / 2, size].forEach(function (off) { targets.forEach(function (tv) {
+          var dd = tv - (pos + off); if (Math.abs(dd) < 5 && (!best || Math.abs(dd) < Math.abs(best.d))) best = { d: dd, line: tv }; }); });
+        return best;
+      }
+      var sx = snap1(nx, b.w, tx), sy = snap1(ny, b.h, ty);
+      if (sx) nx += sx.d; if (sy) ny += sy.d;
+      freeSnap = (sx || sy) ? { v: sx ? [sx.line] : [], h: sy ? [sy.line] : [] } : null;
       el.x = clamp(nx, -b.w * 0.5, f.W - b.w * 0.5) / f.W; el.y = clamp(ny, -b.h * 0.5, f.H - b.h * 0.5) / f.H;
     } else if (freeDrag.mode === 'scale') {
       var ns = clamp(freeDrag.s0 * Math.hypot(p.x - freeDrag.cx, p.y - freeDrag.cy) / freeDrag.d0, 0.3, 4), k = ns / freeDrag.s0;
@@ -2763,7 +2775,9 @@ body.feLock .overlay{z-index:950}
     if (freeHome) freeHome.appendChild(canvas);
     canvas.style.width = ''; canvas.style.height = '';
     $('freeEd').classList.add('hidden'); $('feSheet').classList.add('hidden'); document.body.classList.remove('feLock');
-    freeSave(); queueThumbs();
+    freeSave();
+    if (freePrev && freePrev !== 'free') setLayout(freePrev); // 닫으면 쓰던 템플릿으로 돌아감
+    queueThumbs();
   }
   // 편집 화면: 캔버스를 무대 크기에 맞춰 비율 유지로 꽉 채움
   function feFit() {
@@ -2821,7 +2835,11 @@ body.feLock .overlay{z-index:950}
     P.innerHTML = h;
   }
   if (FREEMODE) {
-    LAYOUTS.unshift({ id: 'free', name: 'FREE', beta: true, free: true });
+    // 진입: 미리보기 오른쪽 위 '직접 배치' 버튼 (템플릿 목록에는 넣지 않음)
+    var feEnter = document.createElement('button'); feEnter.type = 'button'; feEnter.id = 'feEnter'; feEnter.className = 'feEnter';
+    feEnter.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12L2.6 9.4L9.6 2.4L11.6 4.4L4.6 11.4Z"/></svg>직접 배치';
+    canvas.parentNode.appendChild(feEnter);
+    feEnter.addEventListener('click', function () { freePrev = st.layout; setLayout('free'); openFree(); });
     var feWrap = document.createElement('div'); feWrap.id = 'freeEd'; feWrap.className = 'freeEd hidden';
     feWrap.innerHTML =
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
