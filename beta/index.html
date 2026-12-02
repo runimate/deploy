@@ -165,6 +165,7 @@ body.feLock .overlay{z-index:950}
 .feP{flex:none;height:178px;box-sizing:border-box;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overflow-y:auto}
 .feP.feHide{display:none}
 .feScroll{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:2px}.feP .feScroll button{flex:none;min-width:72px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 8px}
+.feP .feFontBtn{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px}.feFontBtn small{font-size:9px;font-weight:700;letter-spacing:.04em}
 .feScroll small{font-size:9px;font-weight:700;letter-spacing:.04em}.feNum{line-height:1}
 .feP button,.feSheet button{min-height:40px;border:1.5px solid var(--line,#111);background:var(--field,#F7F4EE);color:inherit;font-weight:700;font-size:13px;padding:0 8px}
 .feP button[aria-pressed="true"]{background:#111;color:#EFEBE3}
@@ -2257,7 +2258,7 @@ body.feLock .overlay{z-index:950}
     if (mode === 'monthly') Lay[st.layout].draw(ctx, f, t, monthAgg(monthTypes(), k), palette());
     else Lay[st.layout].draw(ctx, f, t, vals(d, k), d, palette());
     // 베타: 사진이 없으면 어느 레이아웃이든 화면 가운데에 큰 '사진/영상 추가' 버튼
-    if (BETA && !media && !exporting) {
+    if (BETA && !media && !exporting && st.layout !== 'free') {
       var lb = mode !== 'monthly' && Lay[st.layout].btn ? Lay[st.layout].btn(f) : null;
       if (lb) addMediaButton(ctx, lb.x, lb.y, lb.w, true); else addMediaButton(ctx, f.L + f.BW / 2, f.T + f.BH * 0.5, 190, true);
     }
@@ -2494,30 +2495,22 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   var FREEMODE = document.documentElement.classList.contains('rm-free');
   var freeOpen = false, freeSel = null, freeDrag = null, freeSnap = null, freeBoxes = {}, freeTab = 'el', freeHome = null;
+  // 데이터 폰트 (거리 외 나머지 요소)
   var FREE_FONTS = [
     { id: 'heros', name: 'HEROS', f: function (s) { return HELV(s); } },
     { id: 'anton', name: 'ANTON', f: function (s) { return ANTON(s); } },
-    { id: 'mono', name: 'MONO', f: function (s) { return MONO(s, true); } },
-    { id: 'serif', name: 'SERIF', f: function (s) { return '700 ' + s + 'px Georgia, "Apple SD Gothic Neo", serif'; } }
+    { id: 'wide', name: 'WIDE', f: function (s) { return Math.round(s * 0.74) + 'px RMGothic, sans-serif'; } } // 넓은 폰트라 조금 작게
   ];
   // 거리 숫자 전용 폰트 (모두 무료 라이선스: OFL / GUST)
   var FREE_NUMFONTS = [
-    { id: '', name: '세트', css: '' },
-    { id: 'heroscn', name: 'HEROS CN', css: '700 {s}px RMHerosCn, RMHelv, sans-serif' },
-    { id: 'bebas', name: 'BEBAS', css: '{s}px RMBebas, sans-serif' },
-    { id: 'oswald', name: 'OSWALD', css: '{s}px RMOswald, sans-serif' },
-    { id: 'bigsh', name: 'BIG SHOULDERS', css: '{s}px RMBigSh, sans-serif' },
-    { id: 'teko', name: 'TEKO', css: '{s}px RMTeko, sans-serif' },
-    { id: 'saira', name: 'SAIRA', css: '{s}px RMSaira, sans-serif' },
-    { id: 'archivo', name: 'ARCHIVO', css: '{s}px RMArchivo, sans-serif' },
-    { id: 'russo', name: 'RUSSO', css: '{s}px RMRusso, sans-serif' },
+    { id: 'anton', name: 'ANTON', css: '{s}px RMAnton, Impact, sans-serif' },
     { id: 'gothic', name: 'WIDE', css: '{s}px RMGothic, sans-serif' },
-    { id: 'dots', name: 'DOTS', css: '{s}px RMDots, monospace' },
-    { id: 'anton', name: 'ANTON', css: '{s}px RMAnton, Impact, sans-serif' }
+    { id: 'bigsh', name: 'BIG SHOULDERS', css: '{s}px RMBigSh, sans-serif' },
+    { id: 'ex', name: 'EX', css: '{s}px RMEX, sans-serif' }
   ];
   function freeNumFont(s) {
-    var F = FREE_NUMFONTS.filter(function (x) { return x.id === (free.sty.num || ''); })[0];
-    return F && F.css ? F.css.replace('{s}', s) : freeFont(s);
+    var F = FREE_NUMFONTS.filter(function (x) { return x.id === free.sty.num; })[0] || FREE_NUMFONTS[0];
+    return F.css.replace('{s}', s);
   }
   var FREE_COLORS = ['#FFFFFF', '#D7FF3A', '#FC4C02', '#0B0B0B', '#FE1721', '#7FB2FF'];
   var FREE_BGS = [{ id: 'none', name: '없음' }, { id: 'box', name: '박스' }, { id: 'semi', name: '반투명' }, { id: 'shadow', name: '그림자' }];
@@ -2532,7 +2525,7 @@ body.feLock .overlay{z-index:950}
     { id: 'wx', name: '날씨', on: false, x: 0.067, y: 0.16, s: 1 },
     { id: 'brand', name: 'RUNIMATE', on: false, x: 0.62, y: 0.11, s: 1 }
   ];
-  var free = { els: JSON.parse(JSON.stringify(FREE_DEF)), sty: { font: 'heros', color: '#FFFFFF', bg: 'none' } };
+  var free = { els: JSON.parse(JSON.stringify(FREE_DEF)), sty: { font: 'heros', num: 'anton', color: '#FFFFFF', bg: 'none' } };
   try {
     var fs0 = JSON.parse(localStorage.getItem('rm_free') || 'null');
     if (fs0 && fs0.els && fs0.sty) {
@@ -2735,10 +2728,10 @@ body.feLock .overlay{z-index:950}
       FREE_DEF.forEach(function (d) { var e = freeEl(d.id), ok = freeAvail(d.id); h += '<button type="button" data-fe="' + d.id + '" aria-pressed="' + (e.on && ok ? 'true' : 'false') + '"' + (ok ? '' : ' disabled') + '>' + d.name + '</button>'; });
       h += '</div><p class="feNote">요소를 탭하면 선택 · 빈 곳을 끌면 영상이 움직여요.</p>';
     } else if (freeTab === 'style') {
-      h += '<div class="feHead"><b>폰트 세트</b><span>전체 요소에 적용</span></div><div class="feGrid4">' +
-        FREE_FONTS.map(function (F) { return feBtn(F.name, 'data-ff="' + F.id + '" class="feFont feF-' + F.id + '"', free.sty.font === F.id); }).join('') + '</div>';
-      h += '<div class="feHead"><b>거리 숫자</b><span>숫자만 바꿔요</span></div><div class="feScroll">' +
-        FREE_NUMFONTS.map(function (F) { return '<button type="button" data-fn="' + F.id + '" aria-pressed="' + ((free.sty.num || '') === F.id ? 'true' : 'false') + '" aria-label="' + F.name + '"><span class="feNum" style="font:' + (F.css ? F.css.replace('{s}', 22) : '700 22px RMHelv, sans-serif') + '">21.3</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
+      h += '<div class="feHead"><b>거리 숫자</b></div><div class="feGrid4">' +
+        FREE_NUMFONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-fn="' + F.id + '" aria-pressed="' + (free.sty.num === F.id || (!FREE_NUMFONTS.some(function (x) { return x.id === free.sty.num; }) && F.id === 'anton') ? 'true' : 'false') + '" aria-label="' + F.name + '"><span class="feNum" style="font:' + F.css.replace('{s}', 20).replace(/"/g, "'") + '">21.3</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
+      h += '<div class="feHead"><b>나머지 데이터</b><span>페이스·시간·고도·날짜</span></div><div class="feGrid3">' +
+        FREE_FONTS.map(function (F) { return '<button type="button" class="feFontBtn" data-ff="' + F.id + '" aria-pressed="' + (free.sty.font === F.id ? 'true' : 'false') + '"><span class="feNum" style="font:' + F.f(16).replace(/"/g, "'") + '">3:42:14</span><small>' + F.name + '</small></button>'; }).join('') + '</div>';
       h += '<div class="feRow"><span class="feL">컬러</span>' + FREE_COLORS.map(function (c) { return feSw(c, 'data-sc="' + c + '"', free.sty.color === c, c); }).join('') + '</div>';
       h += '<div class="feRow"><span class="feL">배경</span><div class="feGrid4" style="flex:1">' + FREE_BGS.map(function (B) { return feBtn(B.name, 'data-sb="' + B.id + '"', free.sty.bg === B.id); }).join('') + '</div></div>';
     } else if (freeTab === 'video') {
@@ -2783,7 +2776,7 @@ body.feLock .overlay{z-index:950}
       var f = st.fmt, el = freeSel && freeEl(freeSel), bx = freeSel && freeBoxes[freeSel];
       if (b.dataset.fe) { var x = freeEl(b.dataset.fe); x.on = !x.on; if (x.on) restartAnim(); }
       else if (b.dataset.ff) free.sty.font = b.dataset.ff;
-      else if (b.dataset.fn !== undefined) { free.sty.num = b.dataset.fn; var NF = FREE_NUMFONTS.filter(function (x) { return x.id === b.dataset.fn; })[0]; if (NF && NF.css && document.fonts) document.fonts.load(NF.css.replace('{s}', 40)).then(function () { FONT_NORM = {}; }); }
+      else if (b.dataset.fn) { free.sty.num = b.dataset.fn; var NF = FREE_NUMFONTS.filter(function (x) { return x.id === b.dataset.fn; })[0]; if (NF && document.fonts) document.fonts.load(NF.css.replace('{s}', 40)).then(function () { FONT_NORM = {}; }); }
       else if (b.dataset.sc) free.sty.color = b.dataset.sc;
       else if (b.dataset.sb) free.sty.bg = b.dataset.sb;
       else if (b.dataset.fc !== undefined && el) el.color = b.dataset.fc || null;
@@ -3053,7 +3046,7 @@ body.feLock .overlay{z-index:950}
     if (pointers.size === 0) freeUp();
     // FREE: 편집 화면이 닫혀 있을 때 미리보기를 누르면 편집 화면 열기
     if (pointers.size === 0 && tapCandidate && st.layout === 'free' && !freeOpen && performance.now() - tapCandidate.time < 500) { tapCandidate = null; openFree(); return; }
-    if (pointers.size === 0 && tapCandidate && !media && performance.now() - tapCandidate.time < 500) fileInput.click();
+    if (pointers.size === 0 && tapCandidate && !media && !freeActive() && performance.now() - tapCandidate.time < 500) fileInput.click();
     if (pointers.size === 0) tapCandidate = null;
   }
   canvas.addEventListener('pointerup', endPointer);
