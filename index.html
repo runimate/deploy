@@ -202,6 +202,8 @@ body.feLock .overlay{z-index:950}
 .feModeSeg .feMd{font-size:11px;font-weight:700;color:var(--mute,#6B665C);line-height:1.3}
 .feModeSeg button[aria-pressed="true"]{background:#FC4C02}
 .feModeSeg button[aria-pressed="true"] .feMt,.feModeSeg button[aria-pressed="true"] .feMd{color:#111}
+.feHist{display:flex;position:absolute;left:52px;top:0;height:44px;align-items:center}
+.feTop{position:relative}.feHist .feX:disabled{opacity:.25}
 </style>
 </head>
 <body>
@@ -2561,6 +2563,17 @@ body.feLock .overlay{z-index:950}
       free.els.sort(function (a, b) { return ix(a) - ix(b); });
     }
   } catch (e) {}
+  // 실행 취소 / 다시 실행: 바뀌기 전 상태를 쌓아둠 (최대 60단계, 편집기 안에서만)
+  var freeHist = [], freeFut = [], freeBefore = null;
+  function freeSnap0() { return JSON.stringify({ els: free.els, sty: free.sty }); }
+  function freeCommit(before) {
+    if (before && before !== freeSnap0()) { freeHist.push(before); if (freeHist.length > 60) freeHist.shift(); freeFut = []; }
+    feHistBtns();
+  }
+  function freeRestore(json) { var o = JSON.parse(json); free.els = o.els; free.sty = o.sty; if (freeSel && !freeEl(freeSel)) freeSel = null; freeSave(); freeRenderPanel(); }
+  function freeUndo() { if (!freeHist.length) return; freeFut.push(freeSnap0()); freeRestore(freeHist.pop()); feHistBtns(); }
+  function freeRedo() { if (!freeFut.length) return; freeHist.push(freeSnap0()); freeRestore(freeFut.pop()); feHistBtns(); }
+  function feHistBtns() { if (!$('feUndo')) return; $('feUndo').disabled = !freeHist.length; $('feRedo').disabled = !freeFut.length; }
   function freeSave() { try { localStorage.setItem('rm_free', JSON.stringify(free)); } catch (e) {} }
   function freeEl(id) { return free.els.filter(function (e) { return e.id === id; })[0]; }
   function freeFont(s) { var F = FREE_FONTS.filter(function (x) { return x.id === free.sty.font; })[0] || FREE_FONTS[0]; return F.f(s); }
@@ -2718,6 +2731,7 @@ body.feLock .overlay{z-index:950}
     if ($('feToast')) $('feToast').classList.add('feGone');
     if (pointers.size === 2 && freeSel && freeDrag) {
       var a = Array.from(pointers.values());
+      freeBefore = freeBefore || freeSnap0();
       freeDrag = { mode: 'pinch', id: freeSel, d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), s0: freeEl(freeSel).s || 1 };
       return true;
     }
@@ -2727,6 +2741,7 @@ body.feLock .overlay{z-index:950}
       var corners = [[b.x - 6, b.y - 6], [b.x + b.w + 6, b.y - 6], [b.x - 6, b.y + b.h + 6], [b.x + b.w + 6, b.y + b.h + 6]];
       for (var i = 0; i < 4; i++) if (Math.hypot(p.x - corners[i][0], p.y - corners[i][1]) < 16) {
         var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      freeBefore = freeBefore || freeSnap0();
         freeDrag = { mode: 'scale', id: freeSel, cx: cx, cy: cy, d0: Math.max(10, Math.hypot(p.x - cx, p.y - cy)), s0: freeEl(freeSel).s || 1, b0: b };
         return true;
       }
@@ -2735,6 +2750,7 @@ body.feLock .overlay{z-index:950}
     if (hit) {
       var el = freeEl(hit), f = st.fmt;
       if (freeTab !== 'el') freeTab = 'el'; // 아래 메뉴가 접혀 있으면 그대로 둠
+      freeBefore = freeBefore || freeSnap0();
       freeSel = hit; freeDrag = { mode: 'drag', id: hit, ox: p.x - el.x * f.W, oy: p.y - el.y * f.H };
       freeRenderPanel(); return true;
     }
@@ -2770,7 +2786,7 @@ body.feLock .overlay{z-index:950}
     }
     return true;
   }
-  function freeUp() { if (freeDrag) { freeDrag = null; freeSnap = null; freeSave(); } }
+  function freeUp() { if (freeDrag) { freeDrag = null; freeSnap = null; freeSave(); freeCommit(freeBefore); freeBefore = null; } }
   // ----- 편집 화면 (전체 화면) 열기·닫기
   function openFree() {
     if (freeOpen) return;
@@ -2863,6 +2879,7 @@ body.feLock .overlay{z-index:950}
     var feWrap = document.createElement('div'); feWrap.id = 'freeEd'; feWrap.className = 'freeEd hidden';
     feWrap.innerHTML =
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
+      '<span class="feHist"><button type="button" class="feX" id="feUndo" aria-label="실행 취소" disabled><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4L3 8L7 12"/><path d="M3 8H12A5 5 0 0 1 12 18H8"/></svg></button><button type="button" class="feX" id="feRedo" aria-label="다시 실행" disabled><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 4L17 8L13 12"/><path d="M17 8H8A5 5 0 0 0 8 18H12"/></svg></button></span>' +
       '<b class="feTitle">FREE MODE</b><button type="button" class="feSave" id="feSaveBtn">저장</button></div>' +
       '<div class="feStage" id="feStage"><div class="feToast" id="feToast">요소를 탭하면 선택 · 빈 곳을 끌면 사진/영상 이동</div><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
       '<div class="feTabs" id="feTabs" role="group" aria-label="편집 메뉴">' +
@@ -2874,6 +2891,7 @@ body.feLock .overlay{z-index:950}
       '<p class="feNote">지금 배치는 이 기기에 자동으로 기억돼서, 다음에 FREE MODE를 열면 그대로 시작해요.</p></div></div>';
     document.body.appendChild(feWrap);
     $('feClose').addEventListener('click', closeFree);
+    $('feUndo').addEventListener('click', freeUndo); $('feRedo').addEventListener('click', freeRedo);
     $('fePlay').addEventListener('click', function () { restartAnim(); });
     $('feSaveBtn').addEventListener('click', function () { freeSel = null; freeRenderPanel(); $('feSheet').classList.remove('hidden'); });
     $('feTabs').addEventListener('click', function (e) {
@@ -2883,7 +2901,7 @@ body.feLock .overlay{z-index:950}
     });
     feWrap.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.closest('#feTabs') || b.id === 'fePlay') return;
-      var el = freeSel && freeEl(freeSel);
+      var el = freeSel && freeEl(freeSel), before = freeSnap0();
       if (b.dataset.fe) { var x = freeEl(b.dataset.fe); x.on = !x.on; }
       else if (b.dataset.ff) free.sty.font = b.dataset.ff;
       else if (b.dataset.sta) free.sty.ta = b.dataset.sta;
@@ -2904,18 +2922,18 @@ body.feLock .overlay{z-index:950}
         else if (a === 'sheetx') $('feSheet').classList.add('hidden');
         else if (a === 'savev' || a === 'savei') { $('feSheet').classList.add('hidden'); freeSel = null; freeRenderPanel(); freeSave(); $(a === 'savev' ? 'btnVideo' : 'btnImage').click(); return; }
       } else return;
-      freeSave(); freeRenderPanel();
+      freeSave(); freeCommit(before); freeRenderPanel();
     });
     feWrap.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.id === 'feSize' && freeSel) { var el = freeEl(freeSel), b = freeBoxes[freeSel], f = st.fmt, ns = parseFloat(t.value) || 1;
+      if (t.id === 'feSize' && freeSel) { freeBefore = freeBefore || freeSnap0(); var el = freeEl(freeSel), b = freeBoxes[freeSel], f = st.fmt, ns = parseFloat(t.value) || 1;
         if (b) { var cx = b.x + b.w / 2, cy = b.y + b.h / 2, k = ns / (el.s || 1); el.x = (cx - b.w * k / 2) / f.W; el.y = (cy - b.h * k / 2) / f.H; }
         el.s = ns; $('feSizeV').textContent = Math.round(ns * 100) + '%'; freeSave(); }
       else if (t.id === 'feTitleIn') { $('inTitle').value = t.value; $('inTitle').dispatchEvent(new Event('input')); try { document.fonts.load('700 18px "Pretendard Variable"', t.value); } catch (er) {} }
       else if (t.id === 'feDim') { st.dim = parseFloat(t.value) || 0; $('dim').value = st.dim; }
       else if (t.id === 'feTrim') { $('trim').value = t.value; $('trim').dispatchEvent(new Event('input')); if ($('feTrimL')) $('feTrimL').textContent = $('trimLabel').textContent; }
     });
-    feWrap.addEventListener('change', function (e) { if (e.target.id === 'feSafe') { $('safe').checked = e.target.checked; $('safe').dispatchEvent(new Event('change')); } });
+    feWrap.addEventListener('change', function (e) { if (e.target.id === 'feSize') { freeCommit(freeBefore); freeBefore = null; } if (e.target.id === 'feSafe') { $('safe').checked = e.target.checked; $('safe').dispatchEvent(new Event('change')); } });
   }
 
   // =========================================================
