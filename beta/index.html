@@ -192,11 +192,16 @@ body.feLock .overlay{z-index:950}
 .feP .feBack{min-height:32px;display:flex;align-items:center;gap:2px;padding:0 8px 0 4px;font-size:12px}
 .feP .feFontBtn{height:44px;min-height:44px;padding:0 4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .feText{flex:1;height:38px;border:1.5px solid var(--line,#111);background:#fff;padding:0 10px;font:inherit;font-size:15px;color:#111;min-width:0}
-.stage{position:relative}
-.feEnter{position:absolute;top:20px;right:20px;z-index:3;height:36px;padding:0 12px;display:flex;align-items:center;gap:6px;border:1.5px solid #111;background:#FC4C02;color:#111;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .feToast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;background:#111;color:#EFEBE3;font-size:12px;font-weight:700;padding:8px 12px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
 .feToast.feGone{opacity:0;pointer-events:none}
 .feHb{font-weight:700}.feHs{font-size:11px;color:var(--mute,#6B665C)}
+.feModeWrap{margin:0 0 12px}
+.feModeSeg{display:grid;grid-template-columns:1fr 1fr;border:2px solid #FC4C02;background:#FC4C02;gap:2px}
+.feModeSeg button{min-height:64px;border:0;background:var(--bg,#EFEBE3);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;text-align:center}
+.feModeSeg .feMt{font-family:RMAnton,Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.02em;color:#FC4C02}
+.feModeSeg .feMd{font-size:11px;font-weight:700;color:var(--mute,#6B665C);line-height:1.3}
+.feModeSeg button[aria-pressed="true"]{background:#FC4C02}
+.feModeSeg button[aria-pressed="true"] .feMt,.feModeSeg button[aria-pressed="true"] .feMd{color:#111}
 </style>
 </head>
 <body>
@@ -2491,7 +2496,7 @@ body.feLock .overlay{z-index:950}
   function setMode(m) {
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'); });
-    buildChips(); if ($('feEnter')) $('feEnter').classList.toggle('hidden', m === 'monthly');
+    buildChips(); if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', m === 'monthly');
     setLayout(m === 'monthly' ? 'mcal' : (LAB ? 'nkN1' : 'bento'));
     renderList(); onRecordChanged();
   }
@@ -2774,6 +2779,9 @@ body.feLock .overlay{z-index:950}
     freeRenderPanel(); feFit(); restartAnim();
     var tst = $('feToast'); tst.classList.remove('feGone'); clearTimeout(openFree._t); openFree._t = setTimeout(function () { tst.classList.add('feGone'); }, 4000);
   }
+  function feModeSync() {
+    document.querySelectorAll('#feModeWrap [data-em]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.em === 'free') === freeOpen ? 'true' : 'false'); });
+  }
   function closeFree() {
     if (!freeOpen) return;
     freeOpen = false; freeSel = null; freeDrag = null;
@@ -2782,7 +2790,7 @@ body.feLock .overlay{z-index:950}
     $('freeEd').classList.add('hidden'); $('feSheet').classList.add('hidden'); document.body.classList.remove('feLock');
     freeSave();
     if (freePrev && freePrev !== 'free') setLayout(freePrev); // 닫으면 쓰던 템플릿으로 돌아감
-    queueThumbs();
+    feModeSync(); queueThumbs();
   }
   // 편집 화면: 캔버스를 무대 크기에 맞춰 비율 유지로 꽉 채움
   function feFit() {
@@ -2841,11 +2849,17 @@ body.feLock .overlay{z-index:950}
     P.innerHTML = h;
   }
   if (FREEMODE) {
-    // 진입: 미리보기 오른쪽 위 '직접 배치' 버튼 (템플릿 목록에는 넣지 않음)
-    var feEnter = document.createElement('button'); feEnter.type = 'button'; feEnter.id = 'feEnter'; feEnter.className = 'feEnter';
-    feEnter.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12L2.6 9.4L9.6 2.4L11.6 4.4L4.6 11.4Z"/></svg>직접 배치';
-    canvas.parentNode.appendChild(feEnter);
-    feEnter.addEventListener('click', function () { freePrev = st.layout; setLayout('free'); openFree(); });
+    // 진입: 02 비율과 레이아웃 위의 모드 선택 (QUICK MODE = 레이아웃 고르기 / FREE MODE = 직접 배치)
+    var feMode = document.createElement('div'); feMode.id = 'feModeWrap'; feMode.className = 'feModeWrap';
+    feMode.innerHTML = '<div class="feModeSeg" role="group" aria-label="편집 방식">' +
+      '<button type="button" data-em="quick" aria-pressed="true"><div class="feMt">QUICK MODE</div><div class="feMd">레이아웃을 고르면 바로 완성</div></button>' +
+      '<button type="button" data-em="free" aria-pressed="false"><div class="feMt">FREE MODE</div><div class="feMd">기록을 원하는 곳에 직접 배치</div></button></div>';
+    var ratioSeg = document.querySelector('.seg[data-fmt], .seg [data-fmt]'); ratioSeg = ratioSeg && ratioSeg.closest('.seg');
+    if (ratioSeg) ratioSeg.parentNode.insertBefore(feMode, ratioSeg);
+    feMode.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-em]'); if (!b) return;
+      if (b.dataset.em === 'free') { freePrev = st.layout; setLayout('free'); openFree(); feModeSync(); }
+    });
     var feWrap = document.createElement('div'); feWrap.id = 'freeEd'; feWrap.className = 'freeEd hidden';
     feWrap.innerHTML =
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
