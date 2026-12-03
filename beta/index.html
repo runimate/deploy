@@ -2616,7 +2616,7 @@ body.feLock .overlay{z-index:950}
       case 'route': return { w: 110, h: 110 };
       case 'graph': case 'hrg': case 'pcg': return { w: 200, h: 58 };
       case 'wx':
-        var tw = measure(c, wxNow() ? wxTemp() : '', freeFont(20)), ah = capH(c, freeFont(20), '0');
+        WX = wxNow(); var tw = measure(c, WX ? wxTemp() : '', freeFont(20)), ah = capH(c, freeFont(20), '0');
         return el.wxv === 'v' ? { w: Math.max(32, tw), h: 32 + 8 + ah } : { w: 32 + 8 + tw, h: 32 };
     }
     return { w: 40, h: 20 };
@@ -2676,7 +2676,7 @@ body.feLock .overlay{z-index:950}
         var qv = Q.reduce(function (a, q) { return a + q[1]; }, 0) / Q.length;
         freeGraph(c, Q, w, h, gp, acc, 'PACE', 'AVG ' + fmtPace(qv) + ' /KM', true); break;
       case 'wx':
-        var W0 = wxNow(); if (!W0) break;
+        var W0 = wxNow(); if (!W0) break; WX = W0; // wxTemp()는 WX를 읽음
         var tf = freeFont(20), tw = measure(c, wxTemp(), tf), ah = capH(c, tf, '0');
         if (el.wxv === 'v') { wxIcon(c, W0.code, (w - 32) / 2, 0, 32, col); text(c, wxTemp(), w / 2, 40 + ah, tf, col, 'center'); }
         else { wxIcon(c, W0.code, 0, 0, 32, col); text(c, wxTemp(), 40, 16 + ah / 2, tf, col); } // 아이콘 세로 가운데에 글자 맞춤
@@ -2689,7 +2689,8 @@ body.feLock .overlay{z-index:950}
     free.els.forEach(function (el, i) {
       if (!el.on || !freeAvail(el.id)) return;
       if (el.id === 'title' && !freeTitle(d) && !(freeOpen && !exporting && main)) return;
-      var sz = freeSize(c, el, vF, d), x = el.x * f.W, y = el.y * f.H, s = el.s || 1;
+      var sz; try { sz = freeSize(c, el, vF, d); } catch (er) { if (window.console) console.warn('FREE', el.id, er); return; } // 요소 하나가 실패해도 나머지는 그림
+      var x = el.x * f.W, y = el.y * f.H, s = el.s || 1;
       if (main) freeBoxes[el.id] = { x: x, y: y, w: sz.w * s, h: sz.h * s };
       var a = ease((t - 150 - i * 110) / 500), col = el.color || free.sty.color;
       fade(c, a, (1 - a) * 8, function () {
@@ -2699,7 +2700,7 @@ body.feLock .overlay{z-index:950}
           c.fillRect(-6, -5, sz.w + 12, sz.h + 10);
         }
         if (free.sty.bg === 'shadow') { c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 1; }
-        freeDrawEl(c, el, sz.w, sz.h, v, d, t, col);
+        try { freeDrawEl(c, el, sz.w, sz.h, v, d, t, col); } catch (er) { if (window.console) console.warn('FREE', el.id, er); }
         c.restore();
       });
     });
