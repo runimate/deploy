@@ -652,8 +652,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       grad(c, V.x, V.y, V.w, V.h, [[0, 'rgba(14,14,14,0.35)'], [0.4, 'rgba(14,14,14,0.15)'], [1, 'rgba(14,14,14,0.92)']]);
       header(c, 'RUNIMATE WRAPPED', no);
       var dy = (1 - E(p)) * 40; c.save(); c.globalAlpha = Math.min(1, p * 4);
-      T(c, (who ? who + '의 ' : '나의 ') + yr + ' 런말정산', 32, 484 + dy, F(800, 26, true), '#FFFFFF');
-      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), 24, 640 + dy * 0.5, 188, '#FFFFFF', 492);
+      // 연도 숫자: 폰트마다 폭·키가 달라서 가로 476에 맞춰 크기를 정하고(최대 260), 한글 제목은 숫자 실제 윗선 기준으로 올림
+      var ys = String(yr), fit = Math.min(260, 188 * 476 / Math.max(1, TW(c, ys, NFont(188), NF[2] * 188)));
+      c.font = NFont(fit); var asc = c.measureText(ys).actualBoundingBoxAscent || fit * 0.72;
+      T(c, (who ? who + '의 ' : '나의 ') + yr + ' 런말정산', 32, 640 - asc - 22 + dy, F(800, 26, true), '#FFFFFF');
+      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), 28, 640 + dy * 0.5, fit, '#FFFFFF', 492);
       c.restore();
       rect(c, 32, 662, 476 * E(p), 2, OR);
       T(c, 'YEAR', 32, 684, F(700, 15), '#FFFFFF'); T(c, inWhat, 32, 704, F(700, 15), '#FFFFFF');
