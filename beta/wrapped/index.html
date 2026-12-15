@@ -212,12 +212,17 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <div class="slides" id="slides"></div>
     <div class="dots" id="dots"></div>
     <div class="row">
-      <button type="button" class="btn" id="btnSaveAll">전체 이미지 저장</button>
-      <button type="button" class="btn primary" id="btnVideoAll">전체 영상 저장</button>
+      <button type="button" class="btn" id="btnSaveAll">캐러셀 이미지</button>
+      <button type="button" class="btn primary" id="btnVideoCarousel">캐러셀 영상</button>
     </div>
-    <p class="small">전체 영상은 한 장에 4.5초씩 이어 붙인 MP4예요. 장마다 오른쪽 아래 버튼으로 이미지나 영상을 따로 저장할 수도 있어요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn" id="btnVideoAll" style="width:100%">한 편으로 이어 붙인 영상</button>
+    </div>
+    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 장마다 오른쪽 아래 버튼으로 한 장씩 저장할 수도 있어요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
   </div>
 </div>
+<div class="overlay hidden" id="ready"><div class="modal"><p id="readyText" style="margin:0;font-weight:700"></p><div id="readyStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div><button type="button" class="btn primary" id="btnReadyShare" style="width:100%">사진에 저장 · 공유</button><button type="button" class="btn" id="btnReadyClose" style="width:100%">닫기</button></div></div>
+<style>#readyStrip img,#readyStrip video{height:150px;width:auto;flex:0 0 auto;border:1px solid #111;background:#0E0E0E}</style>
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
@@ -985,7 +990,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'sv'; b1.textContent = '이미지';
       b1.addEventListener('click', function () { saveImages([i]); });
       var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'sv'; b2.textContent = '영상';
-      b2.addEventListener('click', function () { saveVideo([i]); });
+      b2.addEventListener('click', function () { saveVideo([[i]]); });
       bar.appendChild(b1); bar.appendChild(b2); wrap.appendChild(bar); box.appendChild(wrap);
       var no = String(i + 1).padStart(2, '0') + ' / ' + String(pages.length).padStart(2, '0');
       slides.push({ cv: cv, draw: draw, no: no, done: false });
@@ -1045,21 +1050,39 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       cv.toBlob(function (b) { res(b); }, 'image/png');
     });
   }
-  async function shareOrDownload(files) {
-    if (navigator.canShare && navigator.canShare({ files: files })) {
-      try { await navigator.share({ files: files }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  // 아이폰 사파리는 버튼을 누른 직후에만 공유 창을 열 수 있어서, 파일을 다 만든 뒤 '저장' 버튼을 한 번 더 누르게 함
+  var readyFiles = [], readyUrls = [];
+  function shareOrDownload(files) {
+    readyUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+    readyFiles = files; readyUrls = files.map(function (f) { return URL.createObjectURL(f); });
+    var strip = $('readyStrip'); strip.innerHTML = '';
+    files.forEach(function (f, i) {
+      var el = document.createElement(f.type.indexOf('video') === 0 ? 'video' : 'img');
+      el.src = readyUrls[i];
+      if (el.tagName === 'VIDEO') { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.setAttribute('playsinline', ''); }
+      strip.appendChild(el);
+    });
+    var vid = files.some(function (f) { return f.type.indexOf('video') === 0; });
+    $('readyText').textContent = files.length > 1 ? (vid ? '영상 ' : '이미지 ') + files.length + '개가 준비됐어요. 저장한 순서대로 인스타 캐러셀에 올리면 돼요.' : (vid ? '영상이' : '이미지가') + ' 준비됐어요.';
+    $('ready').classList.remove('hidden');
+  }
+  $('btnReadyShare').addEventListener('click', async function () {
+    var files = readyFiles;
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: files })) {
+      try { await navigator.share({ files: files }); return; } catch (e) { if (e && e.name === 'AbortError') return; console.error(e); }
     }
     files.forEach(function (f, i) {
-      setTimeout(function () { var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 350);
+      setTimeout(function () { var a = document.createElement('a'); a.href = readyUrls[i]; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 400);
     });
-  }
+  });
+  $('btnReadyClose').addEventListener('click', function () { $('ready').classList.add('hidden'); });
   async function saveImages(idx) {
     var files = [];
     for (var k = 0; k < idx.length; k++) {
       var b = await blobOf(slides[idx[k]]);
       files.push(new File([b], tag() + '_' + String(idx[k] + 1).padStart(2, '0') + '.png', { type: 'image/png' }));
     }
-    await shareOrDownload(files);
+    shareOrDownload(files);
   }
 
   // ---------------------------------------------------------------
@@ -1138,17 +1161,23 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       })();
     });
   }
-  async function saveVideo(list) {
-    var secs = Math.round(list.length * SLIDE_MS / 1000);
+  // groups: [[0,1,2,...]] = 한 편으로 이어 붙이기, [[0],[1],[2]...] = 장마다 따로(캐러셀)
+  async function saveVideo(groups) {
+    var files = [];
     try {
-      var vcfg = await pickVideoConfig(W, H), blob;
-      if (vcfg) { busyOn('영상 만드는 중… 잠시만 기다려주세요'); blob = await encodeMP4(list, vcfg); }
-      else { busyOn('영상 만드는 중… 화면을 끄지 말고 ' + secs + '초만 기다려주세요'); blob = await recordRealtime(list); }
+      var vcfg = await pickVideoConfig(W, H);
+      for (var g = 0; g < groups.length; g++) {
+        var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
+        var head = groups.length > 1 ? (g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ' : '영상 만드는 중… ';
+        busyOn(head + (vcfg ? '잠시만 기다려주세요' : '화면을 끄지 말고 ' + secs + '초만 기다려주세요'));
+        var blob = vcfg ? await encodeMP4(list, vcfg) : await recordRealtime(list);
+        if (!blob) { busyOff(); return; }
+        var ext = blob.type.indexOf('mp4') !== -1 ? '.mp4' : '.webm';
+        var name = tag() + (list.length > 1 ? '_all' : '_' + String(list[0] + 1).padStart(2, '0')) + ext;
+        files.push(new File([blob], name, { type: blob.type }));
+      }
       busyOff();
-      if (!blob) return;
-      var ext = blob.type.indexOf('mp4') !== -1 ? '.mp4' : '.webm';
-      var name = tag() + (list.length > 1 ? '_all' : '_' + String(list[0] + 1).padStart(2, '0')) + ext;
-      await shareOrDownload([new File([blob], name, { type: blob.type })]);
+      shareOrDownload(files);
     } catch (e) {
       console.error(e); busyOff();
       alert('이 브라우저에서는 영상을 만들 수 없어요. 최신 사파리나 크롬에서 열어주세요.');
@@ -1156,7 +1185,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
   fontChips();
-  $('btnVideoAll').addEventListener('click', function () { saveVideo(slides.map(function (_, i) { return i; })); });
+  $('btnVideoAll').addEventListener('click', function () { saveVideo([slides.map(function (_, i) { return i; })]); });
+  $('btnVideoCarousel').addEventListener('click', function () { saveVideo(slides.map(function (_, i) { return [i]; })); });
 })();
 </script>
 </body>
