@@ -768,8 +768,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var done = mv.slice(0, st.lowUntil + 1), low = Math.min.apply(null, done), li = done.indexOf(low);
       var past = mv.slice(0, st.lastMonth + 1), avg = past.reduce(function (x, y) { return x + y; }, 0) / past.length;
       // 배경의 큰 월 숫자 (오른쪽으로 잘려 나감)
-      var mn = String(mi + 1).padStart(2, '0');
-      c.save(); c.globalAlpha = 0.16; NUM(c, mn, 230, 470, 360, INK); c.restore();
+      var mn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][mi];
+      var mpx = fitPx(c, mn, function (z) { return F(700, z); }, 500, 240); c.save(); c.globalAlpha = 0.16; T(c, mn, 270, 520, F(700, mpx), INK, 'center', -mpx * 0.04); c.restore();
       edHead(c, '03', 'MONTH BY MONTH', INK);
       var KF9 = F(900, 40, true);
       T(c, '가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 32, 118, KF9, INK, 'left', -1.2);
@@ -859,8 +859,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (korSet.length) pages.push(function (c, p) {
       bg(c, '#0E0E0E'); edHead(c, '06', 'TERRITORY', '#FFFFFF');
       var KF9 = F(900, 40, true);
-      rich(c, [[opt.sport === 'hike' ? '걸어서 ' : '달려서 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['를', '#FFFFFF']], 32, 118, KF9);
-      T(c, '정복했어요', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      rich(c, [['올해 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['에서', '#FFFFFF']], 32, 118, KF9);
+      T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       var max = st.prov[korSet[0]], tier = tierRel(max, ['#7A3410', '#C2410C', OR]);
       drawMap(c, 200, 210, st.prov, tier, '#222222', p, 6);
       var n = String(korSet.length);
