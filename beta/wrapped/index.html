@@ -601,8 +601,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function setFmt(story) { V = story ? { x: 0, y: -120, w: 540, h: 960, off: 120 } : { x: 0, y: 0, w: 540, h: 720, off: 0 }; H = story ? 1920 : 1440; }
   function bg(c, color) { rect(c, V.x, V.y, V.w, V.h, color); }
   // 메인 숫자 폰트 (러닝 결산에서만 고를 수 있음). 한 굵기만 있는 폰트는 400으로 써서 가짜 굵게를 피함
-  var NUM_FONTS = { HEROS: ['RMHelv', 700, -0.045], ANTON: ['RMAnton', 400, 0], BEBAS: ['RMBebas', 400, 0], OSWALD: ['RMOswald', 400, -0.01], TEKO: ['RMTeko', 400, 0],
-    SAIRA: ['RMSaira', 400, -0.01], RUSSO: ['RMRusso', 400, -0.02], ARCHIVO: ['RMArchivo', 400, -0.03], DOTS: ['RMDots', 400, 0], LCD: ['RMLCD', 400, 0] };
+  var NUM_FONTS = { HEROS: ['RMHelv', 700, -0.045], ANTON: ['RMAnton', 400, 0], TEKO: ['RMTeko', 400, 0], LCD: ['RMLCD', 400, 0] };
   var NF = NUM_FONTS.HEROS;
   function NFont(px) { return NF[1] + ' ' + px + 'px ' + NF[0] + ', Arial, sans-serif'; }
   // 큰 숫자: 폭이 maxW를 넘으면 글자를 줄임. 숫자 오른쪽 끝 x를 돌려줌 (단위 붙일 때 사용)
