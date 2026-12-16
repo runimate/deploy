@@ -615,8 +615,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   // 지도 (시·도 칸)
   // ---------------------------------------------------------------
-  function drawMap(c, x, y, provKm, tierFn, empty, p) {
-    var R = GEO.disp.R, N = GEO.disp.N, cs = 5, gap = 1, step = cs + gap, keys = 'abcdefghijklmnopq';
+  function drawMap(c, x, y, provKm, tierFn, empty, p, cs) {
+    cs = cs || 5; var R = GEO.disp.R, N = GEO.disp.N, gap = 1, step = cs + gap, keys = 'abcdefghijklmnopq';
     var at = function (r, cc) { return (R[r] && R[r][cc] && R[r][cc] !== '0') ? R[r][cc] : null; };
     for (var r = 0; r < R.length; r++) for (var col = 0; col < R[r].length; col++) {
       var ch = R[r][col]; if (ch === '0') continue;
@@ -638,188 +638,221 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function tierRel(max, cols) { return function (k) { return k >= max * 0.5 ? cols[2] : k >= max * 0.1 ? cols[1] : cols[0]; }; }
 
   // ---------------------------------------------------------------
-  // 페이지: RUNIMATE WRAPPED
+  // 페이지: RUNIMATE WRAPPED — 에디토리얼 버전
+  // 카드·둥근 박스 대신 큰 타이포, 가는 선, 모노 캡션. 장마다 바탕색을 바꿔 넘길 때 리듬이 생기게 함
+  // (사진/검정 → 종이 → 오렌지 → 검정 → 종이 → 검정 → 오렌지)
   // ---------------------------------------------------------------
+  var INK = '#111111', PAPER = '#EFEBE3', MUTE_P = '#8C8679', MUTE_D = '#7A7A7A';
+  function MONO(px, w) { return (w || 400) + ' ' + px + 'px "Space Mono", ui-monospace, monospace'; }
+  function edHead(c, idx, title, color) {
+    T(c, '(' + idx + ')', 32, 44, MONO(11, 700), color);
+    T(c, title, 70, 44, MONO(11, 700), color, 'left', 0.8);
+    T(c, 'RUNIMATE® ' + state.year, 508, 44, MONO(11, 700), color, 'right', 0.8);
+    line(c, 32, 56, 508, 56, color, 1);
+  }
+  function fitPx(c, s, fontFn, maxW, maxPx) { var w = TW(c, s, fontFn(100)); return Math.min(maxPx, 100 * maxW / Math.max(1, w)); }
+
   function wrappedPages(st, opt) {
     var u = U(), who = opt.who, yr = state.year, pages = [];
     var noun = opt.sport === 'hike' ? '하이커' : '러너', verb = opt.sport === 'hike' ? '걸었어요' : '달렸어요';
     var inWhat = opt.sport === 'hike' ? 'IN HIKING' : opt.sport === 'all' ? 'IN MOTION' : 'IN RUNNING';
-    var korSet = provList(st);
+    var korSet = provList(st), total = 7 - (korSet.length ? 0 : 1);
+    var idx = function (n) { return String(n).padStart(2, '0') + '/' + String(total).padStart(2, '0'); };
 
-    // 01 표지
-    pages.push(function (c, p, no) {
-      if (state.photo) { cover(c, state.photo, V.x, V.y, V.w, V.h); } else bg(c, '#2A2A2A');
-      grad(c, V.x, V.y, V.w, V.h, [[0, 'rgba(14,14,14,0.35)'], [0.4, 'rgba(14,14,14,0.15)'], [1, 'rgba(14,14,14,0.92)']]);
-      header(c, 'RUNIMATE WRAPPED', no);
-      var dy = (1 - E(p)) * 40; c.save(); c.globalAlpha = Math.min(1, p * 4);
-      // 연도 숫자: 폰트마다 폭·키가 달라서 가로 476에 맞춰 크기를 정하고(최대 260), 한글 제목은 숫자 실제 윗선 기준으로 올림
-      var ys = String(yr), fit = Math.min(260, 188 * 476 / Math.max(1, TW(c, ys, NFont(188), NF[2] * 188)));
-      c.font = NFont(fit); var asc = c.measureText(ys).actualBoundingBoxAscent || fit * 0.72;
-      T(c, (who ? who + '의 ' : '나의 ') + yr + ' 런말정산', 32, 640 - asc - 22 + dy, F(800, 26, true), '#FFFFFF');
-      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), 28, 640 + dy * 0.5, fit, '#FFFFFF', 492);
+    // 01 표지: 사진 위에 화면 밖으로 잘려 나가는 큰 연도
+    pages.push(function (c, p) {
+      if (state.photo) cover(c, state.photo, V.x, V.y, V.w, V.h); else bg(c, '#161616');
+      grad(c, V.x, V.y, V.w, V.h, [[0, 'rgba(0,0,0,0.45)'], [0.35, 'rgba(0,0,0,0)'], [0.6, 'rgba(0,0,0,0.1)'], [1, 'rgba(0,0,0,0.75)']]);
+      T(c, 'RUNIMATE® WRAPPED', 32, 44, MONO(11, 700), '#FFFFFF', 'left', 0.8);
+      T(c, idx(1), 508, 44, MONO(11, 700), '#FFFFFF', 'right');
+      var ys = String(yr), px = fitPx(c, ys, NFont, 566, 320);
+      c.font = NFont(px); var asc = c.measureText(ys).actualBoundingBoxAscent || px * 0.72;
+      var base = V.y + V.h + 22, dy = (1 - E(p)) * 60;
+      c.save(); c.globalAlpha = Math.min(1, p * 3);
+      T(c, (who ? who + '의' : '나의'), 32, base - asc - 70 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
+      T(c, yr + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
+      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), -14, base + dy, px, '#FFFFFF', 566);
       c.restore();
-      rect(c, 32, 662, 476 * E(p), 2, OR);
-      T(c, 'YEAR', 32, 684, F(700, 15), '#FFFFFF'); T(c, inWhat, 32, 704, F(700, 15), '#FFFFFF');
-      T(c, '옆으로 넘겨서', 508, 684, F(500, 13, true), '#D6D6D6', 'right'); T(c, '올해 기록 보기 →', 508, 703, F(500, 13, true), '#D6D6D6', 'right');
+      // 오른쪽 세로 캡션
+      c.save(); c.translate(512, 92); c.rotate(Math.PI / 2);
+      T(c, 'YEAR ' + inWhat + ' — ' + st.n + (opt.sport === 'hike' ? ' HIKES' : ' RUNS') + ' — ' + f0(st.km * u.d) + ' ' + u.dl, 0, 0, MONO(10, 700), 'rgba(255,255,255,0.85)', 'left', 1);
+      c.restore();
     });
 
-    // 02 뛰어서 ○○까지
-    pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, 'TOTAL DISTANCE', no);
-      var kmReal = st.km, ci = cityInfo(kmReal), laps = kmReal / EARTH, dist = st.km * u.d;
-      if (laps >= 1) {
-        rich(c, [['올해 지구를 ', '#FFFFFF']], 32, 118, F(700, 36, true));
-        rich(c, [[laps.toFixed(1) + '바퀴', OR], [' 돌았어요', '#FFFFFF']], 32, 163, F(700, 36, true));
-      } else if (ci.reached < 0) {
-        rich(c, [['올해 뛰어서', '#FFFFFF']], 32, 118, F(700, 36, true));
-        rich(c, [[CITIES[0].n, OR], ['까지 ' + Math.round(kmReal / CITIES[0].km * 100) + '% 왔어요', '#FFFFFF']], 32, 163, F(700, 36, true));
-      } else {
-        rich(c, [['올해 ' + (opt.sport === 'hike' ? '걸어서' : '뛰어서'), '#FFFFFF']], 32, 118, F(700, 36, true));
-        rich(c, [[CITIES[ci.reached].n, OR], ['까지 갔어요', '#FFFFFF']], 32, 163, F(700, 36, true));
-      }
-      var bx = NUM(c, f0(dist * E(p)), 32, 248, 84, '#FFFFFF', 400); T(c, u.dl, bx + 8, 248, F(700, 22), '#FFFFFF');
-      T(c, '서울에서 직선거리 기준', 32, 272, F(500, 12, true), '#9A9A9A');
-      // 정거장 7개 (도착한 곳이 가운데쯤 오게)
-      var idx = Math.max(0, ci.reached), from = Math.max(0, Math.min(CITIES.length - 7, idx - 4)), list = CITIES.slice(from, from + 7);
-      var y0 = 300, lx = 32 + 5;
-      rect(c, lx, y0 + 8, 2, list.length * 36 - 16, '#333333');
-      var reachedLocal = ci.reached - from, fillH = reachedLocal < 0 ? 0 : (reachedLocal + 0.5) * 36 - 8;
-      rect(c, lx, y0 + 8, 2, Math.min(list.length * 36 - 16, fillH) * E(p), OR);
-      list.forEach(function (s, i) {
-        var gi = from + i, cy = y0 + i * 36 + 18, on = gi <= ci.reached, here = gi === ci.reached;
-        c.beginPath(); c.arc(lx + 1, cy, 6, 0, Math.PI * 2); c.fillStyle = on ? OR : '#0E0E0E'; c.fill();
-        if (!on) { c.strokeStyle = '#444444'; c.lineWidth = 2; c.beginPath(); c.arc(lx + 1, cy, 5, 0, Math.PI * 2); c.stroke(); }
-        var col = here ? OR : on ? '#FFFFFF' : '#5E5E5E';
-        T(c, s.n + (here ? '  도착' : ''), 54, cy + 5, F(700, 15, true), col);
-        T(c, f0(s.km * u.d) + ' ' + u.dl, 508, cy + 5, F(700, 14), col, 'right');
+    // 02 거리: 종이 바탕, 화면 폭을 꽉 채우는 숫자 + 출발 안내판
+    pages.push(function (c, p) {
+      bg(c, PAPER); edHead(c, '02', 'TOTAL DISTANCE', INK);
+      var kmReal = st.km, ci = cityInfo(kmReal), laps = kmReal / EARTH, dist = st.km * u.d, KF9 = F(900, 40, true);
+      if (laps >= 1) { T(c, '올해 지구를', 32, 118, KF9, INK, 'left', -1.2); rich(c, [[laps.toFixed(1) + '바퀴', OR], [' 돌았어요', INK]], 32, 166, KF9); }
+      else if (ci.reached < 0) { T(c, '올해 뛰어서', 32, 118, KF9, INK, 'left', -1.2); rich(c, [[CITIES[0].n, OR], ['까지 ' + Math.round(kmReal / CITIES[0].km * 100) + '%', INK]], 32, 166, KF9); }
+      else { T(c, '올해 ' + (opt.sport === 'hike' ? '걸어서' : '뛰어서'), 32, 118, KF9, INK, 'left', -1.2); rich(c, [[CITIES[ci.reached].n, OR], ['까지 갔어요', INK]], 32, 166, KF9); }
+      var s = f0(dist), px = fitPx(c, f0(dist), NFont, 440, 200);
+      var nx = NUM(c, f0(dist * E(p)), 28, 366, px, INK, 440);
+      T(c, u.dl, 508, 366, MONO(14, 700), INK, 'right');
+      line(c, 32, 392, 508, 392, INK, 2);
+      T(c, 'FROM SEOUL', 32, 414, MONO(10, 700), MUTE_P, 'left', 1); T(c, 'STRAIGHT-LINE ' + u.dl, 508, 414, MONO(10, 700), MUTE_P, 'right', 1);
+      var i0 = Math.max(0, Math.min(CITIES.length - 6, Math.max(0, ci.reached) - 3)), list = CITIES.slice(i0, i0 + 6);
+      list.forEach(function (cty, i) {
+        var gi = i0 + i, y = 432 + i * 38, here = gi === ci.reached, done = gi <= ci.reached;
+        var vis = i / list.length <= p * 1.3;
+        if (here) rect(c, 32, y, 476 * (vis ? 1 : 0), 34, OR);
+        var col = here ? INK : done ? INK : MUTE_P;
+        if (!vis) col = 'rgba(0,0,0,0)';
+        T(c, String(gi + 1).padStart(2, '0'), 40, y + 23, MONO(11, 700), col);
+        T(c, cty.n, 76, y + 24, F(here ? 900 : 700, 18, true), col, 'left', -0.3);
+        var tw = TW(c, cty.n, F(here ? 900 : 700, 18, true));
+        T(c, here ? 'ARRIVED' : done ? 'PASSED' : '', 76 + tw + 12, y + 23, MONO(10, 700), col, 'left', 1);
+        T(c, f0(cty.km * u.d), 498, y + 23, MONO(13, 700), col, 'right');
+        if (!here) line(c, 32, y + 36, 508, y + 36, 'rgba(17,17,17,0.18)', 1);
       });
       if (ci.next) {
-        rect(c, 32, 638, 476, 50, '#1C1C1C', 12);
-        rich(c, [['다음 목적지 ', '#FFFFFF'], [ci.next.n, OR]], 48, 669, F(700, 15, true));
-        T(c, f0((ci.next.km - kmReal) * u.d) + ' ' + u.dl + ' 남음', 492, 669, F(700, 15), '#FFFFFF', 'right');
+        T(c, 'NEXT → ' , 32, 688, MONO(11, 700), INK, 'left', 1);
+        T(c, ci.next.n, 32 + TW(c, 'NEXT → ', MONO(11, 700), 1), 689, F(800, 14, true), INK);
+        T(c, f0((ci.next.km - kmReal) * u.d) + ' ' + u.dl + ' TO GO', 508, 688, MONO(11, 700), INK, 'right', 1);
       }
     });
 
-    // 03 월별
-    pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, 'MONTH BY MONTH', no);
+    // 03 월별: 오렌지 바탕, 가장 많이 달린 달 숫자를 크게 깔고 가는 막대 12개
+    pages.push(function (c, p) {
+      bg(c, OR);
       var mv = st.months.map(function (v) { return v * u.d; }), max = Math.max.apply(null, mv) || 1, mi = mv.indexOf(max);
-      var past = mv.slice(0, st.lastMonth + 1), done = mv.slice(0, st.lowUntil + 1), low = Math.min.apply(null, done), li = done.indexOf(low);
-      T(c, '가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 32, 118, F(700, 36, true), '#FFFFFF');
-      rich(c, [[(mi + 1) + '월', OR], ['이었어요', '#FFFFFF']], 32, 163, F(700, 36, true));
-      var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-      T(c, MON[mi], 32, 200, F(700, 12), '#9A9A9A', 'left', 0.5);
-      var ax = NUM(c, f0(max * E(p)), 32, 234, 34, '#FFFFFF', 100); T(c, u.dl, ax + 8, 234, F(700, 15), '#FFFFFF');
-      var avg = past.reduce(function (x, y) { return x + y; }, 0) / past.length;
-      T(c, 'MONTHLY AVG.', 170, 200, F(700, 12), '#9A9A9A', 'left', 0.5);
-      var bx2 = NUM(c, f0(avg * E(p)), 170, 234, 34, '#FFFFFF', 100); T(c, u.dl, bx2 + 8, 234, F(700, 15), '#FFFFFF');
-      var gx = 32, gw = 476, gap = 6, bw = (gw - gap * 11) / 12, base = 610;
+      var done = mv.slice(0, st.lowUntil + 1), low = Math.min.apply(null, done), li = done.indexOf(low);
+      var past = mv.slice(0, st.lastMonth + 1), avg = past.reduce(function (x, y) { return x + y; }, 0) / past.length;
+      // 배경의 큰 월 숫자 (오른쪽으로 잘려 나감)
+      var mn = String(mi + 1).padStart(2, '0');
+      c.save(); c.globalAlpha = 0.16; NUM(c, mn, 230, 470, 360, INK); c.restore();
+      edHead(c, '03', 'MONTH BY MONTH', INK);
+      var KF9 = F(900, 40, true);
+      T(c, '가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 32, 118, KF9, INK, 'left', -1.2);
+      T(c, (mi + 1) + '월이었어요', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      var base = 586, gw = 476, bw = 10, step = (gw - bw) / 11, MON = 'JFMAMJJASOND';
       mv.forEach(function (v, i) {
-        var h = Math.round(v / max * 250) * E(p), x = gx + i * (bw + gap), top = i === mi;
-        rect(c, x, base - h, bw, h, top ? OR : '#3A3A3A', [4, 4, 0, 0]);
-        T(c, f0(v), x + bw / 2, base - h - 6, F(700, 10), top ? OR : '#9A9A9A', 'center');
-        T(c, String(i + 1), x + bw / 2, base + 24, F(700, 11), '#9A9A9A', 'center');
+        var h = (v / max) * 300 * E(p), x = 32 + i * step, top = i === mi;
+        rect(c, x, base - h, bw, h, top ? '#FFFFFF' : INK);
+        T(c, MON[i], x + bw / 2, base + 20, MONO(11, 700), INK, 'center');
+        if (top || i === li) T(c, f0(v), x + bw / 2, base - h - 8, MONO(10, 700), top ? '#FFFFFF' : INK, 'center');
       });
-      line(c, 32, base + 8, 508, base + 8, '#333333', 1);
-      T(c, '가장 쉬어간 달 · ' + (li + 1) + '월 ' + f0(low) + ' ' + u.dl.toLowerCase(), 32, 676, F(500, 13, true), '#9A9A9A');
+      line(c, 32, base, 508, base, INK, 2);
+      var cols = [['BEST · ' + (mi + 1) + '월', max], ['AVG / MONTH', avg], ['LOWEST · ' + (li + 1) + '월', low]];
+      cols.forEach(function (k, i) {
+        var x = 32 + i * 162;
+        line(c, x, 624, x + 150, 624, INK, 1);
+        T(c, k[0], x, 642, F(700, 11, true), INK);
+        var e = NUM(c, f0(k[1] * E(p)), x, 686, 30, INK, 110); T(c, u.dl, e + 5, 686, MONO(10, 700), INK);
+      });
     });
 
-    // 04 잔디 달력
-    pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, (st.dayList.length) + ' DAYS', no);
-      rich(c, [['1년 중 ', '#FFFFFF'], [st.activeDays + '일', OR], ['을', '#FFFFFF']], 32, 118, F(700, 36, true));
-      T(c, verb, 32, 163, F(700, 36, true), '#FFFFFF');
-      T(c, 'LONGEST STREAK', 32, 200, F(700, 12), '#9A9A9A', 'left', 0.5);
-      var sx = NUM(c, String(Math.round(st.streak * E(p))), 32, 234, 34, '#FFFFFF', 110); T(c, 'DAYS', sx + 8, 234, F(700, 15), '#FFFFFF');
-      T(c, opt.sport === 'hike' ? 'HIKES' : 'RUNS', 200, 200, F(700, 12), '#9A9A9A', 'left', 0.5);
-      NUM(c, String(Math.round(st.n * E(p))), 200, 234, 34, '#FFFFFF', 120);
-      var cols = ['#222222', '#5C2A12', '#A63B0B', OR], th = u.mi ? [3, 6] : [5, 10];
+    // 04 잔디 달력: 검정 바탕, 12줄(월) × 31칸(일)
+    pages.push(function (c, p) {
+      bg(c, '#0E0E0E'); edHead(c, '04', st.dayList.length + ' DAYS', '#FFFFFF');
+      var KF9 = F(900, 40, true);
+      rich(c, [['1년 중 ', '#FFFFFF'], [st.activeDays + '일', OR], ['을', '#FFFFFF']], 32, 118, KF9);
+      T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      var th = u.mi ? [3, 6] : [5, 10], cols = ['#1E1E1E', '#6B2A0E', '#B5400A', OR];
       var colOf = function (km) { if (!km) return cols[0]; var d = km * u.d; return d < th[0] ? cols[1] : d < th[1] ? cols[2] : cols[3]; };
-      var y = state.year, half = [[0, 6, '1월 – 6월'], [6, 12, '7월 – 12월']], cw = (476 - 26 * 3) / 27, top = 300;
-      half.forEach(function (hf, hi) {
-        var startIdx = Math.round((new Date(y, hf[0], 1) - new Date(y, 0, 1)) / 864e5), endIdx = Math.round((new Date(y, hf[1], 1) - new Date(y, 0, 1)) / 864e5);
-        var off = (new Date(y, hf[0], 1).getDay() + 6) % 7, yb = top + hi * 160;
-        T(c, hf[2], 32, yb, F(700, 12, true), '#9A9A9A');
-        for (var i = startIdx; i < endIdx; i++) {
-          var k = i - startIdx + off, cx = 32 + Math.floor(k / 7) * (cw + 3), cy = yb + 10 + (k % 7) * 18;
-          var vis = (i - startIdx) / (endIdx - startIdx) <= p * 1.15;
-          rect(c, cx, cy, cw, 15, vis ? colOf(st.dayList[i]) : cols[0], 3);
+      var y0 = 222, lx = 32, gx = 62, cell = (508 - gx + 2) / 31, MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], di = 0;
+      for (var m = 0; m < 12; m++) {
+        var nd = new Date(state.year, m + 1, 0).getDate(), y = y0 + m * (cell + 3);
+        T(c, MON[m], lx, y + cell - 3, MONO(10, 700), MUTE_D);
+        for (var d = 0; d < nd; d++, di++) {
+          var vis = (m + d / 31) / 12 <= p * 1.15;
+          rect(c, gx + d * cell, y, cell - 2, cell, vis ? colOf(st.dayList[di]) : cols[0]);
         }
+      }
+      var yb = y0 + 12 * (cell + 3) + 18;
+      var lx2 = gx; T(c, 'LESS', lx2 - 30, yb + 9, MONO(9, 700), MUTE_D);
+      cols.forEach(function (cc, i) { rect(c, lx2 + i * 14, yb, 10, 10, cc); });
+      T(c, 'MORE', lx2 + 4 * 14 + 4, yb + 9, MONO(9, 700), MUTE_D);
+      // 숫자 두 개
+      line(c, 32, 600, 508, 600, '#FFFFFF', 1);
+      [['ACTIVE DAYS', st.activeDays], ['LONGEST STREAK', st.streak]].forEach(function (k, i) {
+        var x = 32 + i * 242;
+        T(c, k[0], x, 620, MONO(10, 700), MUTE_D, 'left', 1);
+        var e = NUM(c, String(Math.round(k[1] * E(p))), x - 2, 690, 62, '#FFFFFF', 180); T(c, 'DAYS', e + 6, 690, MONO(11, 700), '#FFFFFF');
       });
-      var lx = 32; T(c, 'LESS', lx, 652, F(700, 11), '#9A9A9A'); lx += TW(c, 'LESS', F(700, 11)) + 10;
-      cols.forEach(function (cc) { rect(c, lx, 641, 14, 14, cc, 3); lx += 20; });
-      T(c, 'MORE', lx + 4, 652, F(700, 11), '#9A9A9A');
+      line(c, 274 - 16, 612, 274 - 16, 692, '#333333', 1);
     });
 
-    // 05 러너 타입
-    pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, (opt.sport === 'hike' ? 'HIKER' : 'RUNNER') + ' TYPE', no);
+    // 05 러너 타입: 종이 바탕, 큰 한 단어 + 24시간 다이얼
+    pages.push(function (c, p) {
+      bg(c, PAPER); edHead(c, '05', (opt.sport === 'hike' ? 'HIKER' : 'RUNNER') + ' TYPE', INK);
       var rt = runnerType(st, noun);
-      T(c, '당신은', 32, 106, F(500, 22, true), '#D6D6D6');
-      T(c, rt.a, 32, 168, F(900, 56, true), OR, 'left', -1.1);
-      T(c, rt.b, 32, 232, F(900, 56, true), '#FFFFFF', 'left', -1.1);
-      T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, 268, F(500, 15, true), '#9A9A9A');
-      T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, 291, F(500, 15, true), '#9A9A9A');
-      T(c, 'START TIME', 32, 432, F(700, 12), '#9A9A9A', 'left', 0.5);
-      var hmax = Math.max.apply(null, st.hours) || 1, bw = (476 - 23 * 3) / 24;
-      st.hours.forEach(function (v, i) { var h = Math.max(2, Math.round(v / hmax * 110)) * E(p); rect(c, 32 + i * (bw + 3), 554 - h, bw, h, rt.range.indexOf(i) !== -1 ? OR : '#3A3A3A', [2, 2, 0, 0]); });
-      line(c, 32, 560, 508, 560, '#333333', 1);
-      [0, 6, 12, 18, 24].forEach(function (h, i) { T(c, String(h), 32 + i * 119, 574, F(700, 10), '#6E6E6E', i === 0 ? 'left' : i === 4 ? 'right' : 'center'); });
-      T(c, 'DAY OF WEEK', 32, 610, F(700, 12), '#9A9A9A', 'left', 0.5);
-      var dmax = Math.max.apply(null, st.wd), dk = ['월', '화', '수', '목', '금', '토', '일'], dw = (476 - 6 * 8) / 7;
-      st.wd.forEach(function (n, i) {
-        var x = 32 + i * (dw + 8), top = n === dmax && n > 0;
-        rect(c, x, 620, dw, 44, top ? OR : '#1E1E1E', 6);
-        T(c, String(Math.round(n * E(p))), x + dw / 2, 647, F(700, 13), top ? '#0E0E0E' : '#FFFFFF', 'center');
-        T(c, dk[i], x + dw / 2, 686, F(700, 12, true), '#9A9A9A', 'center');
+      T(c, '당신은', 32, 108, F(700, 22, true), INK);
+      var px = fitPx(c, rt.a, function (s) { return F(900, s, true); }, 476, 150);
+      T(c, rt.a, 26, 108 + px * 0.95, F(900, px, true), OR, 'left', -px * 0.04);
+      var y2 = 108 + px * 0.95 + 60;
+      T(c, rt.b, 32, y2, F(900, 48, true), INK, 'left', -1.4);
+      T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
+      T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, y2 + 58, F(500, 15, true), INK);
+      // 24시간 다이얼
+      var cx = 380, cy = 572, r0 = 46, r1 = 118, hmax = Math.max.apply(null, st.hours) || 1;
+      c.strokeStyle = 'rgba(17,17,17,0.25)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r0 - 6, 0, Math.PI * 2); c.stroke();
+      for (var h = 0; h < 24; h++) {
+        var a = (h / 24) * Math.PI * 2 - Math.PI / 2, len = (st.hours[h] / hmax) * (r1 - r0) * E(p), on = rt.range.indexOf(h) !== -1;
+        c.strokeStyle = on ? OR : INK; c.lineWidth = 7; c.lineCap = 'butt';
+        c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (r0 + Math.max(1.5, len)), cy + Math.sin(a) * (r0 + Math.max(1.5, len))); c.stroke();
+      }
+      [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(function (k) {
+        var a = (k[0] / 24) * Math.PI * 2 - Math.PI / 2; T(c, k[1], cx + Math.cos(a) * (r1 + 14), cy + Math.sin(a) * (r1 + 14) + 4, MONO(10, 700), MUTE_P, 'center');
+      });
+      T(c, 'START', cx, cy - 2, MONO(9, 700), INK, 'center', 1); T(c, 'TIME', cx, cy + 10, MONO(9, 700), INK, 'center', 1);
+      // 왼쪽 아래 요일 목록
+      var dk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], dmax = Math.max.apply(null, st.wd);
+      dk.forEach(function (d, i) {
+        var y = 520 + i * 24, top = st.wd[i] === dmax && dmax > 0;
+        T(c, d, 32, y, MONO(11, 700), top ? OR : INK);
+        rect(c, 72, y - 8, (st.wd[i] / (dmax || 1)) * 100 * E(p), 6, top ? OR : INK);
+        T(c, String(st.wd[i]), 182, y, MONO(10, 700), MUTE_P, 'right');
       });
     });
 
-    // 06 정복한 지역 (한국에서 시작한 기록이 있을 때만)
-    if (korSet.length) pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, 'TERRITORY · ' + korSet.length + ' / 17', no);
-      rich(c, [[opt.sport === 'hike' ? '걸어서 ' : '달려서 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['를', '#FFFFFF']], 32, 114, F(700, 36, true));
-      T(c, '정복했어요', 32, 159, F(700, 36, true), '#FFFFFF');
-      var max = st.prov[korSet[0]], tier = tierRel(max, ['#8A3510', '#C2410C', OR]);
-      drawMap(c, 32, 275, st.prov, tier, '#262626', p);
-      var lx = 337, ly = 275 + 413 - Math.min(9, korSet.length) * 31;
-      line(c, lx, ly, 508, ly, '#333333', 1);
-      korSet.slice(0, 9).forEach(function (n, i) {
-        var y = ly + i * 31; rect(c, lx, y + 10, 10, 10, tier(st.prov[n]));
-        T(c, n, lx + 18, y + 20, F(700, 14, true), '#FFFFFF');
-        T(c, f0(st.prov[n] * u.d) + ' ' + u.dl, 508, y + 20, F(700, 12), '#D6D6D6', 'right');
-        line(c, lx, y + 31, 508, y + 31, '#262626', 1);
+    // 06 정복한 지역: 검정 바탕, 큰 지도
+    if (korSet.length) pages.push(function (c, p) {
+      bg(c, '#0E0E0E'); edHead(c, '06', 'TERRITORY', '#FFFFFF');
+      var KF9 = F(900, 40, true);
+      rich(c, [[opt.sport === 'hike' ? '걸어서 ' : '달려서 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['를', '#FFFFFF']], 32, 118, KF9);
+      T(c, '정복했어요', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      var max = st.prov[korSet[0]], tier = tierRel(max, ['#7A3410', '#C2410C', OR]);
+      drawMap(c, 200, 210, st.prov, tier, '#222222', p, 6);
+      var n = String(korSet.length);
+      var e = NUM(c, n, 30, 300, 86, '#FFFFFF', 120); T(c, '/17', e + 4, 300, MONO(14, 700), MUTE_D);
+      T(c, 'PROVINCES', 32, 322, MONO(10, 700), MUTE_D, 'left', 1);
+      var ly = 420;
+      korSet.slice(0, 8).forEach(function (nm, i) {
+        var y = ly + i * 32; line(c, 32, y, 180, y, '#333333', 1);
+        T(c, nm, 32, y + 21, F(700, 14, true), i === 0 ? OR : '#FFFFFF');
+        T(c, f0(st.prov[nm] * u.d), 180, y + 21, MONO(11, 700), '#BDBDBD', 'right');
       });
     });
 
-    // 07 요약
-    pages.push(function (c, p, no) {
-      bg(c, '#0E0E0E'); header(c, (who || 'MY') + ' · ' + yr, no);
-      T(c, 'MY ' + yr, 32, 124, F(700, 64), '#FFFFFF', 'left', -2.9);
-      T(c, inWhat, 32, 182, F(700, 64), OR, 'left', -2.9);
+    // 07 요약: 오렌지 바탕, 표 형식 (카드 없음)
+    pages.push(function (c, p) {
+      bg(c, OR); edHead(c, String(total).padStart(2, '0'), (who ? who.toUpperCase() + ' / ' : '') + 'SUMMARY', INK);
+      T(c, 'MY ' + yr, 30, 136, F(700, 76), INK, 'left', -3.4);
+      T(c, inWhat, 30, 206, F(700, 76), '#FFFFFF', 'left', -3.4);
+      var y = 236;
       if (opt.vow) {
-        T(c, 'TO MY ' + (yr + 1), 32, 248, F(700, 12), '#9A9A9A', 'left', 0.6);
-        quote(c, opt.vow, 32, 284, 476, 26, '#FFFFFF', 36);
+        T(c, 'TO MY ' + (yr + 1), 32, 262, MONO(10, 700), INK, 'left', 1);
+        var n = quote(c, opt.vow, 32, 296, 476, 26, INK, 34); y = 296 + (n - 1) * 34 + 12;
       }
       var ci = cityInfo(st.km), laps = st.km / EARTH;
-      rect(c, 32, 380, 476, 96, OR, 12);
-      T(c, 'DISTANCE', 48, 404, F(700, 12), '#0E0E0E', 'left', 0.5);
-      var dx = NUM(c, f0(st.km * u.d * E(p)), 48, 462, 60, '#0E0E0E', 300); T(c, u.dl, dx + 8, 462, F(700, 20), '#0E0E0E');
-      var l1 = laps >= 1 ? '지구를' : ci.reached >= 0 ? (opt.sport === 'hike' ? '걸어서' : '뛰어서') : '', l2 = laps >= 1 ? laps.toFixed(1) + '바퀴' : ci.reached >= 0 ? CITIES[ci.reached].n + '까지' : '';
-      T(c, l1, 492, 438, F(700, 15, true), '#0E0E0E', 'right'); T(c, l2, 492, 460, F(700, 15, true), '#0E0E0E', 'right');
+      var dy0 = Math.max(y + 20, 352);
+      line(c, 32, dy0, 508, dy0, INK, 2);
+      T(c, 'DISTANCE', 32, dy0 + 20, MONO(10, 700), INK, 'left', 1);
+      T(c, laps >= 1 ? '지구 ' + laps.toFixed(1) + '바퀴' : ci.reached >= 0 ? (opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ') + CITIES[ci.reached].n + '까지' : '', 508, dy0 + 21, F(700, 13, true), INK, 'right');
+      var e = NUM(c, f0(st.km * u.d * E(p)), 28, dy0 + 112, 100, INK, 400); T(c, u.dl, e + 8, dy0 + 112, MONO(14, 700), INK);
       var rt = runnerType(st, noun);
-      var tiles = [[opt.sport === 'hike' ? 'HIKES' : 'RUNS', f0(st.n), 0], ['TIME', hms(st.sec), 0], ['AVG. PACE', pace(st.sec / (st.km * u.d)) + ' /' + u.dl, 0], ['ELEV. GAIN', '+' + f0(st.elev * u.e) + ' ' + u.el, 0],
-        [(opt.sport === 'hike' ? 'HIKER' : 'RUNNER') + ' TYPE', rt.a + ' ' + rt.b, 1], ['TERRITORY', korSet.length ? korSet.length + ' / 17 시·도' : st.activeDays + '일', 1]];
-      if (!korSet.length) tiles[5][0] = 'ACTIVE DAYS';
-      tiles.forEach(function (t, i) {
-        var x = 32 + (i % 2) * 242, y = 484 + Math.floor(i / 2) * 70;
-        rect(c, x, y, 234, 62, '#1C1C1C', 12);
-        T(c, t[0], x + 16, y + 23, F(700, 11), '#9A9A9A', 'left', 0.44);
-        if (t[2]) { var fs = 20, s = t[1]; while (TW(c, s, F(700, fs, true)) > 204 && fs > 13) fs--; T(c, s, x + 16, y + 52, F(700, fs, true), '#FFFFFF'); }
-        else NUM(c, t[1], x + 16, y + 52, 26, '#FFFFFF', 204);
+      var rows = [[opt.sport === 'hike' ? 'HIKES' : 'RUNS', f0(st.n), 0], ['TIME', hms(st.sec), 0], ['AVG. PACE', pace(st.sec / (st.km * u.d)) + '/' + u.dl, 0],
+        ['ELEV. GAIN', '+' + f0(st.elev * u.e) + u.el, 0], ['TYPE', rt.a + ' ' + rt.b, 1], [korSet.length ? 'TERRITORY' : 'ACTIVE DAYS', korSet.length ? korSet.length + '/17 시·도' : st.activeDays + '일', 1]];
+      var ty = dy0 + 132, rh = Math.min(48, (690 - ty) / 3);
+      rows.forEach(function (r, i) {
+        var x = 32 + (i % 2) * 242, yy = ty + Math.floor(i / 2) * rh;
+        line(c, x, yy, x + 234, yy, INK, 1);
+        T(c, r[0], x, yy + 17, MONO(9, 700), INK, 'left', 1);
+        if (r[2]) { var fs = 18; while (TW(c, r[1], F(800, fs, true)) > 150 && fs > 12) fs--; T(c, r[1], x + 234, yy + rh - 12, F(800, fs, true), INK, 'right'); }
+        else NUM(c, r[1], x + 234, yy + rh - 10, 24, INK, 150, 'right');
       });
-      T(c, 'RUNIMATE WRAPPED', 32, 704, F(700, 12), '#9A9A9A', 'left', 0.7);
-      T(c, 'runimate.vercel.app', 508, 704, F(700, 12), '#9A9A9A', 'right', 0.7);
+      T(c, 'RUNIMATE.VERCEL.APP', 508, 708, MONO(9, 700), INK, 'right', 1);
     });
     return pages;
   }
@@ -1004,7 +1037,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 1); });
     var kt = Array.from(new Set(TEXTS.k)).join('');
     Promise.all([
-      document.fonts.load(F(700, 20), 'ABC0123'), document.fonts.load(F(400, 20), 'ABC'), document.fonts.load(NFont(40), '0123456789,:\'"+/KM'),
+      document.fonts.load(F(700, 20), 'ABC0123'), document.fonts.load(MONO(12, 700), 'ABC0123'), document.fonts.load(MONO(12), 'ABC'), document.fonts.load(F(400, 20), 'ABC'), document.fonts.load(NFont(40), '0123456789,:\'"+/KM'),
       document.fonts.load(F(500, 20, true), kt), document.fonts.load(F(700, 20, true), kt), document.fonts.load(F(800, 20, true), kt), document.fonts.load(F(900, 20, true), kt)
     ]).catch(function () {}).then(function () {
       if (myBuild !== built) return;
@@ -1013,9 +1046,21 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
     box.scrollLeft = 0;
   }
+  // 필름 같은 입자감: 한 번 만든 노이즈를 모든 장 위에 아주 옅게 덮음 (AI 이미지 같은 매끈함을 줄임)
+  var NOISE = null;
+  function noise() {
+    if (NOISE) return NOISE;
+    var cv = document.createElement('canvas'); cv.width = 540; cv.height = 480;
+    var c = cv.getContext('2d'), im = c.createImageData(540, 480), d = im.data;
+    for (var i = 0; i < d.length; i += 4) { var v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    c.putImageData(im, 0, 0); NOISE = cv; return cv;
+  }
   function paint(c, s, p) {
     c.setTransform(S, 0, 0, S, 0, V.off * S); c.clearRect(V.x, V.y, V.w, V.h);
     try { s.draw(c, p, s.no); } catch (e) { console.error(e); }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay';
+    var n = noise(); for (var y = 0; y < c.canvas.height; y += n.height) for (var x = 0; x < c.canvas.width; x += n.width) c.drawImage(n, x, y);
+    c.restore();
   }
   var io;
   function observe() {
