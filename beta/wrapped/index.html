@@ -921,24 +921,27 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     pages.push(function (c, p) {
       bg(c, PAPER); edHead(c, '05', (opt.sport === 'hike' ? 'HIKER' : 'RUNNER') + ' TYPE', INK);
       var rt = runnerType(st, noun);
-      T(c, '당신은', 32, 108, F(700, 22, true), INK);
       var px = fitPx(c, rt.a, function (s) { return F(900, s, true); }, 476, 150);
-      T(c, rt.a, 26, 108 + px * 0.95, F(900, px, true), OR, 'left', -px * 0.04);
-      var y2 = 108 + px * 0.95 + 60;
+      T(c, rt.a, 26, 76 + px * 0.95, F(900, px, true), OR, 'left', -px * 0.04);
+      var y2 = 76 + px * 0.95 + 60;
       T(c, rt.b, 32, y2, F(900, 48, true), INK, 'left', -1.4);
       T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
       T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, y2 + 58, F(500, 15, true), INK);
       // 24시간 다이얼
-      var cx = 380, cy = 572, r0 = 46, r1 = 118, hmax = Math.max.apply(null, st.hours) || 1;
+      var cx = 380, cy = 566, r0 = 44, r1 = 104, hmax = Math.max.apply(null, st.hours) || 1;
       c.strokeStyle = 'rgba(17,17,17,0.25)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r0 - 6, 0, Math.PI * 2); c.stroke();
       for (var h = 0; h < 24; h++) {
         var a = (h / 24) * Math.PI * 2 - Math.PI / 2, len = (st.hours[h] / hmax) * (r1 - r0) * E(p), on = rt.range.indexOf(h) !== -1;
         c.strokeStyle = on ? OR : INK; c.lineWidth = 7; c.lineCap = 'butt';
         c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (r0 + Math.max(1.5, len)), cy + Math.sin(a) * (r0 + Math.max(1.5, len))); c.stroke();
       }
-      [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(function (k) {
-        var a = (k[0] / 24) * Math.PI * 2 - Math.PI / 2; T(c, k[1], cx + Math.cos(a) * (r1 + 24), cy + Math.sin(a) * (r1 + 24) + 4, MONO(10, 700), MUTE_P, 'center');
-      });
+      // 바깥 눈금: 1시간마다 짧게, 3시간마다 길게 + 숫자
+      for (var hh = 0; hh < 24; hh++) {
+        var ta = (hh / 24) * Math.PI * 2 - Math.PI / 2, big = hh % 3 === 0, ra = r1 + 6, rb = r1 + (big ? 13 : 9);
+        c.strokeStyle = big ? INK : 'rgba(17,17,17,0.4)'; c.lineWidth = big ? 1.5 : 1;
+        c.beginPath(); c.moveTo(cx + Math.cos(ta) * ra, cy + Math.sin(ta) * ra); c.lineTo(cx + Math.cos(ta) * rb, cy + Math.sin(ta) * rb); c.stroke();
+        if (big) T(c, String(hh), cx + Math.cos(ta) * (r1 + 25), cy + Math.sin(ta) * (r1 + 25) + 4, MONO(10, 700), hh % 6 === 0 ? INK : MUTE_P, 'center');
+      }
       T(c, 'START', cx, cy - 2, MONO(9, 700), INK, 'center', 1); T(c, 'TIME', cx, cy + 10, MONO(9, 700), INK, 'center', 1);
       // 왼쪽 아래 요일 목록
       var dk = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], dmax = Math.max.apply(null, st.wd);
