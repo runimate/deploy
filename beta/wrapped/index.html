@@ -691,6 +691,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 카드·둥근 박스 대신 큰 타이포, 가는 선, 모노 캡션. 장마다 바탕색을 바꿔 넘길 때 리듬이 생기게 함
   // (사진/검정 → 종이 → 오렌지 → 검정 → 종이 → 검정 → 오렌지)
   // ---------------------------------------------------------------
+  var OLD2 = /[?&]old2\b/.test(location.search);
   var INK = '#111111', PAPER = '#EFEBE3', MUTE_P = '#8C8679', MUTE_D = '#7A7A7A';
   function MONO(px, w) { return (w || 400) + ' ' + px + 'px "Space Mono", ui-monospace, monospace'; }
   function edHead(c, idx, title, color) {
@@ -727,8 +728,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       c.restore();
     });
 
-    // 02 거리: 종이 바탕, 화면 폭을 꽉 채우는 숫자 + 출발 안내판
-    pages.push(function (c, p) {
+    // 02 거리 (예전 버전, 2026-12-16 숫자 페이지로 교체). 다시 쓰려면 주소 뒤에 ?old2 를 붙이면 됨
+    if (OLD2) pages.push(function (c, p) {
       bg(c, PAPER); edHead(c, '02', 'TOTAL DISTANCE', INK);
       var kmReal = st.km, ci = cityInfo(kmReal), laps = kmReal / EARTH, dist = st.km * u.d, KF9 = F(900, 40, true);
       if (laps >= 1) { T(c, '올해 지구를', 32, 118, KF9, INK, 'left', -1.2); rich(c, [[laps.toFixed(1) + '바퀴', OR], [' 돌았어요', INK]], 32, 166, KF9); }
@@ -758,6 +759,38 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         T(c, ci.next.n, 32 + TW(c, 'NEXT → ', MONO(11, 700), 1), 689, F(800, 14, true), INK);
         T(c, f0((ci.next.km - kmReal) * u.d) + ' ' + u.dl + ' TO GO', 508, 688, MONO(11, 700), INK, 'right', 1);
       }
+    });
+
+    // 02 숫자로 본 1년 (텍스트 중심): 서울–부산 왕복 · 롯데타워 · 영화
+    if (!OLD2) pages.push(function (c, p) {
+      var dark = window.RMW_NUM_BG === 'dark', bgc = dark ? '#0E0E0E' : PAPER, fg = dark ? '#FFFFFF' : INK, mute = dark ? MUTE_D : MUTE_P;
+      bg(c, bgc); edHead(c, '02', 'THE YEAR IN NUMBERS', fg);
+      var rt = st.km / 800, lotte = st.elev / 555, movie = st.sec / 7200;
+      var n1 = (rt >= 10 ? f0(rt * E(p)) : (rt * E(p)).toFixed(1)), n2 = f0(lotte * E(p)), n3 = f0(movie * E(p));
+      var K = F(900, 42, true), N = NFont(68);
+      // 한 줄 안에 한글(Pretendard)과 숫자(메인 숫자 폰트)를 섞어 씀
+      function mix(parts, y, a) {
+        var x = 32;
+        c.save(); c.globalAlpha = a;
+        parts.forEach(function (q) {
+          var f = q[2] ? N : K, ls = q[2] ? NF[2] * 68 : -1.3;
+          T(c, q[0], x, y, f, q[1], 'left', ls); x += TW(c, q[0], f, ls);
+        });
+        c.restore();
+      }
+      var L = [
+        [['올해', fg]],
+        [[opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ', fg], ['서울–부산을', fg]],
+        [[n1, OR, 1], ['번 왕복하고', fg]],
+        [['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]],
+        [['영화 ', fg], [n3, OR, 1], ['편의 시간만큼', fg]],
+        [[verb, fg]]
+      ];
+      var y0 = 150, lh = 82;
+      L.forEach(function (ln, i) { var a = Math.max(0, Math.min(1, p * 6 - i * 0.6)); mix(ln, y0 + i * lh + (1 - a) * 14, a); });
+      line(c, 32, 654, 508, 654, fg, 1);
+      T(c, 'SEOUL–BUSAN 400KM ONE WAY · LOTTE WORLD TOWER 555M · MOVIE 2H', 32, 676, MONO(9, 700), mute, 'left', 0.3);
+      T(c, f0(st.km * u.d) + ' ' + u.dl + ' / +' + f0(st.elev * u.e) + ' ' + u.el + ' / ' + hms(st.sec), 32, 694, MONO(9, 700), mute, 'left', 0.3);
     });
 
     // 03 월별: 오렌지 바탕, 가장 많이 달린 달 숫자를 크게 깔고 가는 막대 12개
@@ -889,7 +922,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var dy0 = Math.max(y + 20, 352);
       line(c, 32, dy0, 508, dy0, INK, 2);
       T(c, 'DISTANCE', 32, dy0 + 20, MONO(10, 700), INK, 'left', 1);
-      T(c, laps >= 1 ? '지구 ' + laps.toFixed(1) + '바퀴' : ci.reached >= 0 ? (opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ') + CITIES[ci.reached].n + '까지' : '', 508, dy0 + 21, F(700, 13, true), INK, 'right');
+      var rtx = st.km / 800, rtl = OLD2 ? (ci.reached >= 0 ? (opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ') + CITIES[ci.reached].n + '까지' : '') : '서울–부산 ' + (rtx >= 10 ? f0(rtx) : rtx.toFixed(1)) + '번 왕복';
+      T(c, laps >= 1 ? '지구 ' + laps.toFixed(1) + '바퀴' : rtl, 508, dy0 + 21, F(700, 13, true), INK, 'right');
       var e = NUM(c, f0(st.km * u.d * E(p)), 28, dy0 + 112, 100, INK, 400); T(c, u.dl, e + 8, dy0 + 112, MONO(14, 700), INK);
       var rt = runnerType(st, noun);
       var rows = [[opt.sport === 'hike' ? 'HIKES' : 'RUNS', f0(st.n), 0], ['TIME', hms(st.sec), 0], ['AVG. PACE', pace(st.sec / (st.km * u.d)) + '/' + u.dl, 0],
