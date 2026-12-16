@@ -767,30 +767,85 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       bg(c, bgc); edHead(c, '02', 'THE YEAR IN NUMBERS', fg);
       var rt = st.km / 800, lotte = st.elev / 555, movie = st.sec / 7200;
       var n1 = (rt >= 10 ? f0(rt * E(p)) : (rt * E(p)).toFixed(1)), n2 = f0(lotte * E(p)), n3 = f0(movie * E(p));
-      var K = F(900, 42, true), N = NFont(68);
-      // 한 줄 안에 한글(Pretendard)과 숫자(메인 숫자 폰트)를 섞어 씀
-      function mix(parts, y, a) {
-        var x = 32;
+      var VAR = window.RMW_P2 || 'C';
+      var hhmm = Math.floor(st.sec / 3600) + ':' + String(Math.floor(st.sec % 3600 / 60)).padStart(2, '0');
+      var sDist = f0(st.km * u.d * E(p)), sElev = '+' + f0(st.elev * u.e * E(p)), sTime = Math.floor(st.sec * E(p) / 3600) + ':' + String(Math.floor(st.sec * E(p) % 3600 / 60)).padStart(2, '0');
+      function mix(parts, y, a, kp, np) {
+        var x = 32, K = F(900, kp, true), N = NFont(np);
         c.save(); c.globalAlpha = a;
         parts.forEach(function (q) {
-          var f = q[2] ? N : K, ls = q[2] ? NF[2] * 68 : -1.3;
+          var f = q[2] ? N : K, ls = q[2] ? NF[2] * np : -kp * 0.03;
           T(c, q[0], x, y, f, q[1], 'left', ls); x += TW(c, q[0], f, ls);
         });
         c.restore();
       }
-      var L = [
-        [['올해', fg]],
-        [[opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ', fg], ['서울–부산을', fg]],
-        [[n1, OR, 1], ['번 왕복하고', fg]],
-        [['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]],
-        [['영화 ', fg], [n3, OR, 1], ['편의 시간만큼', fg]],
-        [[verb, fg]]
-      ];
-      var y0 = 150, lh = 82;
-      L.forEach(function (ln, i) { var a = Math.max(0, Math.min(1, p * 6 - i * 0.6)); mix(ln, y0 + i * lh + (1 - a) * 14, a); });
-      line(c, 32, 654, 508, 654, fg, 1);
-      T(c, 'SEOUL–BUSAN 400KM ONE WAY · LOTTE WORLD TOWER 555M · MOVIE 2H', 32, 676, MONO(9, 700), mute, 'left', 0.3);
-      T(c, f0(st.km * u.d) + ' ' + u.dl + ' / +' + f0(st.elev * u.e) + ' ' + u.el + ' / ' + hms(st.sec), 32, 694, MONO(9, 700), mute, 'left', 0.3);
+      var fade = function (i) { return Math.max(0, Math.min(1, p * 6 - i * 0.6)); };
+      if (VAR === 'A') {
+        // A: 문장은 위에 조금 작게, 아래에 거리·고도·시간 3단
+        var L = [
+          [['올해 ' + (opt.sport === 'hike' ? '걸어서 ' : '뛰어서 '), fg], ['서울–부산을', fg]],
+          [[n1, OR, 1], ['번 왕복하고', fg]],
+          [['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]],
+          [['영화 ', fg], [n3, OR, 1], ['편의 시간만큼', fg]],
+          [[verb, fg]]
+        ];
+        L.forEach(function (ln, i) { var a = fade(i); mix(ln, 122 + i * 64 + (1 - a) * 12, a, 34, 54); });
+        var cols = [['DISTANCE', sDist, u.dl], ['ELEV. GAIN', sElev, u.el], ['TIME', sTime, 'H']];
+        line(c, 32, 470, 508, 470, fg, 2);
+        cols.forEach(function (k, i) {
+          var x = 32 + i * 162;
+          T(c, k[0], x, 494, MONO(10, 700), mute, 'left', 1);
+          var e = NUM(c, k[1], x - 2, 560, 44, fg, 132);
+          T(c, k[2], x, 586, MONO(11, 700), fg, 'left', 1);
+          if (i) line(c, x - 14, 480, x - 14, 596, mute, 1);
+        });
+        line(c, 32, 654, 508, 654, fg, 1);
+        T(c, 'SEOUL–BUSAN 400KM ONE WAY · LOTTE WORLD TOWER 555M · MOVIE 2H', 32, 676, MONO(9, 700), mute, 'left', 0.3);
+      } else if (VAR === 'C') {
+        // C: 비유 문장이 크게, 그 아래 실제 기록을 작게
+        var C = [
+          [[['서울–부산을 ', fg], [n1, OR, 1], ['번 왕복하고', fg]], 'DISTANCE', sDist, u.dl],
+          [[['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]], 'ELEV. GAIN', sElev, u.el],
+          [[['영화 ', fg], [n3, OR, 1], ['편의 시간만큼', fg]], 'TIME', sTime, 'H']
+        ];
+        T(c, '올해', 32, 112, F(900, 34, true), fg, 'left', -1);
+        C.forEach(function (k, i) {
+          var a = fade(i * 1.4), y = 140 + i * 150;
+          // 줄이 화면 폭을 넘으면 같은 비율로 줄임
+          var kp = 36, np = 64, wsum = function () { return k[0].reduce(function (w, q) { return w + TW(c, q[0], q[2] ? NFont(np) : F(900, kp, true), q[2] ? NF[2] * np : -kp * 0.03); }, 0); };
+          var w0 = wsum(); if (w0 > 476) { kp *= 476 / w0; np *= 476 / w0; }
+          c.save(); c.globalAlpha = a; line(c, 32, y, 508, y, fg, i ? 1 : 2); c.restore();
+          mix(k[0], y + 76, a, kp, np);
+          c.save(); c.globalAlpha = a;
+          T(c, k[1], 32, y + 112, MONO(10, 700), mute, 'left', 1);
+          var e = NUM(c, k[2], 130, y + 114, 26, fg, 260);
+          T(c, k[3], e + 6, y + 114, MONO(11, 700), fg, 'left', 1);
+          c.restore();
+        });
+        var a4 = fade(4.2);
+        c.save(); c.globalAlpha = a4; line(c, 32, 590, 508, 590, fg, 1); c.restore();
+        mix([[verb, fg]], 650 + (1 - a4) * 10, a4, 40, 40);
+        T(c, '서울–부산 편도 400KM · 롯데월드타워 555M · 영화 2시간 기준', 508, 694, F(500, 10, true), mute, 'right');
+      } else {
+        // B: 숫자 세 덩어리 — 큰 기록 + 그 아래 한 줄 비유
+        var B = [
+          [sDist, u.dl, [['서울–부산 ', fg], [n1, OR, 1], ['번 왕복', fg]]],
+          [sElev, u.el, [['롯데타워 ', fg], [n2, OR, 1], ['번 오르기', fg]]],
+          [sTime, 'HOURS', [['영화 ', fg], [n3, OR, 1], ['편의 시간', fg]]]
+        ];
+        T(c, '올해 ' + verb.replace('렸어요', '린').replace('었어요', '은') + ' 기록', 32, 104, F(900, 24, true), fg, 'left', -0.6);
+        B.forEach(function (k, i) {
+          var a = fade(i * 1.4), y = 150 + i * 176;
+          c.save(); c.globalAlpha = a;
+          line(c, 32, y, 508, y, fg, i ? 1 : 2);
+          var e = NUM(c, k[0], 28, y + 92, 84, fg, 400);
+          T(c, k[1], e + 8, y + 92, MONO(13, 700), fg, 'left', 1);
+          c.restore();
+          mix(k[2], y + 140, a, 26, 36);
+        });
+        line(c, 32, 678, 508, 678, fg, 1);
+        T(c, 'SEOUL–BUSAN 400KM ONE WAY · LOTTE WORLD TOWER 555M · MOVIE 2H', 32, 698, MONO(9, 700), mute, 'left', 0.3);
+      }
     });
 
     // 03 월별: 오렌지 바탕, 가장 많이 달린 달 숫자를 크게 깔고 가는 막대 12개
