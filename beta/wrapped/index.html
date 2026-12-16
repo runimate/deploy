@@ -842,7 +842,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (r0 + Math.max(1.5, len)), cy + Math.sin(a) * (r0 + Math.max(1.5, len))); c.stroke();
       }
       [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(function (k) {
-        var a = (k[0] / 24) * Math.PI * 2 - Math.PI / 2; T(c, k[1], cx + Math.cos(a) * (r1 + 14), cy + Math.sin(a) * (r1 + 14) + 4, MONO(10, 700), MUTE_P, 'center');
+        var a = (k[0] / 24) * Math.PI * 2 - Math.PI / 2; T(c, k[1], cx + Math.cos(a) * (r1 + 24), cy + Math.sin(a) * (r1 + 24) + 4, MONO(10, 700), MUTE_P, 'center');
       });
       T(c, 'START', cx, cy - 2, MONO(9, 700), INK, 'center', 1); T(c, 'TIME', cx, cy + 10, MONO(9, 700), INK, 'center', 1);
       // 왼쪽 아래 요일 목록
@@ -850,8 +850,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       dk.forEach(function (d, i) {
         var y = 520 + i * 24, top = st.wd[i] === dmax && dmax > 0;
         T(c, d, 32, y, MONO(11, 700), top ? OR : INK);
-        rect(c, 72, y - 8, (st.wd[i] / (dmax || 1)) * 100 * E(p), 6, top ? OR : INK);
-        T(c, String(st.wd[i]), 182, y, MONO(10, 700), MUTE_P, 'right');
+        rect(c, 72, y - 8, (st.wd[i] / (dmax || 1)) * 84 * E(p), 6, top ? OR : INK);
+        T(c, String(st.wd[i]), 166, y, MONO(10, 700), top ? OR : MUTE_P, 'left');
       });
     });
 
