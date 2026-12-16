@@ -773,9 +773,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       function mix(parts, y, a, kp, np) {
         var x = 32, K = F(900, kp, true), N = NFont(np);
         c.save(); c.globalAlpha = a;
-        parts.forEach(function (q) {
+        var gap = np * 0.12; // 숫자 앞뒤로 띄움
+        parts.forEach(function (q, j) {
           var f = q[2] ? N : K, ls = q[2] ? NF[2] * np : -kp * 0.03;
+          if (q[2] && j) x += gap;
           T(c, q[0], x, y, f, q[1], 'left', ls); x += TW(c, q[0], f, ls);
+          if (q[2] && j < parts.length - 1) x += gap;
         });
         c.restore();
       }
@@ -812,7 +815,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         C.forEach(function (k, i) {
           var a = fade(i * 1.4), y = 140 + i * 150;
           // 줄이 화면 폭을 넘으면 같은 비율로 줄임
-          var kp = 36, np = 64, wsum = function () { return k[0].reduce(function (w, q) { return w + TW(c, q[0], q[2] ? NFont(np) : F(900, kp, true), q[2] ? NF[2] * np : -kp * 0.03); }, 0); };
+          var kp = 36, np = 64, wsum = function () { return k[0].reduce(function (w, q) { return w + TW(c, q[0], q[2] ? NFont(np) : F(900, kp, true), q[2] ? NF[2] * np : -kp * 0.03) + (q[2] ? np * 0.24 : 0); }, 0); };
           var w0 = wsum(); if (w0 > 476) { kp *= 476 / w0; np *= 476 / w0; }
           c.save(); c.globalAlpha = a; line(c, 32, y, 508, y, fg, i ? 1 : 2); c.restore();
           mix(k[0], y + 76, a, kp, np);
