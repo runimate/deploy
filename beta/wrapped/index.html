@@ -125,7 +125,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .slides.story .slide{flex-basis:64%}
 .svBar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
 .svBar .sv{min-height:32px;padding:0 10px;border:1.5px solid #111;background:#EFEBE3;color:#111;font:800 11px RMInter,sans-serif;letter-spacing:.04em}
-#fontChips button{min-width:64px}
+#fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#fontChips button{min-width:0;width:100%}
 .dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
 .dots i{width:6px;height:6px;background:#B9B3A6;display:block}
 .dots i.on{background:var(--fg)}
@@ -178,7 +179,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   <div id="step2" class="hidden">
     <h2 class="step"><span class="n">02</span>결산 고르기</h2>
     <div class="card">
-      <div class="seg" role="group" aria-label="결산 종류">
+      <div class="seg hidden" role="group" aria-label="결산 종류" id="kindSeg">
         <button type="button" data-kind="wrapped" aria-pressed="true">RUNIMATE WRAPPED</button>
         <button type="button" data-kind="acg" aria-pressed="false">ACG FIELD REPORT</button>
       </div>
@@ -692,6 +693,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // (사진/검정 → 종이 → 오렌지 → 검정 → 종이 → 검정 → 오렌지)
   // ---------------------------------------------------------------
   var OLD2 = /[?&]old2\b/.test(location.search);
+  // ACG 결산은 빼 둠 (2026-12-16). 주소 뒤에 ?acg 를 붙이면 다시 고를 수 있음. 백업: index-backup-acg-1216.html
+  if (/[?&]acg\b/.test(location.search)) document.getElementById('kindSeg').classList.remove('hidden');
   var INK = '#111111', PAPER = '#EFEBE3', MUTE_P = '#8C8679', MUTE_D = '#7A7A7A';
   function MONO(px, w) { return (w || 400) + ' ' + px + 'px "Space Mono", ui-monospace, monospace'; }
   function edHead(c, idx, title, color) {
