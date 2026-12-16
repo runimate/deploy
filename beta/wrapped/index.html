@@ -669,8 +669,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       c.font = NFont(px); var asc = c.measureText(ys).actualBoundingBoxAscent || px * 0.72;
       var base = V.y + V.h + 22, dy = (1 - E(p)) * 60;
       c.save(); c.globalAlpha = Math.min(1, p * 3);
-      T(c, (who ? who + '의' : '나의'), 32, base - asc - 70 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
-      T(c, yr + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
+      T(c, (who ? who + '의' : '나의') + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
       NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), -14, base + dy, px, '#FFFFFF', 566);
       c.restore();
       // 오른쪽 세로 캡션
@@ -889,7 +888,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       T(c, 'TRAIL RUN · HIKE', 490, by + 32, F(700, 13), '#FFFFFF', 'right', 0.26);
       T(c, String(yr), 44, by + 162, F(700, 132), '#FFFFFF', 'left', -6.6);
       line(c, 50, by + 196, 490, by + 196, 'rgba(255,255,255,0.5)', 1);
-      T(c, (who ? who + '의 ' : '나의 ') + yr + ' 런말정산', 50, by + 227, F(800, 18, true), '#FFFFFF');
+      T(c, (who ? who + '의 ' : '나의 ') + '런말정산', 50, by + 227, F(800, 18, true), '#FFFFFF');
       if (med) T(c, dms(med[0], 'N', 'S') + ' ' + dms(med[1], 'E', 'W'), 490, by + 226, F(700, 13), '#FFFFFF', 'right');
     });
 
