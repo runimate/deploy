@@ -550,7 +550,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var tot = st.hours.reduce(function (a, b) { return a + b; }, 0) || 1;
     // 시작 시각 기준: 새벽 4~7시 / 아침 7~10시 / 한낮 10~18시 / 퇴근 18~19시 / 저녁 19~22시 / 심야 22~4시
     var bands = [['새벽형', [4, 5, 6]], ['아침형', [7, 8, 9]], ['한낮형', [10, 11, 12, 13, 14, 15, 16, 17]], ['퇴근형', [18]], ['저녁형', [19, 20, 21]], ['심야형', [22, 23, 0, 1, 2, 3]]];
-    var best = bands.map(function (b) { return [b[0], b[1].reduce(function (a, h) { return a + st.hours[h]; }, 0), b[1]]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    // 구간마다 길이가 달라서(퇴근형 1시간, 한낮형 8시간) 구간 합계로 비교하면 긴 구간이 늘 이김.
+    // 가장 많이 시작한 '한 시간'을 찾고, 그 시간이 속한 구간으로 정함
+    var peakH = 0; for (var hh = 1; hh < 24; hh++) if (st.hours[hh] > st.hours[peakH]) peakH = hh;
+    var bb = bands.filter(function (b) { return b[1].indexOf(peakH) !== -1; })[0];
+    var best = [bb[0], bb[1].reduce(function (a, h) { return a + st.hours[h]; }, 0), bb[1]];
     var wdTot = st.wd.reduce(function (a, b) { return a + b; }, 0) || 1, wkend = (st.wd[5] + st.wd[6]) / wdTot;
     var dayKo = ['월', '화', '수', '목', '금', '토', '일'], topDay = st.wd.indexOf(Math.max.apply(null, st.wd));
     var desc = { '새벽형': '해 뜨기 전에', '아침형': '아침에', '한낮형': '한낮에', '퇴근형': '퇴근하자마자', '저녁형': '저녁에', '심야형': '밤늦게' }[best[0]];
