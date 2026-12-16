@@ -769,7 +769,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var past = mv.slice(0, st.lastMonth + 1), avg = past.reduce(function (x, y) { return x + y; }, 0) / past.length;
       // 배경의 큰 월 숫자 (오른쪽으로 잘려 나감)
       var mn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][mi];
-      var mpx = fitPx(c, mn, function (z) { return F(700, z); }, 500, 240); c.save(); c.globalAlpha = 0.16; T(c, mn, 270, 520, F(700, mpx), INK, 'center', -mpx * 0.04); c.restore();
+      var mpx = fitPx(c, mn, NFont, 370, 300); c.save(); c.globalAlpha = 0.16; NUM(c, mn, 230, 470, mpx, INK); c.restore(); // 메인 숫자 폰트를 따라감, 오른쪽은 잘려도 됨
       edHead(c, '03', 'MONTH BY MONTH', INK);
       var KF9 = F(900, 40, true);
       T(c, '가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 32, 118, KF9, INK, 'left', -1.2);
