@@ -131,7 +131,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .dots i.on{background:var(--fg)}
 .photoRow{display:flex;gap:8px;align-items:center}
 .photoRow .btn{flex:1}
-.photoRow img{width:46px;height:46px;object-fit:cover;border:var(--bw) solid var(--line)}
+.photoRow #photoThumb img,.photoRow #photoThumb video{width:46px;height:46px;object-fit:cover;border:var(--bw) solid var(--line);display:block}
 </style>
 </head>
 <body>
@@ -200,10 +200,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <label class="fld">표지에 넣을 이름<input type="text" id="who" maxlength="14" placeholder="예: JS"></label>
         <label class="fld">2027년 나에게 하는 다짐 한마디 (마지막 장)<input type="text" id="vow" maxlength="40" placeholder="예: 내년엔 꼭 100K 완주"></label>
         <div class="photoRow">
-          <button type="button" class="btn" id="btnPhoto">표지 사진 고르기</button>
-          <img id="photoThumb" class="hidden" alt="">
+          <button type="button" class="btn" id="btnPhoto">표지 사진·영상 고르기</button>
+          <div id="photoThumb" class="hidden"></div>
           <button type="button" class="btn hidden" id="btnPhotoX" style="flex:0 0 auto;padding:0 14px">빼기</button>
-          <input type="file" id="photoIn" accept="image/*" class="hidden">
+          <input type="file" id="photoIn" accept="image/*,video/*" class="hidden">
         </div>
       </div>
     </div>
@@ -397,13 +397,59 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   }
   $('btnPhoto').addEventListener('click', function () { $('photoIn').click(); });
+  // 표지 사진 또는 영상. 영상은 소리 없이 반복 재생하고, 저장 영상에는 앞부분 4.5초가 들어감
+  var mediaUrl = null;
+  function clearMedia() {
+    if (state.photo && state.photo.tagName === 'VIDEO') { state.photo.pause(); state.photo.removeAttribute('src'); state.photo.load(); }
+    if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+    state.photo = null; mediaUrl = null; $('photoThumb').innerHTML = ''; $('photoThumb').classList.add('hidden'); $('btnPhotoX').classList.add('hidden');
+  }
   $('photoIn').addEventListener('change', function () {
     var f = this.files && this.files[0]; if (!f) return;
-    var url = URL.createObjectURL(f), img = new Image();
-    img.onload = function () { state.photo = img; $('photoThumb').src = url; $('photoThumb').classList.remove('hidden'); $('btnPhotoX').classList.remove('hidden'); rebuild(); };
-    img.src = url; this.value = '';
+    this.value = '';
+    clearMedia();
+    mediaUrl = URL.createObjectURL(f);
+    var isVideo = (f.type || '').indexOf('video') === 0 || /\.(mov|mp4|m4v|webm)$/i.test(f.name);
+    var el;
+    var ready = function () {
+      state.photo = el;
+      var th = $('photoThumb'); th.innerHTML = '';
+      var t = el.cloneNode(); if (isVideo) { t.muted = true; t.loop = true; t.playsInline = true; t.setAttribute('playsinline', ''); t.autoplay = true; }
+      th.appendChild(t); th.classList.remove('hidden'); $('btnPhotoX').classList.remove('hidden');
+      rebuild(); if (isVideo) videoLoop();
+    };
+    if (isVideo) {
+      el = document.createElement('video');
+      el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto';
+      el.addEventListener('loadeddata', function once() { el.removeEventListener('loadeddata', once); el.play().catch(function () {}); ready(); });
+      el.addEventListener('error', function () { alert('이 영상을 열 수 없어요. 다른 영상(MP4·MOV)을 골라주세요.'); clearMedia(); });
+      el.src = mediaUrl; el.load();
+    } else {
+      el = new Image(); el.onload = ready; el.src = mediaUrl;
+    }
   });
-  $('btnPhotoX').addEventListener('click', function () { state.photo = null; $('photoThumb').classList.add('hidden'); this.classList.add('hidden'); rebuild(); });
+  $('btnPhotoX').addEventListener('click', function () { clearMedia(); rebuild(); });
+  function isVid() { return state.photo && state.photo.tagName === 'VIDEO'; }
+  // 미리보기: 영상 표지는 계속 다시 그림 (사진을 쓰는 장만)
+  var vLoopOn = false;
+  function videoLoop() {
+    if (vLoopOn) return; vLoopOn = true;
+    (function tick() {
+      if (!isVid()) { vLoopOn = false; return; }
+      if (!exporting) slides.forEach(function (s) { if (s.usesPhoto) paint(s.cv.getContext('2d'), s, s.p == null ? 1 : s.p); });
+      requestAnimationFrame(tick);
+    })();
+  }
+  function seekVideo(sec) {
+    var v = state.photo, d = v.duration || 0;
+    if (!d || !isFinite(d)) return Promise.resolve();
+    var t = sec % d;
+    if (Math.abs(v.currentTime - t) < 0.001) return Promise.resolve();
+    return new Promise(function (res) {
+      var done = false, fin = function () { if (done) return; done = true; v.removeEventListener('seeked', fin); res(); };
+      v.addEventListener('seeked', fin); setTimeout(fin, 600); v.currentTime = t;
+    });
+  }
 
   // ---------------------------------------------------------------
   // 계산
@@ -590,8 +636,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     T(c, left, 32, y || 45, F(700, 13), '#FFFFFF', 'left', 0.78);
     T(c, right, 508, y || 45, F(700, 13), OR, 'right', 0.78);
   }
+  var USED_PHOTO = false;
   function cover(c, img, x, y, w, h) {
-    var s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s;
+    if (img === state.photo) USED_PHOTO = true;
+    var mw = img.videoWidth || img.naturalWidth || img.width, mh = img.videoHeight || img.naturalHeight || img.height;
+    if (!mw || !mh) return;
+    var s = Math.max(w / mw, h / mh), iw = mw * s, ih = mh * s;
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); c.restore();
   }
   function grad(c, x, y, w, h, stops) { var g = c.createLinearGradient(0, y, 0, y + h); stops.forEach(function (s) { g.addColorStop(s[0], s[1]); }); c.fillStyle = g; c.fillRect(x, y, w, h); }
@@ -1056,7 +1106,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   function paint(c, s, p) {
     c.setTransform(S, 0, 0, S, 0, V.off * S); c.clearRect(V.x, V.y, V.w, V.h);
+    USED_PHOTO = false;
     try { s.draw(c, p, s.no); } catch (e) { console.error(e); }
+    s.usesPhoto = USED_PHOTO; if (c.canvas === s.cv) s.p = p;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay';
     var n = noise(); for (var y = 0; y < c.canvas.height; y += n.height) for (var x = 0; x < c.canvas.width; x += n.width) c.drawImage(n, x, y);
     c.restore();
@@ -1136,7 +1188,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 저장: 영상 (한 장 4.5초, 여러 장이면 이어 붙임)
   // 기본은 한 프레임씩 정확한 시간으로 그려 MP4로 인코딩(WebCodecs). 안 되는 브라우저는 실시간 녹화.
   // ---------------------------------------------------------------
-  var FPS = 30, cancelled = false;
+  var FPS = 30, cancelled = false, exporting = false;
   function frameAt(c, list, ms) {
     var k = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS)), t = ms - k * SLIDE_MS;
     var p = Math.max(0, Math.min(1, (t - HOLD) / DUR));
@@ -1171,7 +1223,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var N = Math.round(list.length * SLIDE_MS / 1000 * FPS);
     for (var i = 0; i < N; i++) {
       if (cancelled || err) break;
-      frameAt(c, list, i * 1000 / FPS);
+      var ms = i * 1000 / FPS, kk = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS));
+      if (isVid() && slides[list[kk]].usesPhoto) await seekVideo((ms - kk * SLIDE_MS) / 1000);
+      frameAt(c, list, ms);
       var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
       $('busyProg').style.width = ((i + 1) / N * 98) + '%';
@@ -1199,6 +1253,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () { resolve(cancelled ? null : new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] })); };
       rec.start(250);
+      if (isVid()) { state.photo.currentTime = 0; state.photo.play().catch(function () {}); }
       var t0 = performance.now();
       (function tick() {
         var t = performance.now() - t0;
@@ -1209,24 +1264,26 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   }
   // groups: [[0,1,2,...]] = 한 편으로 이어 붙이기, [[0],[1],[2]...] = 장마다 따로(캐러셀)
+  function endExport() { exporting = false; if (isVid()) state.photo.play().catch(function () {}); }
   async function saveVideo(groups) {
     var files = [];
     try {
       var vcfg = await pickVideoConfig(W, H);
+      exporting = true; if (vcfg && isVid()) state.photo.pause();
       for (var g = 0; g < groups.length; g++) {
         var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
         var head = groups.length > 1 ? (g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ' : '영상 만드는 중… ';
         busyOn(head + (vcfg ? '잠시만 기다려주세요' : '화면을 끄지 말고 ' + secs + '초만 기다려주세요'));
         var blob = vcfg ? await encodeMP4(list, vcfg) : await recordRealtime(list);
-        if (!blob) { busyOff(); return; }
+        if (!blob) { busyOff(); endExport(); return; }
         var ext = blob.type.indexOf('mp4') !== -1 ? '.mp4' : '.webm';
         var name = tag() + (list.length > 1 ? '_all' : '_' + String(list[0] + 1).padStart(2, '0')) + ext;
         files.push(new File([blob], name, { type: blob.type }));
       }
-      busyOff();
+      busyOff(); endExport();
       shareOrDownload(files);
     } catch (e) {
-      console.error(e); busyOff();
+      console.error(e); busyOff(); endExport();
       alert('이 브라우저에서는 영상을 만들 수 없어요. 최신 사파리나 크롬에서 열어주세요.');
     }
   }
