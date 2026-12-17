@@ -1,0 +1,7 @@
+RUNIMATE HEARTBEAT - sample credits
+- Splendid Grand Piano (Public Domain) - sfzinstruments/SplendidGrandPiano
+- Versilian Community Sample Library (CC0 1.0) - Versilian Studios, github.com/sgossner/VCSL (vibraphone, bowed vibraphone, hand chimes, bass drum, snare, hi-hat)
+- D. Smolken double bass (CC0 1.0) - github.com/sfzinstruments
+- Greg Sullivan Wurlitzer EP200 (CC BY 3.0) - sullivang.net, sfz mapping by kinwie
+- Roland TR-808 Sample Set by Michael Fischer (free)
+Converted via github.com/danigb/samples
