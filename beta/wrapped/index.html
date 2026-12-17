@@ -1331,6 +1331,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 기본은 한 프레임씩 정확한 시간으로 그려 MP4로 인코딩(WebCodecs). 안 되는 브라우저는 실시간 녹화.
   // ---------------------------------------------------------------
   var FPS = 30, cancelled = false, exporting = false;
+  // 맨 첫 프레임은 완성된 화면(포스터)으로 그림. 인스타 피드·캐러셀은 영상의 첫 프레임을 미리보기로 써서,
+  // 애니메이션 시작 전(빈 화면·검은 화면)이 그대로 표지가 되는 문제를 막음. 재생 중에는 1프레임(0.03초)이라 거의 안 보임
+  function posterAt(c, list) { paint(c, slides[list[0]], 1); }
   function frameAt(c, list, ms) {
     var k = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS)), t = ms - k * SLIDE_MS;
     var p = Math.max(0, Math.min(1, (t - HOLD) / DUR));
@@ -1367,7 +1370,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       if (cancelled || err) break;
       var ms = i * 1000 / FPS, kk = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS));
       if (isVid() && slides[list[kk]].usesPhoto) await seekVideo((ms - kk * SLIDE_MS) / 1000);
-      frameAt(c, list, ms);
+      if (i === 0) posterAt(c, list); else frameAt(c, list, ms);
       var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
       $('busyProg').style.width = ((i + 1) / N * 98) + '%';
@@ -1389,7 +1392,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     return new Promise(function (resolve, reject) {
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       if (!window.MediaRecorder || !cv.captureStream) { reject(new Error('no recorder')); return; }
-      var c = cv.getContext('2d'); frameAt(c, list, 0);
+      var c = cv.getContext('2d'); posterAt(c, list);
       var mime = pickMime(), rec, chunks = [], total = list.length * SLIDE_MS;
       try { rec = mime ? new MediaRecorder(cv.captureStream(FPS), { mimeType: mime, videoBitsPerSecond: 10000000 }) : new MediaRecorder(cv.captureStream(FPS)); } catch (e) { reject(e); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -1400,7 +1403,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       (function tick() {
         var t = performance.now() - t0;
         if (cancelled || t >= total) { frameAt(c, list, total - 1); setTimeout(function () { rec.stop(); }, 120); return; }
-        frameAt(c, list, t); $('busyProg').style.width = (t / total * 100) + '%';
+        if (t < 70) posterAt(c, list); else frameAt(c, list, t); $('busyProg').style.width = (t / total * 100) + '%';
         requestAnimationFrame(tick);
       })();
     });
