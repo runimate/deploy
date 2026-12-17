@@ -128,8 +128,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .vowEdit.on{display:block;box-shadow:0 0 0 1px rgba(252,76,2,.6)}
 .vowHint{position:absolute;left:8px;bottom:8px;padding:0 10px;min-height:32px;display:flex;align-items:center;background:#FC4C02;color:#111;border:1.5px solid #111;font:800 12px RMInter,sans-serif;cursor:pointer}
 .vowHint.hidden{display:none}
-.svBar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
-.svBar .sv{min-height:32px;padding:0 10px;border:1.5px solid #111;background:#EFEBE3;color:#111;font:800 11px RMInter,sans-serif;letter-spacing:.04em}
+.svBar{display:flex;align-items:center;gap:6px;margin:0 0 14px;padding:0 0 14px;border-bottom:1.5px solid var(--line)}
+.svBar .svLab b{font:700 12px RMHelv,Arial,sans-serif;color:var(--fg);margin-left:4px}
+.svBar .svLab{flex:1;min-width:0;font:700 12px RMInter,-apple-system,sans-serif;color:var(--mute);white-space:nowrap}
+.svBar .sv{min-height:34px;padding:0 10px;border:1.5px solid #111;background:transparent;color:#111;font:800 12px RMInter,-apple-system,sans-serif;white-space:nowrap}
+.svBar .sv:active{background:#111;color:#EFEBE3}
 #fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #fontChips button{min-width:0;width:100%}
 .dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
@@ -216,6 +219,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <h2 class="step"><span class="n">03</span>미리보기 · 저장</h2>
     <div class="slides" id="slides"></div>
     <div class="dots" id="dots"></div>
+    <div class="svBar"><span class="svLab">이 페이지만 저장 <b id="svNo">01 / 08</b></span><button type="button" class="sv" id="svImg">이미지로 저장</button><button type="button" class="sv" id="svVid">영상으로 저장</button></div>
     <div class="row">
       <button type="button" class="btn" id="btnSaveAll">캐러셀 이미지</button>
       <button type="button" class="btn primary" id="btnVideoCarousel">캐러셀 영상</button>
@@ -223,7 +227,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <div class="row" style="margin-top:8px">
       <button type="button" class="btn" id="btnVideoAll" style="width:100%">한 편으로 이어 붙인 영상</button>
     </div>
-    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 장마다 오른쪽 아래 버튼으로 한 장씩 저장할 수도 있어요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
+    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 '이 페이지만 저장'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
   </div>
 </div>
 <div class="overlay hidden" id="ready"><div class="modal"><p id="readyText" style="margin:0;font-weight:700"></p><div id="readyStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div><button type="button" class="btn primary" id="btnReadyShare" style="width:100%">사진에 저장 · 공유</button><button type="button" class="btn" id="btnReadyClose" style="width:100%">닫기</button></div></div>
@@ -1208,12 +1212,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     pages.forEach(function (draw, i) {
       var wrap = document.createElement('div'); wrap.className = 'slide';
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.appendChild(cv);
-      var bar = document.createElement('div'); bar.className = 'svBar';
-      var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'sv'; b1.textContent = '이미지';
-      b1.addEventListener('click', function () { saveImages([i]); });
-      var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'sv'; b2.textContent = '영상';
-      b2.addEventListener('click', function () { saveVideo([[i]]); });
-      bar.appendChild(b1); bar.appendChild(b2); wrap.appendChild(bar); box.appendChild(wrap);
+      box.appendChild(wrap);
       var no = String(i + 1).padStart(2, '0') + ' / ' + String(pages.length).padStart(2, '0');
       var sl = { cv: cv, draw: draw, no: no, done: false, isVow: !!draw.isVow };
       slides.push(sl);
@@ -1232,7 +1231,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 1); });
       observe();
     });
-    box.scrollLeft = 0;
+    box.scrollLeft = 0; setCur(0);
   }
   // 필름 같은 입자감: 한 번 만든 노이즈를 모든 장 위에 아주 옅게 덮음 (AI 이미지 같은 매끈함을 줄임)
   var NOISE = null;
@@ -1261,6 +1260,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         if (i < 0) return;
         if (e.intersectionRatio > 0.6) {
           document.querySelectorAll('#dots i').forEach(function (d, k) { d.className = k === i ? 'on' : ''; });
+          setCur(i);
           if (!slides[i].done) { slides[i].done = true; play(slides[i]); }
         }
       });
@@ -1431,6 +1431,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
   fontChips();
+  // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
+  var cur = 0;
+  function setCur(i) { cur = i; $('svNo').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); }
+  $('svImg').addEventListener('click', function () { if (slides[cur]) saveImages([cur]); });
+  $('svVid').addEventListener('click', function () { if (slides[cur]) saveVideo([[cur]]); });
   $('btnVideoAll').addEventListener('click', function () { saveVideo([keep(slides.map(function (_, i) { return i; }))]); });
   $('btnVideoCarousel').addEventListener('click', function () { saveVideo(keep(slides.map(function (_, i) { return i; })).map(function (i) { return [i]; })); });
 
