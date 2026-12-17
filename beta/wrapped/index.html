@@ -123,6 +123,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .slide{flex:0 0 82%;scroll-snap-align:center;position:relative}
 .slide canvas{display:block;width:100%;height:auto;background:#0E0E0E}
 .slides.story .slide{flex-basis:64%}
+.vowEdit{position:absolute;display:none;margin:0;padding:0;border:0;outline:0;resize:none;background:transparent;color:#fff;caret-color:#FC4C02;
+  font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;font-weight:900;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+.vowEdit.on{display:block;box-shadow:0 0 0 1px rgba(252,76,2,.6)}
+.vowHint{position:absolute;left:8px;bottom:8px;padding:0 10px;min-height:32px;display:flex;align-items:center;background:#FC4C02;color:#111;border:1.5px solid #111;font:800 12px RMInter,sans-serif;cursor:pointer}
+.vowHint.hidden{display:none}
 .svBar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
 .svBar .sv{min-height:32px;padding:0 10px;border:1.5px solid #111;background:#EFEBE3;color:#111;font:800 11px RMInter,sans-serif;letter-spacing:.04em}
 #fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -199,7 +204,6 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       </div>
       <div class="stack">
         <label class="fld">표지에 넣을 이름<input type="text" id="who" maxlength="14" placeholder="예: JS"></label>
-        <label class="fld">2027년 나에게 하는 다짐 한마디 (마지막 장)<input type="text" id="vow" maxlength="40" placeholder="예: 내년엔 꼭 100K 완주"></label>
         <div class="photoRow">
           <button type="button" class="btn" id="btnPhoto">표지 사진·영상 고르기</button>
           <div id="photoThumb" class="hidden"></div>
@@ -375,7 +379,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       rebuild();
     });
   });
-  var whoT; ['who', 'vow'].forEach(function (id) { $(id).addEventListener('input', function () { clearTimeout(whoT); whoT = setTimeout(rebuild, 400); }); });
+  var whoT; ['who'].forEach(function (id) { $(id).addEventListener('input', function () { clearTimeout(whoT); whoT = setTimeout(rebuild, 400); }); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.story = b.dataset.fmt === 'story';
@@ -698,6 +702,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // (사진/검정 → 종이 → 오렌지 → 검정 → 종이 → 검정 → 오렌지)
   // ---------------------------------------------------------------
   var OLD2 = /[?&]old2\b/.test(location.search);
+  // 2027 다짐: 마지막 장 위에서 바로 입력. 글자 칸 위치(540×720 기준)
+  var VOW = { text: '', editing: false, exporting: false }, VOW_MAX = 60;
+  var VOW_BOX = { x: 32, y: 300, px: 40, lh: 54, w: 476, lines: 5 };
+  function vowLines(c, v) { return wrap(c, v, F(900, VOW_BOX.px, true), VOW_BOX.w, VOW_BOX.lines); }
   // ACG 결산은 빼 둠 (2026-12-16). 주소 뒤에 ?acg 를 붙이면 다시 고를 수 있음. 백업: index-backup-acg-1216.html
   if (/[?&]acg\b/.test(location.search)) document.getElementById('kindSeg').classList.remove('hidden');
   var INK = '#111111', PAPER = '#EFEBE3', MUTE_P = '#8C8679', MUTE_D = '#7A7A7A';
@@ -714,7 +722,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var u = U(), who = opt.who, yr = state.year, pages = [];
     var noun = opt.sport === 'hike' ? '하이커' : '러너', verb = opt.sport === 'hike' ? '걸었어요' : '달렸어요';
     var inWhat = opt.sport === 'hike' ? 'IN HIKING' : opt.sport === 'all' ? 'IN MOTION' : 'IN RUNNING';
-    var korSet = provList(st), total = 7 - (korSet.length ? 0 : 1);
+    var korSet = provList(st), total = 8 - (korSet.length ? 0 : 1);
     var idx = function (n) { return String(n).padStart(2, '0') + '/' + String(total).padStart(2, '0'); };
 
     // 01 표지: 사진 위에 화면 밖으로 잘려 나가는 큰 연도
@@ -980,14 +988,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 
     // 07 요약: 오렌지 바탕, 표 형식 (카드 없음)
     pages.push(function (c, p) {
-      bg(c, OR); edHead(c, String(total).padStart(2, '0'), (who ? who.toUpperCase() + ' / ' : '') + 'SUMMARY', INK);
+      bg(c, OR); edHead(c, String(total - 1).padStart(2, '0'), (who ? who.toUpperCase() + ' / ' : '') + 'SUMMARY', INK);
       T(c, 'MY ' + yr, 30, 136, F(700, 76), INK, 'left', -3.4);
       T(c, inWhat, 30, 206, F(700, 76), '#FFFFFF', 'left', -3.4);
       var y = 236;
-      if (opt.vow) {
-        T(c, 'TO MY ' + (yr + 1), 32, 262, MONO(10, 700), INK, 'left', 1);
-        var n = quote(c, opt.vow, 32, 296, 476, 26, INK, 34); y = 296 + (n - 1) * 34 + 12;
-      }
       var ci = cityInfo(st.km), laps = st.km / EARTH;
       var dy0 = Math.max(y + 20, 352);
       line(c, 32, dy0, 508, dy0, INK, 2);
@@ -1008,6 +1012,33 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       });
       T(c, 'RUNIMATE.VERCEL.APP', 508, 708, MONO(9, 700), INK, 'right', 1);
     });
+    // 08 마지막 장: 2027년의 나에게 (화면을 눌러 바로 입력)
+    var vowPage = function (c, p) {
+      bg(c, '#0E0E0E'); edHead(c, String(total).padStart(2, '0'), 'TO MY ' + (yr + 1), '#FFFFFF');
+      // 바닥에 깔리는 큰 다음 해 숫자 (아래로 잘림)
+      var ny = String(yr + 1), npx = fitPx(c, ny, NFont, 520, 300);
+      c.save(); c.globalAlpha = 0.1 * Math.min(1, p * 2); NUM(c, ny, 18, V.y + V.h + npx * 0.18, npx, '#FFFFFF', 520); c.restore();
+      T(c, (yr + 1) + '년의 나에게', 32, 118, F(900, 30, true), '#FFFFFF', 'left', -0.9);
+      var a = Math.min(1, p * 3);
+      c.save(); c.globalAlpha = a; T(c, '“', 24, 250, NFont(150), OR); c.restore();
+      var v = VOW.text;
+      if (!VOW.editing) {
+        if (v) {
+          var L = vowLines(c, v);
+          c.save(); c.globalAlpha = a;
+          L.forEach(function (l, i) { T(c, l, VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh * i, F(900, VOW_BOX.px, true), '#FFFFFF', 'left', -VOW_BOX.px * 0.03); });
+          c.restore();
+        } else if (!VOW.exporting) {
+          T(c, '여기를 눌러', VOW_BOX.x, VOW_BOX.y, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
+          T(c, '내년의 다짐을 적어보세요', VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
+        }
+      }
+      line(c, 32, 600, 508, 600, '#FFFFFF', 1);
+      T(c, 'FROM. ' + (who ? who.toUpperCase() : 'ME'), 32, 622, MONO(11, 700), '#FFFFFF', 'left', 1);
+      T(c, yr + '.12.31', 508, 622, MONO(11, 700), MUTE_D, 'right', 1);
+    };
+    vowPage.isVow = true;
+    pages.push(vowPage);
     return pages;
   }
 
@@ -1163,7 +1194,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     NF = runMode ? (NUM_FONTS[state.numFont] || NUM_FONTS.HEROS) : NUM_FONTS.HEROS;
     $('fontBox').classList.toggle('hidden', !runMode);
     setFmt(state.story);
-    var opt = { who: $('who').value.trim(), sport: state.sport, vow: $('vow').value.trim() };
+    var opt = { who: $('who').value.trim(), sport: state.sport, vow: VOW.text };
     var recs = pick(state.kind, state.sport), box = $('slides');
     box.innerHTML = ''; $('dots').innerHTML = ''; slides = [];
     box.classList.toggle('story', state.story);
@@ -1183,7 +1214,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       b2.addEventListener('click', function () { saveVideo([[i]]); });
       bar.appendChild(b1); bar.appendChild(b2); wrap.appendChild(bar); box.appendChild(wrap);
       var no = String(i + 1).padStart(2, '0') + ' / ' + String(pages.length).padStart(2, '0');
-      slides.push({ cv: cv, draw: draw, no: no, done: false });
+      var sl = { cv: cv, draw: draw, no: no, done: false, isVow: !!draw.isVow };
+      slides.push(sl);
+      if (sl.isVow) attachVowEditor(wrap, sl);
       var dot = document.createElement('i'); if (!i) dot.className = 'on'; $('dots').appendChild(dot);
     });
     // 폰트(한글 서브셋)를 먼저 받아 두고 그림
@@ -1248,6 +1281,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   function tag() { return 'RUNIMATE_' + (state.kind === 'acg' ? 'ACG' : 'WRAPPED') + '_' + state.year + (state.story ? '_story' : '_feed'); }
   function blobOf(s) {
+    VOW.exporting = true; setTimeout(function () { VOW.exporting = false; }, 0);
     return new Promise(function (res) {
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       paint(cv.getContext('2d'), s, 1);
@@ -1280,7 +1314,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   });
   $('btnReadyClose').addEventListener('click', function () { $('ready').classList.add('hidden'); });
+  function keep(idx) { return idx.filter(function (i) { return !(slides[i].isVow && !VOW.text); }); }
   async function saveImages(idx) {
+    idx = keep(idx); if (!idx.length) { alert('마지막 장을 눌러 다짐을 먼저 적어주세요.'); return; }
     var files = [];
     for (var k = 0; k < idx.length; k++) {
       var b = await blobOf(slides[idx[k]]);
@@ -1369,12 +1405,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   }
   // groups: [[0,1,2,...]] = 한 편으로 이어 붙이기, [[0],[1],[2]...] = 장마다 따로(캐러셀)
-  function endExport() { exporting = false; if (isVid()) state.photo.play().catch(function () {}); }
+  function endExport() { exporting = false; VOW.exporting = false; if (isVid()) state.photo.play().catch(function () {}); }
   async function saveVideo(groups) {
     var files = [];
     try {
       var vcfg = await pickVideoConfig(W, H);
-      exporting = true; if (vcfg && isVid()) state.photo.pause();
+      exporting = true; VOW.exporting = true; if (vcfg && isVid()) state.photo.pause();
       for (var g = 0; g < groups.length; g++) {
         var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
         var head = groups.length > 1 ? (g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ' : '영상 만드는 중… ';
@@ -1394,8 +1430,48 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
   fontChips();
-  $('btnVideoAll').addEventListener('click', function () { saveVideo([slides.map(function (_, i) { return i; })]); });
-  $('btnVideoCarousel').addEventListener('click', function () { saveVideo(slides.map(function (_, i) { return [i]; })); });
+  $('btnVideoAll').addEventListener('click', function () { saveVideo([keep(slides.map(function (_, i) { return i; }))]); });
+  $('btnVideoCarousel').addEventListener('click', function () { saveVideo(keep(slides.map(function (_, i) { return i; })).map(function (i) { return [i]; })); });
+
+  // ---------------------------------------------------------------
+  // 마지막 장 위에서 바로 입력하기
+  // 누르면 그림 위 같은 자리에 같은 크기의 입력칸이 열리고, 다 쓰면 다시 그림으로 그려짐
+  // ---------------------------------------------------------------
+  function attachVowEditor(wrapEl, sl) {
+    var ta = document.createElement('textarea');
+    ta.className = 'vowEdit'; ta.maxLength = VOW_MAX; ta.rows = VOW_BOX.lines; ta.value = VOW.text;
+    ta.setAttribute('aria-label', (state.year + 1) + '년 다짐 입력'); ta.spellcheck = false; ta.enterKeyHint = 'done';
+    wrapEl.appendChild(ta);
+    var hint = document.createElement('div'); hint.className = 'vowHint'; hint.textContent = '✎ 눌러서 쓰기'; wrapEl.appendChild(hint);
+    function place() {
+      var k = sl.cv.clientWidth / 540, top = (VOW_BOX.y + V.off - VOW_BOX.px * 0.95) * k;
+      ta.style.left = VOW_BOX.x * k + 'px'; ta.style.top = top + 'px'; ta.style.width = VOW_BOX.w * k + 'px';
+      ta.style.height = VOW_BOX.lh * VOW_BOX.lines * k + 'px';
+      ta.style.fontSize = VOW_BOX.px * k + 'px'; ta.style.lineHeight = VOW_BOX.lh * k + 'px'; ta.style.letterSpacing = (-VOW_BOX.px * 0.03 * k) + 'px';
+    }
+    function redraw() { paint(sl.cv.getContext('2d'), sl, 1); }
+    // 그림 위 글자 칸(또는 힌트)을 누르면 입력 시작
+    sl.cv.addEventListener('click', function (e) {
+      var r = sl.cv.getBoundingClientRect(), y = (e.clientY - r.top) / r.height * (V.h) + V.y;
+      if (y > 150 && y < 600) open();
+    });
+    hint.addEventListener('click', open);
+    function open() { place(); VOW.editing = true; ta.classList.add('on'); hint.classList.add('hidden'); redraw(); ta.focus(); }
+    ta.addEventListener('input', function () {
+      ta.value = ta.value.replace(/\n/g, ' ');
+      VOW.text = ta.value.trim();
+    });
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } });
+    ta.addEventListener('blur', function () {
+      VOW.editing = false; ta.classList.remove('on'); hint.classList.remove('hidden');
+      VOW.text = ta.value.trim(); redraw();
+      // 줄 수가 넘치면 그림에서는 …로 줄어든다고 알려줌
+      var L = vowLines(sl.cv.getContext('2d'), VOW.text);
+      hint.textContent = VOW.text ? '✎ 고치기' : '✎ 눌러서 쓰기';
+      TEXTS.k += VOW.text; document.fonts.load(F(900, 20, true), VOW.text).then(redraw).catch(function () {});
+    });
+    window.addEventListener('resize', function () { if (VOW.editing) place(); });
+  }
 })();
 </script>
 </body>
