@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>RUNIMATE TEST · 인물 컷아웃</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+@font-face{font-family:'RMAnton';src:url('../../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMarker';src:url('../../fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHelv';src:url('../../fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMHelv';src:url('../../fonts/heros-regular.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHerosCn';src:url('../../fonts/heroscn-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMOpera';src:url('../../fonts/Opera.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMegan';src:url('../../fonts/megan.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMImprint';src:url('../../fonts/imprint.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMEX';src:url('../../fonts/EX.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMGothic';src:url('../../fonts/Gothic.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMInter';src:url('../../fonts/Inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--rm-fg:#F4F4F0;--rm-bg:#0B0B0B;--rm-mute:#A8A8A2;--bg:#0B0B0B;--panel:#161616;--line:#2A2A2A;--fg:#F4F4F0;--mute:#A8A8A2;--acc:#D7FF3A}
+*{box-sizing:border-box}
+html,body,button,a,input,label,canvas{touch-action:manipulation}
+.logo{-webkit-user-select:none;user-select:none}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+header{display:block;margin:0 0 10px}
+header h1{margin:0}
+.logo{display:block;flex:1;min-width:0;width:auto;text-align:left;font-family:RMAnton,Impact,sans-serif;font-weight:400;font-size:26px;line-height:0.86;letter-spacing:0;background:none;border:0;color:var(--fg);padding:0;margin:0;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.logo span{display:inline-block}
+.rm-row{display:flex;align-items:stretch;gap:10px}
+.rm-ver{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
+.rm-v{flex:1;display:flex;align-items:center;justify-content:center;min-width:54px;padding:0 8px;box-sizing:border-box;border:1.5px solid var(--rm-fg);border-radius:999px;font-family:"Space Mono",Menlo,monospace;font-weight:700;font-size:11px;letter-spacing:.04em;color:var(--rm-fg);text-decoration:none;opacity:.5;-webkit-tap-highlight-color:transparent}
+.rm-v.on{opacity:1;background:var(--rm-fg);color:var(--rm-bg)}
+.rm-author{margin:8px 0 0;font-size:12px;font-weight:500;color:var(--rm-mute)}
+
+h2.step{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:var(--mute);margin:18px 0 8px}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mute);font:600 13px RMInter,sans-serif;padding:8px 2px;border-radius:9px;min-height:44px;line-height:1.2}
+.seg button[aria-pressed="true"]{background:var(--fg);color:#0B0B0B}
+.card .seg{background:#0E0E0E}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--fg);font:700 11px "Space Mono",monospace;letter-spacing:.06em;padding:0 14px;min-height:40px;border-radius:999px}
+.chips button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0B0B0B}
+.chips button:disabled{opacity:.35}
+.chips button.acg{font-family:RMHelv,Arial,sans-serif;letter-spacing:0;font-size:12px}
+.stage{display:flex;justify-content:center;background:#050505;border-radius:16px;padding:12px;margin-bottom:8px}
+canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;border-radius:6px;touch-action:none;cursor:grab;background:#000}
+.hint{font-size:12px;color:var(--mute);text-align:center;margin:6px 0 4px;line-height:1.5}
+.row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.btn{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 14px RMInter,sans-serif;padding:0 12px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#0B0B0B}
+.btn.strava{background:#FC5200;border-color:#FC5200;color:#FFFFFF}
+.btn:disabled{opacity:.4}
+.card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h3{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:var(--mute);margin:0 0 10px}
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+input[type=text],input[type=date],input[type=email],input[type=password]{background:#0E0E0E;border:1px solid var(--line);border-radius:10px;color:var(--fg);font:500 16px RMInter,sans-serif;padding:10px 12px;min-height:44px;width:100%}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* 직접 입력: iOS 날짜칸이 칸 밖으로 넘치거나 높이가 달라지는 문제 방지 + 시간칸은 한 줄 전체 */
+.manGrid input{min-width:0;box-sizing:border-box;height:44px;margin:0}
+.manGrid input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.manGrid input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.manGrid .manTime{grid-column:1/-1}
+.manGrid input[readonly]{background:transparent;border-style:dashed;color:var(--mute)}
+.stack{display:flex;flex-direction:column;gap:10px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid #3A3A3A;padding:0}
+.sw button[aria-pressed="true"]{border-color:var(--fg);outline:2px solid #0B0B0B;outline-offset:-5px}
+.sw .picker{position:relative;width:36px;height:36px;border-radius:50%;border:2px solid #3A3A3A;background:conic-gradient(#FC4C02,#D7FF3A,#3AD7A0,#1F5BFF,#6B3FD1,#E0262B,#FC4C02);overflow:hidden;display:block}
+.sw .picker.on{border-color:var(--fg);outline:2px solid #0B0B0B;outline-offset:-5px}
+.sw .picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.small{font-size:12px;color:var(--mute);line-height:1.5;margin:6px 0 0}
+.err{font-size:12px;color:#FF8A7A;line-height:1.5;margin:8px 0 0}
+.hidden{display:none!important}
+.list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;margin-top:10px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0E0E0E;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);min-height:56px;font:inherit}
+.item[aria-pressed="true"]{border-color:var(--acc)}
+.item .badge{flex:0 0 auto;font:700 9px "Space Mono",monospace;letter-spacing:.08em;padding:4px 7px;border-radius:6px;background:#2A2A2A;color:var(--fg)}
+.item .badge.trail{background:#FC4C02;color:#0B0B0B}
+.item .badge.hike{background:#7FB2FF;color:#0B0B0B}
+.item .meta{flex:1;display:flex;flex-direction:column;gap:2px}
+.item .d{font:700 12px "Space Mono",monospace}
+.item .s{font-size:12px;color:var(--mute)}
+.sel{background:#0E0E0E;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.5}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:var(--panel);border-radius:18px;padding:16px;width:100%;max-width:420px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal video,.modal img{width:100%;max-height:56vh;object-fit:contain;border-radius:10px;background:#000}
+.spinner{width:40px;height:40px;border-radius:50%;border:3px solid #333;border-top-color:var(--acc);animation:sp 0.9s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{height:4px;background:#2A2A2A;border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+</style>
+<style>@font-face{font-family:'RMTeko';src:url('../../fonts/n-teko.woff2') format('woff2');font-display:block}</style>
+<link rel="stylesheet" href="../../theme.css">
+<style>
+.stage{position:relative;background:#2A2A2A;touch-action:manipulation}
+.stage canvas{display:block;width:100%;height:auto}
+.stage .tapHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(17,17,17,.8);color:#fff;padding:8px 12px;font:700 13px RMInter,sans-serif;pointer-events:none;white-space:nowrap}
+.stage .busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;font:700 13px RMInter,sans-serif}
+.rng{display:flex;align-items:center;gap:10px;font:700 12px RMInter,sans-serif;margin:6px 0}
+.rng span{width:56px;flex:0 0 auto;color:var(--mute)}
+.rng input{flex:1}
+.mini{font-size:12px;color:var(--mute);line-height:1.5;margin:6px 0 0}
+.vals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.vals input{min-width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="rm-row">
+      <h1 style="margin:0;flex:1;min-width:0;display:flex"><a class="logo" href="/beta/" style="text-decoration:none"><span>RUNIMATE</span></a></h1>
+      <span class="small" style="margin:0">TEST · CUTOUT</span>
+    </div>
+  </header>
+  <p class="small" style="margin-top:14px">사진 속 인물을 잘라 기록 숫자 앞에 세우는 테스트예요. 사진은 이 기기 안에서만 처리하고 어디에도 보내지 않아요.</p>
+
+  <h2 class="step"><span class="n">01</span>사진 고르기</h2>
+  <div class="card stack">
+    <button type="button" class="btn primary" id="btnPhoto">사진 고르기</button>
+    <input type="file" id="photoIn" accept="image/*" class="hidden">
+    <p class="mini" id="modelState">인물 인식 도구 준비 전</p>
+  </div>
+
+  <div id="work" class="hidden">
+    <h2 class="step"><span class="n">02</span>인물 고르기</h2>
+    <div class="card">
+      <div class="seg" role="group" aria-label="고르기 방식">
+        <button type="button" data-brush="1" aria-pressed="true">+ 더하기</button>
+        <button type="button" data-brush="2" aria-pressed="false">− 빼기</button>
+        <button type="button" id="btnReset" aria-pressed="false">처음부터</button>
+      </div>
+      <p class="mini" style="margin-top:0">미리보기에서 <b>내 몸을 한 번 누르세요</b>. 덜 잘린 곳은 '+ 더하기'로 누르고, 같이 잘린 다른 사람이나 물건은 '− 빼기'로 누르면 돼요.</p>
+      <div class="seg" role="group" aria-label="인물 앞으로">
+        <button type="button" data-front="1" aria-pressed="true">인물 앞으로</button>
+        <button type="button" data-front="0" aria-pressed="false">원본 (비교)</button>
+        <button type="button" data-front="m" aria-pressed="false">잘린 모양 보기</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage"><canvas id="cv" width="1080" height="1440"></canvas><div class="tapHint" id="tapHint">내 몸을 눌러주세요</div><div class="busy hidden" id="busy">인물 찾는 중…</div></div>
+
+    <h2 class="step"><span class="n">03</span>기록 놓기</h2>
+    <div class="card">
+      <div class="vals">
+        <label class="fld">거리<input id="vDist" value="21.10"></label>
+        <label class="fld">페이스<input id="vPace" value="4'52&quot;"></label>
+        <label class="fld">시간<input id="vTime" value="1:42:41"></label>
+      </div>
+      <div class="seg" role="group" aria-label="폰트" style="margin-top:10px">
+        <button type="button" data-font="RMHelv" aria-pressed="true">HEROS</button>
+        <button type="button" data-font="RMAnton" aria-pressed="false">ANTON</button>
+        <button type="button" data-font="RMTeko" aria-pressed="false">TEKO</button>
+      </div>
+      <div class="seg" role="group" aria-label="색">
+        <button type="button" data-color="#FFFFFF" aria-pressed="true">WHITE</button>
+        <button type="button" data-color="#FC4C02" aria-pressed="false">ORANGE</button>
+        <button type="button" data-color="#111111" aria-pressed="false">BLACK</button>
+      </div>
+      <div class="rng"><span>위아래</span><input type="range" id="rY" min="0" max="100" value="38"></div>
+      <div class="rng"><span>크기</span><input type="range" id="rS" min="40" max="160" value="100"></div>
+      <div class="rng"><span>가장자리</span><input type="range" id="rF" min="0" max="100" value="40"></div>
+    </div>
+    <div class="row"><button type="button" class="btn primary" id="btnSave">이미지로 저장</button></div>
+    <p class="mini">피드 3:4(1080×1440) PNG로 저장돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
+  </div>
+</div>
+<script type="module">
+// RUNIMATE 테스트: 인물 컷아웃 (사진 → 기록 숫자 → 잘라낸 인물)
+// 인물 인식은 구글 MediaPipe '인터랙티브 세그멘터'를 브라우저 안에서 실행 (사진은 서버로 보내지 않음)
+const MP_VER = '1.4.0';
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`;
+const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`;
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task';
+const POSITIVE = 1, NEGATIVE = 2; // BrushMode
+const SEG_MAX = 1024;            // 인식할 때 쓰는 사진 크기(긴 변)
+
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const W = 1080, H = 1440;
+const st = { img: null, rect: null, segCanvas: null, seg: null, segReady: null, strokes: [], mask: null, brush: POSITIVE,
+  front: '1', font: 'RMHelv', color: '#FFFFFF' };
+
+// ---------- 인물 인식 도구 불러오기 ----------
+function loadSegmenter() {
+  if (st.segReady) return st.segReady;
+  $('modelState').textContent = '인물 인식 도구 불러오는 중… (처음 한 번, 몇 초 걸려요)';
+  st.segReady = (async () => {
+    if (/[?&]mock\b/.test(location.search)) { st.seg = mockSegmenter(); $('modelState').textContent = '테스트용 가짜 인식기'; return st.seg; }
+    const { FilesetResolver, InteractiveSegmenter } = await import(MP_URL);
+    const vision = await FilesetResolver.forVisionTasks(MP_WASM);
+    let seg;
+    try { seg = await InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' } }); }
+    catch (e) { console.warn('GPU 실패, CPU로', e); seg = await InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' } }); }
+    st.seg = seg; $('modelState').textContent = '인물 인식 준비 완료';
+    return seg;
+  })().catch((e) => { console.error(e); $('modelState').textContent = '인물 인식 도구를 불러오지 못했어요: ' + (e && e.message || e); st.segReady = null; throw e; });
+  return st.segReady;
+}
+
+// ---------- 사진 ----------
+$('btnPhoto').addEventListener('click', () => $('photoIn').click());
+$('photoIn').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  e.target.value = '';
+  const img = new Image();
+  img.onload = async () => {
+    st.img = img; st.strokes = []; st.mask = null;
+    // 화면(3:4)에 꽉 차게 놓을 자리
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    st.rect = { x: (W - dw) / 2, y: (H - dh) / 2, w: dw, h: dh };
+    // 인식용 작은 사본
+    const k = Math.min(1, SEG_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const sc = document.createElement('canvas'); sc.width = Math.round(img.naturalWidth * k); sc.height = Math.round(img.naturalHeight * k);
+    sc.getContext('2d').drawImage(img, 0, 0, sc.width, sc.height); st.segCanvas = sc;
+    $('work').classList.remove('hidden'); $('tapHint').classList.remove('hidden');
+    render();
+    try { const seg = await loadSegmenter(); seg.setImage(sc); } catch (err) { /* 위에서 안내 */ }
+  };
+  img.src = URL.createObjectURL(f);
+});
+
+// ---------- 누르기 → 잘라내기 ----------
+$('stage').addEventListener('click', async (e) => {
+  if (!st.img) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const nx = (x - st.rect.x) / st.rect.w, ny = (y - st.rect.y) / st.rect.h;
+  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+  $('busy').classList.remove('hidden'); $('tapHint').classList.add('hidden');
+  try {
+    const seg = await loadSegmenter();
+    if (!st.strokes.length) seg.setImage(st.segCanvas);
+    st.strokes.push({ brushMode: st.brush, point: [{ x: nx, y: ny }], isCompleted: true });
+    await new Promise((r) => setTimeout(r, 30)); // '찾는 중' 표시가 먼저 그려지게
+    const m = seg.segment(st.strokes);
+    st.mask = maskToCanvas(m);
+    if (m.close) m.close();
+    st.taps = (st.taps || []).concat([{ x, y, b: st.brush }]);
+    render();
+  } catch (err) {
+    console.error(err); alert('인물을 찾지 못했어요. ' + (err && err.message || ''));
+  } finally { $('busy').classList.add('hidden'); }
+});
+function maskToCanvas(m) {
+  const w = m.width, h = m.height;
+  let a = m.getAsFloat32Array ? m.getAsFloat32Array() : null;
+  let scale = 1;
+  if (!a) { a = m.getAsUint8Array(); scale = 1 / 255; }
+  let mx = 0; for (let i = 0; i < a.length; i += 97) if (a[i] > mx) mx = a[i];
+  if (mx > 1.5) scale = 1 / 255;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+  for (let i = 0; i < w * h; i++) { const v = Math.max(0, Math.min(1, a[i] * scale)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = v * 255; }
+  x.putImageData(id, 0, 0);
+  return c;
+}
+document.querySelectorAll('[data-brush]').forEach((b) => b.addEventListener('click', () => {
+  st.brush = +b.dataset.brush;
+  document.querySelectorAll('[data-brush]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+}));
+$('btnReset').addEventListener('click', () => { st.strokes = []; st.mask = null; st.taps = []; $('tapHint').classList.remove('hidden'); render(); });
+
+// ---------- 옵션 ----------
+const bindSeg = (attr, key) => document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener('click', () => {
+  st[key] = b.dataset[attr];
+  document.querySelectorAll(`[data-${attr}]`).forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  document.fonts.load(`${fontWeight()} 40px ${st.font}`).then(render, render);
+}));
+bindSeg('front', 'front'); bindSeg('font', 'font'); bindSeg('color', 'color');
+['vDist', 'vPace', 'vTime', 'rY', 'rS', 'rF'].forEach((id) => $(id).addEventListener('input', render));
+function fontWeight() { return st.font === 'RMHelv' ? 700 : 400; }
+
+// ---------- 그리기 ----------
+let softCache = null;
+function softMask() {
+  // '가장자리' 값만큼 해상도를 낮췄다가 늘려서 경계를 부드럽게
+  const f = +$('rF').value, key = st.mask && (st.mask.width + 'x' + f + ':' + (st.strokes.length));
+  if (softCache && softCache.key === key) return softCache.c;
+  const k = 1 / (1 + f * 0.06), sw = Math.max(8, Math.round(st.mask.width * k)), sh = Math.max(8, Math.round(st.mask.height * k));
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(st.mask, 0, 0, sw, sh);
+  softCache = { key, c }; return c;
+}
+function drawRecord(c) {
+  const sc = +$('rS').value / 100, cy = H * (+$('rY').value / 100), fw = fontWeight(), col = st.color;
+  const dist = $('vDist').value.trim(), pace = $('vPace').value.trim(), time = $('vTime').value.trim();
+  let px = 360 * sc; c.font = `${fw} ${px}px ${st.font}, Arial, sans-serif`;
+  const ls = st.font === 'RMHelv' ? -0.045 * px : 0;
+  if ('letterSpacing' in c) c.letterSpacing = ls + 'px';
+  let w = c.measureText(dist).width; if (w > W * 0.96) { px *= W * 0.96 / w; c.font = `${fw} ${px}px ${st.font}, Arial, sans-serif`; if ('letterSpacing' in c) c.letterSpacing = (st.font === 'RMHelv' ? -0.045 * px : 0) + 'px'; }
+  c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillText(dist, W / 2, cy + px * 0.36);
+  if ('letterSpacing' in c) c.letterSpacing = '0px';
+  const small = Math.round(40 * sc);
+  c.font = `700 ${small}px RMHelv, Arial, sans-serif`;
+  c.fillText('KILOMETERS', W / 2, cy + px * 0.36 + small * 1.6);
+  c.font = `${fw} ${Math.round(64 * sc)}px ${st.font}, Arial, sans-serif`;
+  c.textAlign = 'right'; c.fillText(pace, W / 2 - 30 * sc, cy + px * 0.36 + small * 1.6 + 90 * sc);
+  c.textAlign = 'left'; c.fillText(time, W / 2 + 30 * sc, cy + px * 0.36 + small * 1.6 + 90 * sc);
+  c.textAlign = 'left';
+}
+function render() {
+  const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+  if (!st.img) { c.fillStyle = '#2A2A2A'; c.fillRect(0, 0, W, H); return; }
+  const r = st.rect;
+  c.drawImage(st.img, r.x, r.y, r.w, r.h);
+  if (st.front === 'm') {
+    // 잘린 모양 보기: 어둡게 + 잘린 곳만 오렌지로
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, W, H);
+    if (st.mask) {
+      const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d');
+      tx.drawImage(st.img, r.x, r.y, r.w, r.h); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(softMask(), r.x, r.y, r.w, r.h);
+      c.drawImage(t, 0, 0);
+      tx.globalCompositeOperation = 'source-in'; tx.fillStyle = 'rgba(252,76,2,0.35)'; tx.fillRect(0, 0, W, H); c.drawImage(t, 0, 0);
+    }
+    (st.taps || []).forEach((p) => { c.beginPath(); c.arc(p.x, p.y, 16, 0, Math.PI * 2); c.fillStyle = p.b === POSITIVE ? '#FC4C02' : '#111'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke(); });
+    return;
+  }
+  drawRecord(c);
+  if (st.front === '1' && st.mask) {
+    const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d');
+    tx.drawImage(st.img, r.x, r.y, r.w, r.h);
+    tx.globalCompositeOperation = 'destination-in'; tx.imageSmoothingQuality = 'high';
+    tx.drawImage(softMask(), r.x, r.y, r.w, r.h);
+    c.drawImage(t, 0, 0);
+  }
+}
+
+// ---------- 저장 ----------
+$('btnSave').addEventListener('click', () => {
+  const was = st.front; if (st.front === 'm') { st.front = '1'; render(); }
+  cv.toBlob(async (b) => {
+    st.front = was; render();
+    const file = new File([b], 'RUNIMATE_cutout.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  }, 'image/png');
+});
+
+// ---------- 테스트용 가짜 인식기 (?mock) ----------
+function mockSegmenter() {
+  let w = 0, h = 0;
+  return {
+    setImage(c) { w = c.width; h = c.height; },
+    segment(strokes) {
+      const a = new Float32Array(w * h);
+      strokes.forEach((s) => s.point.forEach((p) => {
+        const cx = p.x * w, cy = p.y * h, rx = w * 0.16, ry = h * 0.42;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d < 1) a[y * w + x] = s.brushMode === POSITIVE ? 1 : 0;
+        }
+      }));
+      return { width: w, height: h, getAsFloat32Array: () => a, close() {} };
+    }
+  };
+}
+render();
+</script>
+</body></html>
