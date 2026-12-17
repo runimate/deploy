@@ -9,17 +9,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
-@font-face{font-family:'RMAnton';src:url('../../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMMarker';src:url('../../fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMHelv';src:url('../../fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
-@font-face{font-family:'RMHelv';src:url('../../fonts/heros-regular.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMHerosCn';src:url('../../fonts/heroscn-bold.woff2') format('woff2');font-weight:700;font-display:block}
-@font-face{font-family:'RMOpera';src:url('../../fonts/Opera.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMMegan';src:url('../../fonts/megan.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMImprint';src:url('../../fonts/imprint.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMEX';src:url('../../fonts/EX.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMGothic';src:url('../../fonts/Gothic.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMInter';src:url('../../fonts/Inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'RMAnton';src:url('../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMarker';src:url('../fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHelv';src:url('../fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMHelv';src:url('../fonts/heros-regular.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHerosCn';src:url('../fonts/heroscn-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMOpera';src:url('../fonts/Opera.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMegan';src:url('../fonts/megan.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMImprint';src:url('../fonts/imprint.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMEX';src:url('../fonts/EX.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMGothic';src:url('../fonts/Gothic.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMInter';src:url('../fonts/Inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root{--rm-fg:#F4F4F0;--rm-bg:#0B0B0B;--rm-mute:#A8A8A2;--bg:#0B0B0B;--panel:#161616;--line:#2A2A2A;--fg:#F4F4F0;--mute:#A8A8A2;--acc:#D7FF3A}
 *{box-sizing:border-box}
 html,body,button,a,input,label,canvas{touch-action:manipulation}
@@ -98,7 +98,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .prog{height:4px;background:#2A2A2A;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--acc)}
 </style>
-<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../theme.css">
 <style>
 .authorRow{display:flex;justify-content:space-between;align-items:center;border-bottom:var(--bw) solid var(--line);padding-bottom:8px}
 .authorRow .rm-author{border:0;padding:0;margin:0}
@@ -125,10 +125,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
 <div class="wrap">
   <header>
     <div class="rm-row">
-      <h1 style="margin:0;flex:1;min-width:0;display:flex"><a class="logo" href="/beta/" style="text-decoration:none"><span>RUNIMATE</span></a></h1>
+      <h1 style="margin:0;flex:1;min-width:0;display:flex"><a class="logo" href="/" style="text-decoration:none"><span>RUNIMATE</span></a></h1>
       <nav class="rm-ver" aria-label="버전 선택">
-        <a class="rm-v" href="/beta/">V3.4</a>
-        <a class="rm-v on" href="/beta/sound/" aria-current="page">SOUND</a>
+        <a class="rm-v" href="/">V3.4</a>
+        <a class="rm-v on" href="/heartbeat/" aria-current="page">SOUND</a>
       </nav>
     </div>
     <div class="authorRow"><p class="rm-author">by @runarchive.js</p><span class="small" style="margin:0">TEST</span></div>
