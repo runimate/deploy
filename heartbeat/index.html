@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>RUNIMATE SOUND TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 @font-face{font-family:'RMAnton';src:url('../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
@@ -56,6 +56,9 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#0B0B0B}
 .btn.strava{background:#FC5200;border-color:#FC5200;color:#FFFFFF}
 .btn:disabled{opacity:.4}
+.spin{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rmspin .8s linear infinite}
+@keyframes rmspin{to{transform:rotate(360deg)}}
+.btn.busy{opacity:.75}
 .card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}
 .card h3{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:var(--mute);margin:0 0 10px}
 label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
@@ -176,7 +179,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <p class="small" id="styleNote" style="margin:0 0 4px"></p>
     <div class="row" style="margin:12px 0 0">
     <button type="button" class="btn" id="btnReroll"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2.4"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>랜덤 다시 생성</button>
-    <button type="button" class="btn primary" id="btnPlay2"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>재생</button>
+    <button type="button" class="btn primary" id="btnPlay2"><span class="spin" aria-hidden="true"></span>음악 만드는 중</button>
     </div>
     <p class="lab">길이</p>
     <div class="opts" role="group" aria-label="길이">
@@ -190,7 +193,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   <h2 class="step"><span class="n">03</span>듣기 · 저장</h2>
   <div class="stage" id="stage"><canvas id="view" width="1080" height="1920"></canvas></div>
   <div class="tbar">
-    <button type="button" class="btn primary" id="btnPlay"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>재생</button>
+    <button type="button" class="btn primary" id="btnPlay"><span class="spin" aria-hidden="true"></span>음악 만드는 중</button>
     <span class="tt" id="tt">0:00 / 0:30</span>
   </div>
   <div class="card" style="margin:12px 0">
@@ -198,7 +201,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="opts g4" role="group" aria-label="비주얼">
       <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
       <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
-      <button type="button" data-vis="scope" aria-pressed="false">SCOPE</button>
       <button type="button" data-vis="rings" aria-pressed="false">RINGS</button>
       <button type="button" data-vis="ripple" aria-pressed="false">RIPPLE</button>
       <button type="button" data-vis="tunnel" aria-pressed="false">TUNNEL</button>
@@ -590,13 +592,17 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     LOADING[key].catch(function () { LOADING[key] = null; });
     return LOADING[key];
   }
-  var ICON_PLAY = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>';
-  var ICON_PAUSE = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>';
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-6px;margin-right:8px;fill:currentColor"><path d="M6 3.5l15 8.5-15 8.5z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-6px;margin-right:8px;fill:currentColor"><rect x="5" y="3.5" width="5" height="17" rx="1"/><rect x="14" y="3.5" width="5" height="17" rx="1"/></svg>';
   function setPlayLabel(t) {
-    var h = (t === '재생' ? ICON_PLAY : t === '정지' ? ICON_PAUSE : '') + t;
-    $('btnPlay').innerHTML = h; $('btnPlay2').innerHTML = h;
+    var busy = t !== '재생' && t !== '정지';
+    var h = (t === '재생' ? ICON_PLAY : t === '정지' ? ICON_PAUSE : '<span class="spin" aria-hidden="true"></span>') + t;
+    ['btnPlay', 'btnPlay2'].forEach(function (id) { $(id).innerHTML = h; $(id).classList.toggle('busy', busy); $(id).setAttribute('aria-busy', busy ? 'true' : 'false'); });
   }
-  function setLoadMsg(a, n) { if (a < n) setPlayLabel('악기 불러오는 중 ' + Math.round(a / n * 100) + '%'); else setPlayLabel(playing ? '정지' : '재생'); }
+  // 재생 가능 여부: 곡 렌더가 끝나야 '재생'
+  function isReady() { return !!(score && rendered && rendered.score === score); }
+  function idleLabel() { setPlayLabel(playing ? '정지' : isReady() ? '재생' : '음악 만드는 중'); }
+  function setLoadMsg(a, n) { if (a < n) { if (!playing) setPlayLabel('악기 불러오는 중 ' + Math.round(a / n * 100) + '%'); } else idleLabel(); }
   function nearest(inst, m) {
     var arr = MAN[inst], best = arr[0];
     arr.forEach(function (x) { if (Math.abs(x - m) < Math.abs(best - m) || (Math.abs(x - m) === Math.abs(best - m) && x < best)) best = x; });
@@ -775,7 +781,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     $('styleNote').textContent = STYLES[style].note;
     renderParts();
     $('tt').textContent = '0:00 / ' + fmtT(score.D);
-    var sc0 = score; loadStyle(style).then(function () { if (score === sc0) return renderScore(sc0); }).catch(function (e) { console.error(e); showErr('악기 소리를 불러오지 못했어요. 새로고침해주세요.'); });
+    if (!playing) idleLabel();
+    var sc0 = score; loadStyle(style).then(function () { if (score === sc0) return renderScore(sc0).then(function () { if (score === sc0) idleLabel(); }); }).catch(function (e) { console.error(e); showErr('악기 소리를 불러오지 못했어요. 새로고침해주세요.'); });
   }
 
   // =========================================================
@@ -826,9 +833,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     stop();
     unlockAudio();
     var want = score, buf;
-    setPlayLabel('준비 중…');
+    if (!isReady()) setPlayLabel('음악 만드는 중');
     try { buf = await renderScore(want); } catch (e) { console.error(e); showErr('음악을 만들지 못했어요.'); setPlayLabel('재생'); return false; }
     if (score !== want) return false;
+    if (playing) return true;
     var c = actx;
     if (c.state !== 'running') { try { await c.resume(); } catch (e) {} }
     dest = rec ? c.createMediaStreamDestination() : null;
@@ -842,7 +850,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (!playing) return;
     playing = false;
     try { var o = outNode, sn = srcNode; o.gain.setTargetAtTime(0, actx.currentTime, 0.03); setTimeout(function () { try { sn.stop(); } catch (e) {} o.disconnect(); }, 200); } catch (e) {}
-    setPlayLabel('재생');
+    idleLabel();
   }
 
   // =========================================================
@@ -901,110 +909,83 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         g.beginPath(); pts.forEach(function (P, i) { if (i) g.lineTo(P[0], P[1]); else g.moveTo(P[0], P[1]); });
         g.strokeStyle = r === 0 ? ACC : c.fg(0.15 + 0.85 * Math.pow(1 - r / R, 1.6)); g.stroke();
       }
-    },
-    scope: function (c) {
-      var u = c.u, N = 520, cx = 540, cy = 860, B = 230, L = 330;
-      var ry = c.time * 0.28, rx = 0.38 + 0.08 * Math.sin(c.time * 0.2), s = 1 + 0.035 * c.p;
-      var P3 = function (uu) { return [(c.I(uu) - 0.5) * 2 * B, -(c.P(uu) - 0.5) * 2 * B, (uu - 0.5) * 2 * L]; };
-      var pr = function (x, y, z) { return proj(x, y, z, ry, rx, cx, cy, s); };
-      g.lineWidth = 1; g.strokeStyle = c.fg(0.14);
-      var V = [[-B, -B, -L], [B, -B, -L], [B, B, -L], [-B, B, -L], [-B, -B, L], [B, -B, L], [B, B, L], [-B, B, L]];
-      [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) {
-        var a = pr.apply(null, V[e[0]]), b = pr.apply(null, V[e[1]]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-      });
-      var shadow = function (fn) {
-        g.beginPath();
-        for (var i = 0; i <= N; i++) { var q = P3(i / N), t = fn(q), P = pr(t[0], t[1], t[2]); if (i) g.lineTo(P[0], P[1]); else g.moveTo(P[0], P[1]); }
-        g.strokeStyle = c.fg(0.13); g.stroke();
-      };
-      shadow(function (q) { return [q[0], B, q[2]]; });
-      shadow(function (q) { return [-B, q[1], q[2]]; });
-      g.lineWidth = 1.6;
-      for (var pass = 0; pass < 2; pass++) {
-        g.beginPath(); var st = false;
-        for (var i = 0; i <= N; i++) {
-          var uu = i / N; if (pass === 0 ? uu > u : uu < u) continue;
-          var q = P3(uu), P = pr(q[0], q[1], q[2]); if (!st) { g.moveTo(P[0], P[1]); st = true; } else g.lineTo(P[0], P[1]);
-        }
-        g.strokeStyle = c.fg(pass === 0 ? 1 : 0.25); g.stroke();
-      }
-      if (c.live) {
-        var q = P3(u), P = pr(q[0], q[1], q[2]), F = pr(q[0], B, q[2]), Wl = pr(-B, q[1], q[2]);
-        g.lineWidth = 1; g.strokeStyle = c.fg(0.5);
-        g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(F[0], F[1]); g.moveTo(P[0], P[1]); g.lineTo(Wl[0], Wl[1]); g.stroke();
-        g.fillStyle = ACC; g.beginPath(); g.arc(P[0], P[1], 9 + 10 * c.p, 0, Math.PI * 2); g.fill();
-      }
     }
   };
   // ----- 원형·추천 비주얼 (각자 숫자·텍스트 컨셉을 가짐) -----
+  // 글자 뒤에 배경색 테두리를 깔아 선 위에서도 읽히게
+  function halo(txt, x, y, bg, w) { g.save(); g.lineJoin = 'round'; g.strokeStyle = bg; g.lineWidth = w || 10; g.strokeText(txt, x, y); g.restore(); g.fillText(txt, x, y); }
+  var REACH = 1150; // 화면 가운데에서 모서리까지 (≈1050) + 여유
   VIS.rings = function (c) {
-    var cx = 540, cy = 900, u = c.u;
-    c.ages(3.2).forEach(function (b) {
-      [0, 0.3 * 60 / b.hr].forEach(function (off, k) {
-        var a = b.age - off; if (a < 0) return;
-        var r = 150 + Math.pow(a / 3.2, 0.7) * 330 * (0.9 + 0.2 * c.I(u)), alpha = (1 - a / 3.2) * (k ? 0.45 : 0.9);
-        g.beginPath();
-        for (var i = 0; i <= 180; i++) {
-          var th = i / 180 * Math.PI * 2, wob = Math.sin(th * 3 + c.time * 0.7) * 5 * c.P(u) * (a / 3.2);
-          var x = cx + Math.cos(th) * (r + wob), y = cy + Math.sin(th) * (r + wob);
-          if (i) g.lineTo(x, y); else g.moveTo(x, y);
-        }
-        g.strokeStyle = c.fg(alpha); g.lineWidth = 1.6; g.stroke();
-      });
+    var cx = 540, cy = 900, u = c.u, LIFE = 3.4;
+    // 실제로 들리는 킥마다 원 하나. 세기 = 킥 볼륨 × 그 순간 심박 강도, 속도 = 그 순간 심박
+    c.kicks(LIFE).forEach(function (b) {
+      var spd = 240 + 420 * b.int, r = 150 + b.age * spd; if (r > REACH) return;
+      var fade = Math.pow(1 - (r - 150) / (REACH - 150), 1.3) * Math.min(1, (LIFE - b.age) * 2);
+      var alpha = fade * (0.25 + 0.75 * b.v * (0.5 + 0.5 * b.int));
+      g.beginPath();
+      for (var i = 0; i <= 200; i++) {
+        var th = i / 200 * Math.PI * 2, wob = Math.sin(th * 3 + b.t * 1.7) * 14 * b.int * (r / REACH);
+        var x = cx + Math.cos(th) * (r + wob), y = cy + Math.sin(th) * (r + wob);
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.strokeStyle = c.fg(alpha); g.lineWidth = 1.2 + 1.6 * b.v; g.stroke();
     });
-    g.beginPath(); g.arc(cx, cy, 140 * (1 + 0.05 * c.p), 0, Math.PI * 2); g.strokeStyle = c.fg(0.9); g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 140 * (1 + 0.07 * c.kp), 0, Math.PI * 2); g.strokeStyle = c.fg(0.9); g.lineWidth = 1.6; g.stroke();
     g.beginPath(); g.arc(cx, cy, 480, 0, Math.PI * 2); g.strokeStyle = c.fg(0.14); g.lineWidth = 1.5; g.stroke();
     if (c.live) { g.beginPath(); g.arc(cx, cy, 480, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); g.strokeStyle = ACC; g.lineWidth = 3; g.stroke(); }
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '400 168px RMAnton, Impact, sans-serif'; g.fillText(c.st.hr, cx, cy + 58);
-    g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillStyle = c.live ? ACC : c.fg(0.6); g.fillText(c.live ? 'BPM' : 'AVG BPM', cx, cy + 102);
-    g.fillStyle = c.fg(1); g.font = '700 28px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', cx, 270);
-    g.fillStyle = c.fg(0.6); g.font = '400 25px RMHelv, Arial, sans-serif'; g.fillText(c.sub, cx, 312);
+    var MONO = '"JetBrains Mono", "Space Mono", monospace';
+    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '300 150px ' + MONO; halo(String(c.st.hr), cx, cy + 50, c.bg, 14);
+    g.font = '500 26px ' + MONO; g.fillStyle = c.live ? ACC : c.fg(0.6); halo(c.live ? 'BPM' : 'AVG BPM', cx, cy + 98, c.bg);
+    g.fillStyle = c.fg(1); g.font = '700 28px RMHelv, Arial, sans-serif'; halo('MY HEART MADE THIS BEAT', cx, 270, c.bg);
+    g.fillStyle = c.fg(0.6); g.font = '400 25px RMHelv, Arial, sans-serif'; halo(c.sub, cx, 312, c.bg);
     [[c.st.km, 'KM'], [c.st.pace, '/KM'], [c.st.el, 'M']].forEach(function (v, i) {
       var x = 540 + (i - 1) * 260;
-      g.fillStyle = c.fg(1); g.font = '400 54px RMAnton, Impact, sans-serif'; g.fillText(v[0], x, 1560);
-      g.fillStyle = c.fg(0.6); g.font = '700 22px RMHelv, Arial, sans-serif'; g.fillText(v[1], x, 1596);
+      g.fillStyle = c.fg(1); g.font = '400 54px RMAnton, Impact, sans-serif'; halo(String(v[0]), x, 1560, c.bg);
+      g.fillStyle = c.fg(0.6); g.font = '700 22px RMHelv, Arial, sans-serif'; halo(v[1], x, 1596, c.bg);
       if (i) { g.fillStyle = c.fg(0.25); g.fillRect(x - 130, 1516, 1.5, 84); }
     });
   };
   VIS.rings.own = true;
+  // RIPPLE·TUNNEL 공통 글자 배치 (에디토리얼 세리프)
+  function serifType(c, box) {
+    if (box) { g.fillStyle = c.bg; g.fillRect(56, 1300, 640, 330); g.fillRect(56, 200, 968, 120); }
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = 'italic 300px "Instrument Serif", Georgia, serif'; halo(String(c.st.hr), 60, 1560, c.bg, 16);
+    g.font = 'italic 44px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; halo(c.live ? 'beats per minute' : 'average beats per minute', 72, 1612, c.bg);
+    g.fillStyle = c.fg(1); g.font = '400 64px "Instrument Serif", Georgia, serif'; halo('My heart made this beat', 72, 290, c.bg);
+    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.textAlign = 'right';
+    halo(c.st.km + ' km · ' + c.st.pace + ' /km · ' + c.st.el + ' m', 1008, 1606, c.bg);
+    g.textAlign = 'left'; halo(c.sub, 72, 336, c.bg);
+  }
   VIS.ripple = function (c) {
-    var cx = 540, cy = 900, sp = 40, waves = c.ages(2.8);
+    var cx = 540, cy = 900, sp = 40, LIFE = 3, waves = c.kicks(LIFE);
     for (var y = 120; y <= 1800; y += sp) for (var x = 20; x <= 1060; x += sp) {
       var dx = x - cx, dy = y - cy, dist = Math.sqrt(dx * dx + dy * dy) || 1, push = 0, glow = 0;
-      for (var k = 0; k < waves.length; k++) { var w = waves[k], dd = dist - w.age * 380, kk = Math.exp(-dd * dd / 1800) * (1 - w.age / 2.8); push += kk * 16; glow += kk; }
-      var s = 2.2 + glow * 3.5;
-      g.fillStyle = glow > 0.05 ? c.fg(0.35 + Math.min(0.65, glow)) : c.fg(0.22);
+      for (var k = 0; k < waves.length; k++) {
+        var w = waves[k], dd = dist - w.age * (260 + 440 * w.int), wd = 30 + 30 * w.int;
+        var kk = Math.exp(-dd * dd / (2 * wd * wd)) * (1 - w.age / LIFE) * w.v * (0.45 + 0.75 * w.int);
+        push += kk * 26; glow += kk;
+      }
+      var s = 2.2 + Math.min(1.4, glow) * 4;
+      g.fillStyle = glow > 0.04 ? c.fg(0.3 + Math.min(0.7, glow)) : c.fg(0.2);
       g.fillRect(x + dx / dist * push - s / 2, y + dy / dist * push - s / 2, s, s);
     }
-    g.fillStyle = c.bg; g.fillRect(56, 1300, 640, 330); g.fillRect(56, 200, 968, 120);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = 'italic 300px "Instrument Serif", Georgia, serif'; g.fillText(String(c.st.hr), 60, 1560);
-    g.font = 'italic 44px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; g.fillText(c.live ? 'beats per minute' : 'average beats per minute', 72, 1612);
-    g.fillStyle = c.fg(1); g.font = '400 64px "Instrument Serif", Georgia, serif'; g.fillText('My heart made this beat', 72, 290);
-    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.textAlign = 'right';
-    g.fillText(c.st.km + ' km · ' + c.st.pace + ' /km · ' + c.st.el + ' m', 1008, 1606);
-    g.textAlign = 'left'; g.fillText(c.sub, 72, 336);
+    serifType(c, true);
   };
   VIS.ripple.own = true;
   VIS.tunnel = function (c) {
-    var u = c.u, cx = 540, cy = 860, N = 28, off = (c.time * (160 + c.P(u) * 260)) % 120, hot = c.ages(0.5).length > 0;
+    var u = c.u, cx = 540, cy = 900, N = 34, GAP = 110, off = (c.time * (150 + c.P(u) * 260)) % GAP, k0 = c.kicks(0.35)[0];
     for (var i = N - 1; i >= 0; i--) {
-      var z = i * 120 - off; if (z < 10) continue;
-      var f = 900 / (z + 160), uz = Math.min(1, u + z / 3360 * 0.08);
-      var bend = (c.E(uz) - 0.5) * 520, wobx = Math.sin(c.time * 0.4 + z * 0.002) * 60;
-      var x = cx + (bend * 0.4 + wobx) * (1 - f / 6), y = cy - bend * 0.3 * (1 - f / 6);
-      var r = 260 * f * (1 + (i === 1 ? 0.08 * c.p : 0)); if (r > 620) continue;
-      var near = Math.max(0, 1 - z / (N * 120));
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-      g.strokeStyle = hot && i === 1 ? ACC : c.fg(0.08 + near * 0.8); g.lineWidth = 1.2 + near * 1.2; g.stroke();
+      var z = i * GAP - off; if (z < -150) continue;
+      var f = 900 / (z + 170), uz = Math.min(1, u + Math.max(0, z) / (N * GAP) * 0.08);
+      var bend = (c.E(uz) - 0.5) * 520, wobx = Math.sin(c.time * 0.4 + z * 0.002) * 60, k = Math.min(1, f / 6);
+      var x = cx + (bend * 0.4 + wobx) * (1 - k), y = cy - bend * 0.3 * (1 - k);
+      var r = 260 * f; if (r > REACH * 1.05) continue;
+      var near = Math.max(0, 1 - z / (N * GAP)), hit = k0 && i === 2 ? 1 + 0.06 * k0.v : 1;
+      g.beginPath(); g.arc(x, y, r * hit, 0, Math.PI * 2);
+      g.strokeStyle = k0 && i === 2 ? ACC : c.fg(Math.min(0.85, 0.08 + near * 0.8)); g.lineWidth = 1.2 + near * 1.2; g.stroke();
     }
-    g.save(); g.beginPath(); g.rect(0, 1280, 1080, 640); g.clip();
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '400 640px RMAnton, Impact, sans-serif'; g.fillText(String(c.st.hr), -18, 1830);
-    g.restore();
-    g.fillStyle = ACC; g.fillRect(0, 1276, 1080 * (c.live ? u : 1), 4);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText(c.live ? 'BPM' : 'AVG BPM', 72, 270);
-    g.fillStyle = c.fg(0.6); g.font = '400 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 310);
-    g.textAlign = 'right'; g.fillText(c.st.km + ' KM   ' + c.st.pace + '   ' + c.st.el + ' M', 1008, 310);
-    g.fillText(c.sub, 1008, 270);
+    serifType(c, false);
+    if (c.live) { g.fillStyle = ACC; g.fillRect(72, 1650, 936 * u, 3); }
   };
   VIS.tunnel.own = true;
   VIS.monitor = function (c) {
@@ -1040,6 +1021,21 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.textAlign = 'right'; g.fillText(c.sub, L + Wd, 1460);
   };
   VIS.monitor.own = true;
+  // 악보에서 '들리는 킥'만 뽑음 (스타일마다 킥 악기가 다름). 세기는 0–1로 맞추고, 그 순간의 심박 강도를 함께 둠
+  function kicksOf(sc) {
+    if (sc._kicks) return sc._kicks;
+    var K = [];
+    sc.ev.forEach(function (e) {
+      if ((e.k === 'shot' && /^(heart|k808)/.test(e.n)) || e.k === 'skick') K.push({ t: e.t, v: e.v || 0.5 });
+      else if (sc.style === 'arp' && e.k === 'subbass') K.push({ t: e.t, v: 0.6 }); // ARP는 킥이 드물어서 마디 첫 베이스와
+      else if (sc.style === 'arp' && e.k === 'arp' && e.v >= 0.45) K.push({ t: e.t, v: 0.3 }); // 박자마다 강세 아르페지오를 씀
+    });
+    K.sort(function (a, b) { return a.t - b.t; });
+    var out = []; K.forEach(function (k) { var l = out[out.length - 1]; if (l && k.t - l.t < 0.06) l.v = Math.max(l.v, k.v); else out.push(k); });
+    var mx = out.reduce(function (m, k) { return Math.max(m, k.v); }, 0.01);
+    out.forEach(function (k) { k.v = clamp(k.v / mx, 0.15, 1); k.int = clamp(data.I(k.t / sc.D), 0, 1); });
+    return (sc._kicks = out);
+  }
   var tStart = performance.now();
   function draw(t, live) {
     var th = TH();
@@ -1053,7 +1049,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var r0 = d.rec, L = 72, uu = live ? u : 1;
     var avgIv = 60 / d.hr.avg, P0 = score.pulses;
     function lastPulse(tt) { var lo = 0, hi = P0.length - 1, k = null; while (lo <= hi) { var m = (lo + hi) >> 1; if (P0[m].t <= tt) { k = P0[m]; lo = m + 1; } else hi = m - 1; } return k; }
+    var kk0 = (function () { var K = kicksOf(score); if (!live) { var bt = 60 / score.bpm; return Math.exp(-(now % bt) * 9); } var lo = 0, hi = K.length - 1, n = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (K[m].t <= t) { n = m; lo = m + 1; } else hi = m - 1; } return n < 0 ? 0 : K[n].v * Math.exp(-(t - K[n].t) * 9); })();
     var ctx = {
+      kp: kk0,
       u: u, p: pu.p, time: now, live: live, fg: fg, bg: th.bg, I: d.I, P: d.P, E: d.E,
       tl: live ? t : now,
       sub: [(r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ arp: 'ARP', heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join('  ·  '),
@@ -1062,6 +1060,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         var out = [];
         if (live) { for (var i = P0.length - 1; i >= 0; i--) { var a = t - P0[i].t; if (a < 0) continue; if (a > life) break; out.push({ age: a, hr: P0[i].hr }); } }
         else { for (var a2 = now % avgIv; a2 <= life; a2 += avgIv) out.push({ age: a2, hr: d.hr.avg }); }
+        return out;
+      },
+      kicks: function (life) { // 실제로 들리는 킥들의 경과 시간·세기
+        var K = kicksOf(score), out = [];
+        if (live) { var lo = 0, hi = K.length - 1, n = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (K[m].t <= t) { n = m; lo = m + 1; } else hi = m - 1; }
+          for (var i = n; i >= 0; i--) { var a = t - K[i].t; if (a > life) break; out.push({ age: a, v: K[i].v, int: K[i].int, t: K[i].t }); } }
+        else { var bt = 60 / score.bpm, it = clamp((d.hr.avg - 90) / 90, 0, 1); for (var a2 = now % bt, q = 0; a2 <= life; a2 += bt, q++) out.push({ age: a2, v: 0.8, int: it, t: now - a2 }); }
         return out;
       },
       beatAt: function (tt) { // tt 시점에 마지막 박동 이후 경과(초)
@@ -1274,7 +1279,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     return '조와 코드 진행';
   }
   $('btnReroll').addEventListener('click', function () { variant++; rollParts(); var was = playing; stop(); rebuild(); if (was) play(false); });
-  function toggle() { if (playing) stop(); else play(false); }
+  var starting = false;
+  function toggle() { if (playing) { stop(); return; } if (starting) return; starting = true; play(false).finally(function () { starting = false; }); }
   $('btnPlay').addEventListener('click', toggle);
   $('btnPlay2').addEventListener('click', toggle);
   cv.addEventListener('click', toggle);
