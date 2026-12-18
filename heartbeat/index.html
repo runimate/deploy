@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>RUNIMATE SOUND TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@200;300;500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 @font-face{font-family:'RMAnton';src:url('../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
@@ -934,8 +934,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.beginPath(); g.arc(cx, cy, 480, 0, Math.PI * 2); g.strokeStyle = c.fg(0.14); g.lineWidth = 1.5; g.stroke();
     if (c.live) { g.beginPath(); g.arc(cx, cy, 480, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); g.strokeStyle = ACC; g.lineWidth = 3; g.stroke(); }
     var MONO = '"JetBrains Mono", "Space Mono", monospace';
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '300 150px ' + MONO; halo(String(c.st.hr), cx, cy + 50, c.bg, 14);
-    g.font = '500 26px ' + MONO; g.fillStyle = c.live ? ACC : c.fg(0.6); halo(c.live ? 'BPM' : 'AVG BPM', cx, cy + 98, c.bg);
+    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '200 92px ' + MONO; g.fillText(String(c.st.hr), cx, cy + 30);
+    g.fillStyle = c.live ? ACC : c.fg(0.5); g.fillRect(cx - 14, cy + 54, 28, 2);
+    g.fillStyle = c.fg(0.5); g.font = '300 18px ' + MONO; g.fillText((c.live ? 'BPM' : 'AVG BPM').split('').join(String.fromCharCode(8202)), cx, cy + 88);
     g.fillStyle = c.fg(1); g.font = '700 28px RMHelv, Arial, sans-serif'; halo('MY HEART MADE THIS BEAT', cx, 270, c.bg);
     g.fillStyle = c.fg(0.6); g.font = '400 25px RMHelv, Arial, sans-serif'; halo(c.sub, cx, 312, c.bg);
     [[c.st.km, 'KM'], [c.st.pace, '/KM'], [c.st.el, 'M']].forEach(function (v, i) {
@@ -995,15 +996,22 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.fg(0.25); g.fillRect(L + Wd / 2, 1200, 1.5, 200);
     var sweep = 2.6, pos = (c.tl % sweep) / sweep, y0 = 720;
     function ecg(a) { var v = 0; v += 0.12 * Math.exp(-Math.pow((a - 0.08) / 0.025, 2)); v -= 0.15 * Math.exp(-Math.pow((a - 0.16) / 0.008, 2)); v += Math.exp(-Math.pow((a - 0.18) / 0.012, 2)); v -= 0.28 * Math.exp(-Math.pow((a - 0.205) / 0.01, 2)); v += 0.25 * Math.exp(-Math.pow((a - 0.36) / 0.045, 2)); return v; }
+    // 들리는 킥마다 심전도 한 번: 킥 세기 = 파형 높이, 그 순간 심박 강도 = 파형 날카로움
+    function sig(tt) { var k = c.kickAt(tt); if (!k) return 0; var a = k.since / (0.5 + 0.5 * (1 - k.int)); return a < 1 ? ecg(a) * (0.35 + 0.65 * k.v) : 0; }
+    // 위 패널: 킥 세기에 반응하는 레벨 미터
+    for (var bi = 0; bi < 28; bi++) {
+      var lv = c.kp * (0.55 + 0.45 * Math.sin(bi * 1.7 + c.time * 3) * Math.sin(bi * 0.9)), on = bi / 28 < lv;
+      g.fillStyle = on ? (bi > 20 ? ACC : c.fg(0.85)) : c.fg(0.12); g.fillRect(L + 20 + bi * 15, 300, 9, 26);
+    }
     g.save(); g.beginPath(); g.rect(L + 2, 382, Wd - 4, 556); g.clip();
     g.beginPath(); var first = true;
     for (var i = 0; i <= 600; i++) {
       var fx = i / 600; if (Math.abs(fx - pos) < 0.025) { first = true; continue; }
-      var age = fx <= pos ? (pos - fx) * sweep : (pos + 1 - fx) * sweep, x = L + fx * Wd, y = y0 - ecg(c.beatAt(c.tl - age)) * 260;
+      var age = fx <= pos ? (pos - fx) * sweep : (pos + 1 - fx) * sweep, x = L + fx * Wd, y = y0 - sig(c.tl - age) * 260;
       if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
     }
     g.strokeStyle = ACC; g.lineWidth = 2.2; g.stroke();
-    g.fillStyle = ACC; g.beginPath(); g.arc(L + pos * Wd, y0 - ecg(c.beatAt(c.tl)) * 260, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = ACC; g.beginPath(); g.arc(L + pos * Wd, y0 - sig(c.tl) * 260, 7, 0, Math.PI * 2); g.fill();
     g.restore();
     [[c.P, 970, 'PACE', Wd - 40], [c.E, 1200, 'ELEV', Wd / 2 - 40]].forEach(function (ch) {
       var top = ch[1] + 40, h = 130, w = ch[3], x0 = L + 20;
@@ -1014,7 +1022,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     });
     g.textAlign = 'left'; g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.fillText(c.live ? 'HR' : 'HR · AVG', L + 20, 268); g.fillText('II · 25 mm/s', L + 20, 420);
     g.fillText('DIST', L + Wd / 2 + 20, 1230);
-    g.textAlign = 'right'; g.fillStyle = ACC; g.font = '500 96px ' + MONO; g.fillText(String(c.st.hr), L + Wd - 20, 330);
+    g.textAlign = 'right'; g.fillStyle = ACC; g.globalAlpha = 0.55 + 0.45 * Math.min(1, c.kp * 1.4); g.font = '500 96px ' + MONO; g.fillText(String(c.st.hr), L + Wd - 20, 330); g.globalAlpha = 1;
+    g.textAlign = 'left'; g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.fillText('TEMPO ' + score.bpm, L + Wd / 2 - 150, 268); g.textAlign = 'right';
     g.fillStyle = c.fg(1); g.font = '500 44px ' + MONO; g.fillText(c.st.pace, L + Wd - 20, 1040); g.fillText(c.st.el + ' M', L + Wd - 20, 1270);
     g.textAlign = 'left'; g.fillText(c.st.km + ' KM', L + Wd / 2 + 20, 1270);
     g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.fillText('RUNIMATE · MY HEART MADE THIS BEAT', L, 1460);
@@ -1068,6 +1077,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
           for (var i = n; i >= 0; i--) { var a = t - K[i].t; if (a > life) break; out.push({ age: a, v: K[i].v, int: K[i].int, t: K[i].t }); } }
         else { var bt = 60 / score.bpm, it = clamp((d.hr.avg - 90) / 90, 0, 1); for (var a2 = now % bt, q = 0; a2 <= life; a2 += bt, q++) out.push({ age: a2, v: 0.8, int: it, t: now - a2 }); }
         return out;
+      },
+      kickAt: function (tt) { // tt 시점의 마지막 킥과 경과(초)
+        if (!live) { var bt = 60 / score.bpm; return { since: ((tt % bt) + bt) % bt, v: 0.8, int: clamp((d.hr.avg - 90) / 90, 0, 1) }; }
+        var K = kicksOf(score), lo = 0, hi = K.length - 1, n = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (K[m].t <= tt) { n = m; lo = m + 1; } else hi = m - 1; }
+        return n < 0 ? null : { since: tt - K[n].t, v: K[n].v, int: K[n].int };
       },
       beatAt: function (tt) { // tt 시점에 마지막 박동 이후 경과(초)
         if (live) { var k = lastPulse(tt); return k ? tt - k.t : 9; }
