@@ -170,16 +170,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-style="lofi" aria-pressed="false">LO-FI</button>
     </div>
     <p class="small" id="styleNote" style="margin:0 0 4px"></p>
-    <p class="lab">비주얼</p>
-    <div class="opts" role="group" aria-label="비주얼">
-      <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
-      <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
-      <button type="button" data-vis="scope" aria-pressed="false">SCOPE</button>
-    </div>
-    <p class="lab">배경</p>
-    <div class="opts" role="group" aria-label="배경">
-      <button type="button" data-theme="dark" aria-pressed="true">DARK</button>
-      <button type="button" data-theme="light" aria-pressed="false">LIGHT</button>
+    <div id="partRows">
+      <p class="lab">킥</p>
+      <div class="opts" role="group" aria-label="킥" id="optKick"></div>
+      <p class="lab">베이스</p>
+      <div class="opts" role="group" aria-label="베이스" id="optBass"></div>
+      <p class="lab">멜로디</p>
+      <div class="opts" role="group" aria-label="멜로디" id="optMel"></div>
     </div>
     <p class="lab">길이</p>
     <div class="opts" role="group" aria-label="길이">
@@ -195,6 +192,19 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   <div class="tbar">
     <button type="button" class="btn primary" id="btnPlay">재생</button>
     <span class="tt" id="tt">0:00 / 0:30</span>
+  </div>
+  <div class="card" style="margin:12px 0">
+    <p class="lab" style="margin-top:0">비주얼</p>
+    <div class="opts" role="group" aria-label="비주얼">
+      <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
+      <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
+      <button type="button" data-vis="scope" aria-pressed="false">SCOPE</button>
+    </div>
+    <p class="lab">배경</p>
+    <div class="opts" role="group" aria-label="배경">
+      <button type="button" data-theme="dark" aria-pressed="true">DARK</button>
+      <button type="button" data-theme="light" aria-pressed="false">LIGHT</button>
+    </div>
   </div>
   <div class="row">
     <button type="button" class="btn" id="btnVideo">영상 저장 (소리 포함)</button>
@@ -297,10 +307,31 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     high: ['F', 'G', 'Am', 'Am']   // 높은 곳: 해결
   };
   var STYLES = {
-    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 콘트라베이스가 들어와요. 심박이 오르면 셰이커와 베이스가 들어와요.' },
+    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요. 멜로디를 켜면 페이스가 멜로디를 정해요.' },
     techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
+  // 파트 선택 (HEART · TECH)
+  var PARTS = {
+    heart: { kick: [['drum', 'DRUM'], ['808', '808'], ['pulse', 'PULSE']], bass: [['pizz', 'PIZZ'], ['sub', 'SUB'], ['pulse', 'PULSE']], mel: [['off', 'OFF'], ['harp', 'HARP'], ['sax', 'SAX'], ['ocarina', 'OCARINA']] },
+    techno: { kick: [['tight', 'TIGHT'], ['boom', 'BOOM'], ['dark', 'DARK']], bass: [['acid', 'ACID'], ['roll', 'ROLL'], ['sub', 'SUB']], mel: [['off', 'OFF'], ['piano', 'PIANO'], ['keys', 'KEYS'], ['strings', 'STRINGS']] }
+  };
+  var PARTS_CFG = { heart: { kick: 'drum', bass: 'pizz', mel: 'off' }, techno: { kick: 'tight', bass: 'acid', mel: 'off' } };
+  var MELS = {
+    harp: { inst: 'harp', base: 69, sus: false, maxD: 3, v: 0.4, send: 0.55 },
+    sax: { inst: 'sax', base: 57, sus: true, maxD: 1, v: 0.34, send: 0.45 },
+    ocarina: { inst: 'ocarina', base: 69, sus: true, maxD: 1, v: 0.32, send: 0.45 },
+    piano: { inst: 'piano', base: 57, sus: false, maxD: 2, v: 0.27, send: 0.45 },
+    keys: { inst: 'wurli', base: 57, sus: false, maxD: 2, v: 0.24, send: 0.4 },
+    strings: { inst: 'bowed', base: 57, sus: true, maxD: 1, v: 0.3, send: 0.5 }
+  };
+  function partInsts(style) {
+    var c = PARTS_CFG[style], out = [];
+    if (!c) return out;
+    if (c.mel && c.mel !== 'off') out.push(MELS[c.mel].inst);
+    if (style === 'heart' && c.bass === 'pizz') out.push('dbass');
+    return out;
+  }
   function voicing(name) { // 코드 음을 A3~G#4 사이에 모음
     return CH[name].slice(0, 4).map(function (t) { return 57 + (t % 12); }).sort(function (a, b) { return a - b; });
   }
@@ -350,8 +381,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     }
     var lo = style === 'lofi', swing = lo ? 0.28 : 0;
     function at(b, step) { return b * bar + step * s16 + (step % 2 ? s16 * swing : 0); }
-    var MI = style === 'heart' && melInst !== 'none' ? melInst : null;
-    var prevI = d.I(0), mot = null, base = MI ? { harp: 69, sax: 57, ocarina: 69 }[MI] : 69, maxD = MI && MI !== 'harp' ? 1 : 3;
+    var CF = PARTS_CFG[style] || {}, ML = CF.mel && CF.mel !== 'off' ? MELS[CF.mel] : null;
+    var prevI = d.I(0), mot = null, base = ML ? ML.base : 69, maxD = ML ? ML.maxD : 3;
     for (var b = 0; b < nBars; b++) {
       var u = (b + 0.5) / nBars, I = d.I(u), P = d.P(u);
       var lvl = I < 0.25 ? 0 : I < 0.5 ? 1 : I < 0.75 ? 2 : 3;
@@ -370,37 +401,59 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       // 심박 → 퍼커션 리듬 (유클리드 리듬: 심박이 높을수록 타수가 늘고, 페이스가 엇박 위치를 돌림)
       var perc = euclid([3, 5, 7, 9][lvl], 16, Math.round(P * 7));
 
+      // 멜로디 (켜져 있을 때): 페이스 → 리듬·높이
+      function playMel(startBar) {
+        if (!ML || b < startBar || outro) return;
+        mel.forEach(function (n, i) {
+          var st = n.s - half * 16, m = st % 8 === 0 ? snap(n.m, chn) : n.m;
+          if (answer && half && i === mel.length - 1) m = snap(base, chn);
+          N(at(b, st) + hum(0.01), ML.inst, m, ML.v + P * 0.1, n.len * s16 * (ML.sus ? 1.05 : 1.8), { att: ML.sus ? 0.06 : 0.004, rel: ML.sus ? 0.5 : 1.3, send: ML.send });
+        });
+      }
       if (style === 'heart') {
         for (var q = 0; q < 4; q++) {
           var tq = b * bar + q * beat;
-          S(tq, 'heart1', 0.9 + hum(0.05) - (q % 2) * 0.08);
-          S(tq + beat * 0.3, 'heart2', 0.45 + hum(0.05), { rate: 1.12 });
+          if (CF.kick === '808') { S(tq, 'k808', 0.36 + hum(0.03) - (q % 2) * 0.03, { cut: 1800 }); S(tq + beat * 0.3, 'k808', 0.17 + hum(0.02), { rate: 1.15, cut: 1500 }); }
+          else if (CF.kick === 'pulse') { E(tq, 'skick', { v: 0.5 - (q % 2) * 0.04, f0: 105, f1: 42, dec: 0.32 }); E(tq + beat * 0.3, 'skick', { v: 0.25, f0: 125, f1: 52, dec: 0.22 }); }
+          else { S(tq, 'heart1', 0.9 + hum(0.05) - (q % 2) * 0.08); S(tq + beat * 0.3, 'heart2', 0.45 + hum(0.05), { rate: 1.12 }); }
         }
-        if (!outro || true) vo.forEach(function (m, i) { N(b * bar + i * 0.025, 'bowed', m, 0.24 - i * 0.02, bar * 1.05, { att: 0.6, rel: 1.6, send: 0.55 }); });
-        if (lvl >= 2) N(b * bar, 'dbass', rt + 12, 0.55, bar * 0.9, { rel: 0.4 });
+        vo.forEach(function (m, i) { N(b * bar + i * 0.025, 'bowed', m, 0.24 - i * 0.02, bar * 1.05, { att: 0.6, rel: 1.6, send: 0.55 }); });
+        if (lvl >= 1 && !intro) {
+          if (CF.bass === 'sub') E(b * bar, 'sub', { m: rt, v: 0.2 + lvl * 0.03, dec: bar * 0.95 });
+          else if (CF.bass === 'pulse') for (var e8 = 0; e8 < 8; e8++) E(at(b, e8 * 2), 'acid', { m: rt + (e8 % 4 === 3 ? 12 : 0), v: 0.13 + lvl * 0.02, dec: s16 * 1.6, cut: 280 + I * 300, q: 1, env: 1.2, drive: 1.2 });
+          else { N(b * bar, 'dbass', rt + 12, 0.55, bar * 0.9, { rel: 0.4 }); if (lvl >= 3) N(b * bar + beat * 2, 'dbass', rt + 19, 0.45, beat * 1.8, { rel: 0.3 }); }
+        }
         if (lvl >= 1) for (var s = 0; s < 16; s++) if (perc[s]) S(at(b, s), 'hh2', 0.08 + lvl * 0.03 + hum(0.02), { cut: 7000, send: 0.3 });
-        if (!intro && MI) mel.forEach(function (n, i) {
-          var st = n.s - half * 16, m = st % 8 === 0 ? snap(n.m, chn) : n.m, sus = MI !== 'harp';
-          if (answer && half && i === mel.length - 1) m = snap(base, chn);
-          N(at(b, st) + hum(0.01), MI, m, (sus ? 0.34 : 0.42) + P * 0.12, n.len * s16 * (sus ? 1.05 : 1.8), { att: sus ? 0.06 : 0.004, rel: sus ? 0.5 : 1.4, send: sus ? 0.45 : 0.55 });
-        });
+        playMel(nBars >= 8 ? 2 : 1);
       } else if (style === 'techno') {
         for (var q2 = 0; q2 < 4; q2++) {
           var tk = b * bar + q2 * beat;
-          if (!(outro && q2 > 0)) { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
+          if (!(outro && q2 > 0)) {
+            if (CF.kick === 'boom') S(tk, 'k808', 0.6);
+            else if (CF.kick === 'dark') { S(tk, 'k808t', 0.75, { cut: 1600 }); E(tk, 'sub', { m: rt, v: 0.28, dec: Math.min(0.26, beat * 0.7) }); }
+            else { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
+          }
           if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.3 + I * 0.12 + hum(0.03), { cut: 5000 + I * 9000 });
           if (b >= 2 && q2 % 2 === 1 && !outro) backbeat(tk, 1);
         }
         if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.14 : 0.2) + hum(0.03));
         for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.1 + lvl * 0.03, { cut: 9000 });
-        // 베이스: 기본은 오프비트 롤링, 심박이 오르면 애시드 16비트
         if (!outro) for (var s4 = 0; s4 < 16; s4++) {
-          var on = lvl >= 2 ? [0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1][s4] : (s4 % 4 === 2 ? 1 : 0);
-          if (!on) continue;
-          var acc = s4 % 4 === 2;
-          E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
+          if (CF.bass === 'roll') { // 킥 사이를 채우는 어두운 롤링
+            if (s4 % 4 === 0) continue;
+            E(at(b, s4), 'acid', { m: rt, v: s4 % 4 === 2 ? 0.17 : 0.12, dec: s16 * 0.85, cut: 220 + I * 600, q: 2, env: 1.4, drive: 1.6 });
+          } else if (CF.bass === 'sub') { // 엇박 서브만
+            if (s4 % 4 !== 2) continue;
+            E(at(b, s4), 'sub', { m: rt + (lvl >= 3 && s4 === 14 ? 12 : 0), v: 0.42, dec: s16 * 1.8 });
+          } else { // 애시드: 심박이 오르면 16비트
+            var on = lvl >= 2 ? [0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1][s4] : (s4 % 4 === 2 ? 1 : 0);
+            if (!on) continue;
+            var acc = s4 % 4 === 2;
+            E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
+          }
         }
         if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.12, bar * 2, { att: 0.8, rel: 1.2, send: 0.5 }); });
+        playMel(2);
         if (fill) for (var f = 0; f < 4; f++) backbeat(b * bar + 3 * beat + f * s16, 0.45 + f * 0.2);
       } else { // lofi
         var KICK = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0];
@@ -453,12 +506,12 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     BUF[path] = { b: b, off: trimStart(b) }; return BUF[path];
   }
   async function loadStyle(style) {
-    var key = style + (style === 'heart' ? ':' + melInst : '');
+    var key = style + ':' + JSON.stringify(PARTS_CFG[style] || {});
     if (LOADING[key]) return LOADING[key];
     LOADING[key] = (async function () {
       if (!MAN) MAN = await (await fetch(SBASE + 'manifest.json')).json();
       var list = MAN.kit.map(function (k) { return 'kit/' + k + '.mp3'; });
-      STYLES[style].insts.concat(style === 'heart' && melInst !== 'none' ? [melInst] : []).forEach(function (i) { MAN[i].forEach(function (m) { list.push(i + '/' + m + '.mp3'); }); });
+      STYLES[style].insts.concat(partInsts(style)).filter(function (x, i, a) { return a.indexOf(x) === i; }).forEach(function (i) { MAN[i].forEach(function (m) { list.push(i + '/' + m + '.mp3'); }); });
       var done = 0;
       await Promise.all(list.map(function (p) { return loadFile(p).then(function () { done++; setLoadMsg(done, list.length); }); }));
     })();
@@ -536,6 +589,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       f.type = 'lowpass'; f.Q.value = e.q || 12; f.frequency.setValueAtTime(Math.min(e.cut * (e.env || 3.5), 9000), T); f.frequency.exponentialRampToValueAtTime(Math.max(100, e.cut), T + e.dec);
       g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
       o.connect(f); f.connect(ws); ws.connect(g); this.out(g, { send: 0.12, echo: e.echo }, T); o.start(T); o.stop(T + e.dec + 0.05);
+    } else if (e.k === 'skick') {
+      o = c.createOscillator(); g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(e.f0, T); o.frequency.exponentialRampToValueAtTime(e.f1, T + 0.11);
+      g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
+      o.connect(g); g.connect(this.master); o.start(T); o.stop(T + e.dec + 0.05);
     } else if (e.k === 'sub') {
       o = c.createOscillator(); g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(e.m) * 2, T); o.frequency.exponentialRampToValueAtTime(mtof(e.m), T + 0.05);
       g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
@@ -577,6 +635,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     ];
     $('map').innerHTML = rows.map(function (r) { return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('');
     $('styleNote').textContent = STYLES[style].note;
+    renderParts();
     $('tt').textContent = '0:00 / ' + fmtT(score.D);
     loadStyle(style).catch(function (e) { console.error(e); showErr('악기 소리를 불러오지 못했어요. 새로고침해주세요.'); });
   }
@@ -931,6 +990,20 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   group('len', function (v) { LEN = +v; var was = playing; stop(); rebuild(); if (was) play(false); });
   group('theme', function (v) { theme = v; });
   group('vis', function (v) { vis = v; });
+  function renderParts() {
+    var P = PARTS[style];
+    $('partRows').classList.toggle('hidden', !P);
+    if (!P) return;
+    [['kick', 'optKick'], ['bass', 'optBass'], ['mel', 'optMel']].forEach(function (x) {
+      var box = $(x[1]); box.innerHTML = '';
+      P[x[0]].forEach(function (o) {
+        var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = o[1];
+        bt.setAttribute('aria-pressed', PARTS_CFG[style][x[0]] === o[0] ? 'true' : 'false');
+        bt.addEventListener('click', function () { PARTS_CFG[style][x[0]] = o[0]; var was = playing; stop(); rebuild(); if (was) play(false); });
+        box.appendChild(bt);
+      });
+    });
+  }
   function toggle() { if (playing) stop(); else play(false); }
   $('btnPlay').addEventListener('click', toggle);
   cv.addEventListener('click', toggle);
