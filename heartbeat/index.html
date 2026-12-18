@@ -299,7 +299,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   var STYLES = {
     heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'chimes', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음과 핸드차임 멜로디. 심박이 오르면 셰이커와 베이스가 들어와요.' },
-    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['vibes', 'bowed'], note: '4/4 킥과 오프비트 하이햇이 기본. 심박이 오를수록 클랩·16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['vibes', 'bowed'], note: '4/4 킥과 오프비트 하이햇이 기본. 심박이 오를수록 16비트 하이햇이 쌓이고 롤링 베이스가 밝아지며, 심박이 튀는 곳에서 필인이 터져요.' },
     hiphop: { tempo: function (h) { return clamp(h / 2, 72, 94); }, scale: MINOR, insts: ['wurli', 'dbass', 'vibes'], note: '붐뱁 기본 비트에 우리처 코드와 콘트라베이스. 페이스가 멜로디 리듬을, 심박이 드럼 밀도를 바꿔요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
@@ -384,23 +384,23 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       } else if (style === 'techno') {
         for (var q2 = 0; q2 < 4; q2++) {
           var tk = b * bar + q2 * beat;
-          if (!(outro && q2 > 0)) { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
+          if (!(outro && q2 > 0)) { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.28, dec: Math.min(0.22, beat * 0.55) }); }
           if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.3 + I * 0.12 + hum(0.03), { cut: 5000 + I * 9000 });
           if (b >= 2 && q2 % 2 === 1 && !outro) S(tk, 'clap', 0.55, { send: 0.3 });
         }
         if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.14 : 0.2) + hum(0.03));
-        for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0) S(at(b, s3), 'rim', 0.12 + lvl * 0.04, { send: 0.25 });
+        for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.1 + lvl * 0.03, { cut: 9000 });
         // 베이스: 기본은 오프비트 롤링, 심박이 오르면 애시드 16비트
         if (!outro) for (var s4 = 0; s4 < 16; s4++) {
           var on = lvl >= 2 ? [0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1][s4] : (s4 % 4 === 2 ? 1 : 0);
           if (!on) continue;
           var acc = s4 % 4 === 2;
-          E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
+          E(at(b, s4), 'acid', { m: rt, v: acc ? 0.2 : 0.14, dec: s16 * 0.85, cut: (220 + I * 700) * (acc ? 1.25 : 1), q: 2 + lvl * 0.8 });
         }
-        if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.12, bar * 2, { att: 0.8, rel: 1.2, send: 0.5 }); });
+        if (b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.1 + lvl * 0.025, bar * 2, { att: 0.9, rel: 1.4, send: 0.55 }); });
         if (b >= 2) mel.forEach(function (n) {
           var st = n.s - half * 16;
-          N(at(b, st), 'vibes', st % 8 === 0 ? snap(n.m, chn) : n.m, 0.36 + hum(0.05), n.len * s16, { rel: 0.6, send: 0.5, echo: beat * 0.75 });
+          N(at(b, st), 'vibes', (st % 8 === 0 ? snap(n.m, chn) : n.m) - 12, 0.3 + hum(0.04), Math.max(n.len * s16, beat), { rel: 1.0, send: 0.55 });
         });
         if (fill) for (var f = 0; f < 4; f++) S(b * bar + 3 * beat + f * s16, 'clap', 0.25 + f * 0.12, { send: 0.3 });
       } else { // hiphop · lofi
@@ -532,13 +532,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       g.gain.setValueAtTime(e.v, Math.max(T + att, end)); g.gain.exponentialRampToValueAtTime(0.0001, Math.max(T + att, end) + rel);
       src.connect(g); this.out(g, e, T); src.start(T, B2.off); src.stop(Math.max(T + att, end) + rel + 0.05);
     } else if (e.k === 'acid') {
-      o = c.createOscillator(); f = c.createBiquadFilter(); g = c.createGain(); var ws = c.createWaveShaper(); ws.curve = satCurve(3);
+      o = c.createOscillator(); f = c.createBiquadFilter(); g = c.createGain(); var ws = c.createWaveShaper(); ws.curve = satCurve(1.6);
       o.type = 'sawtooth'; o.frequency.value = mtof(e.m);
-      f.type = 'lowpass'; f.Q.value = 12; f.frequency.setValueAtTime(Math.min(e.cut * 3.5, 9000), T); f.frequency.exponentialRampToValueAtTime(Math.max(100, e.cut), T + e.dec);
-      g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
+      f.type = 'lowpass'; f.Q.value = e.q || 2.5; f.frequency.setValueAtTime(Math.min(e.cut * 1.6, 6000), T); f.frequency.exponentialRampToValueAtTime(Math.max(120, e.cut), T + e.dec);
+      g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
       o.connect(f); f.connect(ws); ws.connect(g); this.out(g, { send: 0.12, echo: e.echo }, T); o.start(T); o.stop(T + e.dec + 0.05);
     } else if (e.k === 'sub') {
-      o = c.createOscillator(); g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(e.m) * 2, T); o.frequency.exponentialRampToValueAtTime(mtof(e.m), T + 0.05);
+      o = c.createOscillator(); g = c.createGain(); o.type = 'sine'; o.frequency.value = mtof(e.m);
       g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
       o.connect(g); g.connect(this.master); o.start(T); o.stop(T + e.dec + 0.05);
     } else if (e.k === 'crackle') {
