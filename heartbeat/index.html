@@ -178,7 +178,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <p class="lab">멜로디</p>
       <div class="opts" role="group" aria-label="멜로디" id="optMel"></div>
     </div>
-    <button type="button" class="btn primary" id="btnPlay2" style="width:100%;margin-top:12px">재생</button>
+    <button type="button" class="btn primary" id="btnPlay2" style="width:100%;margin-top:12px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>재생</button>
     <p class="lab">길이</p>
     <div class="opts" role="group" aria-label="길이">
       <button type="button" data-len="15" aria-pressed="false">15초</button>
@@ -191,7 +191,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   <h2 class="step"><span class="n">03</span>듣기 · 저장</h2>
   <div class="stage" id="stage"><canvas id="view" width="1080" height="1920"></canvas></div>
   <div class="tbar">
-    <button type="button" class="btn primary" id="btnPlay">재생</button>
+    <button type="button" class="btn primary" id="btnPlay"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>재생</button>
     <span class="tt" id="tt">0:00 / 0:30</span>
   </div>
   <div class="card" style="margin:12px 0">
@@ -308,17 +308,20 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     high: ['F', 'G', 'Am', 'Am']   // 높은 곳: 해결
   };
   var STYLES = {
-    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요. 멜로디를 켜면 페이스가 멜로디를 정해요.' },
-    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
+    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: MINOR, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요. 멜로디를 켜면 페이스가 멜로디를 정해요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
   // 파트 선택 (HEART · TECH)
   var PARTS = {
-    heart: { kick: [['drum', 'DRUM'], ['808', '808'], ['pulse', 'PULSE']], bass: [['pizz', 'PIZZ'], ['sub', 'SUB'], ['pulse', 'PULSE']], mel: [['off', 'OFF'], ['harp', 'HARP'], ['sax', 'SAX'], ['ocarina', 'OCARINA']] },
-    techno: { kick: [['tight', 'TIGHT'], ['boom', 'BOOM'], ['dark', 'DARK']], bass: [['acid', 'ACID'], ['roll', 'ROLL'], ['sub', 'SUB']], mel: [['off', 'OFF'], ['piano', 'PIANO'], ['keys', 'KEYS'], ['strings', 'STRINGS']] }
+    heart: { kick: [['drum', 'DRUM'], ['808', '808'], ['pulse', 'PULSE']], bass: [['pizz', 'PIZZ'], ['sub', 'SUB'], ['pulse', 'PULSE']], mel: [['off', 'OFF'], ['guitar', 'E.GUITAR'], ['synth', 'SYNTH'], ['pluck', 'PLUCK']] },
+    techno: { kick: [['tight', 'TIGHT'], ['boom', 'BOOM'], ['dark', 'DARK']], bass: [['acid', 'ACID'], ['roll', 'ROLL'], ['sub', 'SUB']], mel: [['off', 'OFF'], ['guitar', 'E.GUITAR'], ['synth', 'SYNTH'], ['pluck', 'PLUCK']] }
   };
   var PARTS_CFG = { heart: { kick: 'drum', bass: 'pizz', mel: 'off' }, techno: { kick: 'tight', bass: 'acid', mel: 'off' } };
   var MELS = {
+    guitar: { lead: 'guitar', base: 57, maxD: 2, v: 0.26, send: 0.3 },
+    synth: { lead: 'synth', base: 57, maxD: 1, v: 0.13, send: 0.35 },
+    pluck: { lead: 'pluck', base: 57, maxD: 3, v: 0.16, send: 0.3 },
     harp: { inst: 'harp', base: 69, sus: false, maxD: 3, v: 0.4, send: 0.55 },
     sax: { inst: 'sax', base: 57, sus: true, maxD: 1, v: 0.34, send: 0.45 },
     ocarina: { inst: 'ocarina', base: 69, sus: true, maxD: 1, v: 0.32, send: 0.45 },
@@ -329,7 +332,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   function partInsts(style) {
     var c = PARTS_CFG[style], out = [];
     if (!c) return out;
-    if (c.mel && c.mel !== 'off') out.push(MELS[c.mel].inst);
+    if (c.mel && c.mel !== 'off' && MELS[c.mel].inst) out.push(MELS[c.mel].inst);
     if (style === 'heart' && c.bass === 'pizz') out.push('dbass');
     return out;
   }
@@ -408,6 +411,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         mel.forEach(function (n, i) {
           var st = n.s - half * 16, m = st % 8 === 0 ? snap(n.m, chn) : n.m;
           if (answer && half && i === mel.length - 1) m = snap(base, chn);
+          if (ML.lead) { E(at(b, st) + hum(0.006), 'lead', { type: ML.lead, m: m, v: (ML.v + P * 0.06 + hum(0.02)) * (style === 'heart' ? 0.42 : 0.65), dur: n.len * s16 * (ML.lead === 'synth' ? 1.0 : 1.6), echo: beat * 0.75, send: ML.send }); return; }
           N(at(b, st) + hum(0.01), ML.inst, m, ML.v + P * 0.1, n.len * s16 * (ML.sus ? 1.05 : 1.8), { att: ML.sus ? 0.06 : 0.004, rel: ML.sus ? 0.5 : 1.3, send: ML.send });
         });
       }
@@ -519,7 +523,12 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     LOADING[key].catch(function () { LOADING[key] = null; });
     return LOADING[key];
   }
-  function setPlayLabel(t) { $('btnPlay').textContent = t; $('btnPlay2').textContent = t; }
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>';
+  function setPlayLabel(t) {
+    var h = (t === '재생' ? ICON_PLAY : t === '정지' ? ICON_PAUSE : '') + t;
+    $('btnPlay').innerHTML = h; $('btnPlay2').innerHTML = h;
+  }
   function setLoadMsg(a, n) { if (a < n) setPlayLabel('악기 불러오는 중 ' + Math.round(a / n * 100) + '%'); else setPlayLabel(playing ? '정지' : '재생'); }
   function nearest(inst, m) {
     var arr = MAN[inst], best = arr[0];
@@ -560,6 +569,20 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), c0 = nb.getChannelData(0); for (var i = 0; i < c0.length; i++) c0[i] = Math.random() * 2 - 1;
     this.noise = nb;
   }
+  Engine.prototype.ksBuf = function (m) {
+    this.ks = this.ks || {};
+    if (this.ks[m]) return this.ks[m];
+    var c = this.ctx, sr = c.sampleRate, n = Math.floor(sr * 2.4), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    var P = sr / mtof(m), L = Math.max(2, Math.round(P)), line = new Float32Array(L), i, idx = 0, prev = 0;
+    for (i = 0; i < L; i++) line[i] = (Math.random() * 2 - 1) * (1 - i / L * 0.5);
+    for (i = 0; i < n; i++) {
+      var cur = line[idx], nxt = line[(idx + 1) % L], v = 0.4985 * (cur + nxt);
+      line[idx] = v; d[i] = cur; idx = (idx + 1) % L;
+    }
+    // 피킹 위치 느낌을 위해 살짝 고역을 깎음
+    for (i = 1; i < n; i++) { prev += (d[i] - prev) * 0.55; d[i] = prev; }
+    this.ks[m] = buf; return buf;
+  };
   Engine.prototype.out = function (node, e, T) {
     node.connect(this.master);
     var sv = e.send == null ? 0.15 : e.send;
@@ -591,6 +614,33 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       f.type = 'lowpass'; f.Q.value = e.q || 12; f.frequency.setValueAtTime(Math.min(e.cut * (e.env || 3.5), 9000), T); f.frequency.exponentialRampToValueAtTime(Math.max(100, e.cut), T + e.dec);
       g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
       o.connect(f); f.connect(ws); ws.connect(g); this.out(g, { send: 0.12, echo: e.echo }, T); o.start(T); o.stop(T + e.dec + 0.05);
+    } else if (e.k === 'lead') {
+      var lg = c.createGain(), lf = c.createBiquadFilter(); lf.type = 'lowpass';
+      var dur = Math.max(0.08, e.dur), endT;
+      if (e.type === 'guitar') { // 줄을 튕긴 소리를 직접 합성(Karplus-Strong) + 살짝 드라이브
+        var kb = this.ksBuf(e.m), ks = c.createBufferSource(); ks.buffer = kb;
+        var dr = c.createWaveShaper(); dr.curve = satCurve(2.4); dr.oversample = '2x';
+        lf.frequency.value = 2600; lf.Q.value = 0.8;
+        endT = T + Math.min(dur, 2.2);
+        lg.gain.setValueAtTime(e.v, T); lg.gain.setValueAtTime(e.v, endT); lg.gain.exponentialRampToValueAtTime(0.0001, endT + 0.25);
+        ks.connect(dr); dr.connect(lf); lf.connect(lg); ks.start(T); ks.stop(endT + 0.3);
+      } else if (e.type === 'synth') { // 디튠된 톱니파 2개 + 서브, 어두운 필터
+        [-9, 9].forEach(function (dt) { var x = c.createOscillator(); x.type = 'sawtooth'; x.frequency.value = mtof(e.m); x.detune.value = dt; x.connect(lf); x.start(T); x.stop(T + dur + 0.5); });
+        var sq = c.createOscillator(), sg = c.createGain(); sq.type = 'square'; sq.frequency.value = mtof(e.m - 12); sg.gain.value = 0.35; sq.connect(sg); sg.connect(lf); sq.start(T); sq.stop(T + dur + 0.5);
+        lf.Q.value = 3; lf.frequency.setValueAtTime(2200, T); lf.frequency.exponentialRampToValueAtTime(900, T + 0.25);
+        endT = T + dur;
+        lg.gain.setValueAtTime(0.0001, T); lg.gain.linearRampToValueAtTime(e.v, T + 0.02); lg.gain.setValueAtTime(e.v * 0.85, endT); lg.gain.exponentialRampToValueAtTime(0.0001, endT + 0.35);
+        lf.connect(lg);
+      } else { // pluck: 짧고 어두운 전자 플럭
+        var p1 = c.createOscillator(), p2 = c.createOscillator(); p1.type = 'square'; p2.type = 'sawtooth';
+        p1.frequency.value = mtof(e.m); p2.frequency.value = mtof(e.m) * 1.003;
+        p1.connect(lf); p2.connect(lf); lf.Q.value = 5;
+        lf.frequency.setValueAtTime(3200, T); lf.frequency.exponentialRampToValueAtTime(380, T + 0.18);
+        endT = T + 0.45;
+        lg.gain.setValueAtTime(0.0001, T); lg.gain.linearRampToValueAtTime(e.v, T + 0.004); lg.gain.exponentialRampToValueAtTime(0.0001, endT);
+        lf.connect(lg); p1.start(T); p2.start(T); p1.stop(endT + 0.05); p2.stop(endT + 0.05);
+      }
+      this.out(lg, { send: e.send, echo: e.echo }, T);
     } else if (e.k === 'skick') {
       o = c.createOscillator(); g = c.createGain(); o.type = 'sine';
       o.frequency.setValueAtTime(e.f0, T); o.frequency.exponentialRampToValueAtTime(e.f1, T + 0.11);
