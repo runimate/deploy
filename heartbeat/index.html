@@ -178,6 +178,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <p class="lab">멜로디</p>
       <div class="opts" role="group" aria-label="멜로디" id="optMel"></div>
     </div>
+    <button type="button" class="btn primary" id="btnPlay2" style="width:100%;margin-top:12px">재생</button>
     <p class="lab">길이</p>
     <div class="opts" role="group" aria-label="길이">
       <button type="button" data-len="15" aria-pressed="false">15초</button>
@@ -518,7 +519,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     LOADING[key].catch(function () { LOADING[key] = null; });
     return LOADING[key];
   }
-  function setLoadMsg(a, n) { if (a < n) $('btnPlay').textContent = '악기 불러오는 중 ' + Math.round(a / n * 100) + '%'; else $('btnPlay').textContent = playing ? '정지' : '재생'; }
+  function setPlayLabel(t) { $('btnPlay').textContent = t; $('btnPlay2').textContent = t; }
+  function setLoadMsg(a, n) { if (a < n) setPlayLabel('악기 불러오는 중 ' + Math.round(a / n * 100) + '%'); else setPlayLabel(playing ? '정지' : '재생'); }
   function nearest(inst, m) {
     var arr = MAN[inst], best = arr[0];
     arr.forEach(function (x) { if (Math.abs(x - m) < Math.abs(best - m) || (Math.abs(x - m) === Math.abs(best - m) && x < best)) best = x; });
@@ -677,7 +679,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var out = c.createGain(); out.connect(c.destination); if (dest) out.connect(dest);
     eng = new Engine(c, out, score.style); eng.outNode = out;
     t0 = c.currentTime + 0.2; cursor = 0; playing = true;
-    $('btnPlay').textContent = '정지';
+    setPlayLabel('정지');
     timer = setInterval(pump, 40); pump();
     return true;
   }
@@ -690,7 +692,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (!playing) return;
     playing = false; clearInterval(timer);
     try { eng.outNode.gain.setTargetAtTime(0, actx.currentTime, 0.05); var o = eng.outNode; setTimeout(function () { o.disconnect(); }, 600); } catch (e) {}
-    $('btnPlay').textContent = '재생';
+    setPlayLabel('재생');
   }
 
   // =========================================================
@@ -1006,6 +1008,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   }
   function toggle() { if (playing) stop(); else play(false); }
   $('btnPlay').addEventListener('click', toggle);
+  $('btnPlay2').addEventListener('click', toggle);
   cv.addEventListener('click', toggle);
 
   // 시작: 본 앱에서 이미 불러온 기록이 있으면 그대로 씀
