@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>RUNIMATE SOUND TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 @font-face{font-family:'RMAnton';src:url('../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
@@ -120,6 +120,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
 .opts button{min-width:0;min-height:46px;border:0;background:transparent;color:var(--fg);font:700 12px RMHelv,Arial,sans-serif;letter-spacing:.03em;padding:0 2px}
 .opts button+button{border-left:var(--bw) solid var(--line)}
 .opts button[aria-pressed="true"]{background:var(--inv-bg);color:var(--inv-fg)}
+.opts.g4{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.g4 button:nth-child(n+5){border-top:var(--bw) solid var(--line)}
+.opts.g4 button:nth-child(4n+1){border-left:0}
 .lab{font:700 12px RMInter,sans-serif;color:var(--mute);margin:14px 0 6px}
 .credit{font-size:11px;color:var(--mute);line-height:1.6;margin:18px 0 0}
 </style>
@@ -192,10 +195,14 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   </div>
   <div class="card" style="margin:12px 0">
     <p class="lab" style="margin-top:0">비주얼</p>
-    <div class="opts" role="group" aria-label="비주얼">
+    <div class="opts g4" role="group" aria-label="비주얼">
       <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
       <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
       <button type="button" data-vis="scope" aria-pressed="false">SCOPE</button>
+      <button type="button" data-vis="rings" aria-pressed="false">RINGS</button>
+      <button type="button" data-vis="ripple" aria-pressed="false">RIPPLE</button>
+      <button type="button" data-vis="tunnel" aria-pressed="false">TUNNEL</button>
+      <button type="button" data-vis="monitor" aria-pressed="false">MONITOR</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -929,6 +936,110 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       }
     }
   };
+  // ----- 원형·추천 비주얼 (각자 숫자·텍스트 컨셉을 가짐) -----
+  VIS.rings = function (c) {
+    var cx = 540, cy = 900, u = c.u;
+    c.ages(3.2).forEach(function (b) {
+      [0, 0.3 * 60 / b.hr].forEach(function (off, k) {
+        var a = b.age - off; if (a < 0) return;
+        var r = 150 + Math.pow(a / 3.2, 0.7) * 330 * (0.9 + 0.2 * c.I(u)), alpha = (1 - a / 3.2) * (k ? 0.45 : 0.9);
+        g.beginPath();
+        for (var i = 0; i <= 180; i++) {
+          var th = i / 180 * Math.PI * 2, wob = Math.sin(th * 3 + c.time * 0.7) * 5 * c.P(u) * (a / 3.2);
+          var x = cx + Math.cos(th) * (r + wob), y = cy + Math.sin(th) * (r + wob);
+          if (i) g.lineTo(x, y); else g.moveTo(x, y);
+        }
+        g.strokeStyle = c.fg(alpha); g.lineWidth = 1.6; g.stroke();
+      });
+    });
+    g.beginPath(); g.arc(cx, cy, 140 * (1 + 0.05 * c.p), 0, Math.PI * 2); g.strokeStyle = c.fg(0.9); g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 480, 0, Math.PI * 2); g.strokeStyle = c.fg(0.14); g.lineWidth = 1.5; g.stroke();
+    if (c.live) { g.beginPath(); g.arc(cx, cy, 480, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); g.strokeStyle = ACC; g.lineWidth = 3; g.stroke(); }
+    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '400 168px RMAnton, Impact, sans-serif'; g.fillText(c.st.hr, cx, cy + 58);
+    g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillStyle = c.live ? ACC : c.fg(0.6); g.fillText(c.live ? 'BPM' : 'AVG BPM', cx, cy + 102);
+    g.fillStyle = c.fg(1); g.font = '700 28px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', cx, 270);
+    g.fillStyle = c.fg(0.6); g.font = '400 25px RMHelv, Arial, sans-serif'; g.fillText(c.sub, cx, 312);
+    [[c.st.km, 'KM'], [c.st.pace, '/KM'], [c.st.el, 'M']].forEach(function (v, i) {
+      var x = 540 + (i - 1) * 260;
+      g.fillStyle = c.fg(1); g.font = '400 54px RMAnton, Impact, sans-serif'; g.fillText(v[0], x, 1560);
+      g.fillStyle = c.fg(0.6); g.font = '700 22px RMHelv, Arial, sans-serif'; g.fillText(v[1], x, 1596);
+      if (i) { g.fillStyle = c.fg(0.25); g.fillRect(x - 130, 1516, 1.5, 84); }
+    });
+  };
+  VIS.rings.own = true;
+  VIS.ripple = function (c) {
+    var cx = 540, cy = 900, sp = 40, waves = c.ages(2.8);
+    for (var y = 120; y <= 1800; y += sp) for (var x = 20; x <= 1060; x += sp) {
+      var dx = x - cx, dy = y - cy, dist = Math.sqrt(dx * dx + dy * dy) || 1, push = 0, glow = 0;
+      for (var k = 0; k < waves.length; k++) { var w = waves[k], dd = dist - w.age * 380, kk = Math.exp(-dd * dd / 1800) * (1 - w.age / 2.8); push += kk * 16; glow += kk; }
+      var s = 2.2 + glow * 3.5;
+      g.fillStyle = glow > 0.05 ? c.fg(0.35 + Math.min(0.65, glow)) : c.fg(0.22);
+      g.fillRect(x + dx / dist * push - s / 2, y + dy / dist * push - s / 2, s, s);
+    }
+    g.fillStyle = c.bg; g.fillRect(56, 1300, 640, 330); g.fillRect(56, 200, 968, 120);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = 'italic 300px "Instrument Serif", Georgia, serif'; g.fillText(String(c.st.hr), 60, 1560);
+    g.font = 'italic 44px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; g.fillText(c.live ? 'beats per minute' : 'average beats per minute', 72, 1612);
+    g.fillStyle = c.fg(1); g.font = '400 64px "Instrument Serif", Georgia, serif'; g.fillText('My heart made this beat', 72, 290);
+    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.textAlign = 'right';
+    g.fillText(c.st.km + ' km · ' + c.st.pace + ' /km · ' + c.st.el + ' m', 1008, 1606);
+    g.textAlign = 'left'; g.fillText(c.sub, 72, 336);
+  };
+  VIS.ripple.own = true;
+  VIS.tunnel = function (c) {
+    var u = c.u, cx = 540, cy = 860, N = 28, off = (c.time * (160 + c.P(u) * 260)) % 120, hot = c.ages(0.5).length > 0;
+    for (var i = N - 1; i >= 0; i--) {
+      var z = i * 120 - off; if (z < 10) continue;
+      var f = 900 / (z + 160), uz = Math.min(1, u + z / 3360 * 0.08);
+      var bend = (c.E(uz) - 0.5) * 520, wobx = Math.sin(c.time * 0.4 + z * 0.002) * 60;
+      var x = cx + (bend * 0.4 + wobx) * (1 - f / 6), y = cy - bend * 0.3 * (1 - f / 6);
+      var r = 260 * f * (1 + (i === 1 ? 0.08 * c.p : 0)); if (r > 620) continue;
+      var near = Math.max(0, 1 - z / (N * 120));
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+      g.strokeStyle = hot && i === 1 ? ACC : c.fg(0.08 + near * 0.8); g.lineWidth = 1.2 + near * 1.2; g.stroke();
+    }
+    g.save(); g.beginPath(); g.rect(0, 1280, 1080, 640); g.clip();
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '400 640px RMAnton, Impact, sans-serif'; g.fillText(String(c.st.hr), -18, 1830);
+    g.restore();
+    g.fillStyle = ACC; g.fillRect(0, 1276, 1080 * (c.live ? u : 1), 4);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText(c.live ? 'BPM' : 'AVG BPM', 72, 270);
+    g.fillStyle = c.fg(0.6); g.font = '400 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 310);
+    g.textAlign = 'right'; g.fillText(c.st.km + ' KM   ' + c.st.pace + '   ' + c.st.el + ' M', 1008, 310);
+    g.fillText(c.sub, 1008, 270);
+  };
+  VIS.tunnel.own = true;
+  VIS.monitor = function (c) {
+    var u = c.u, L = 72, Wd = 936, MONO = '"JetBrains Mono", "Space Mono", monospace';
+    g.strokeStyle = c.fg(0.25); g.lineWidth = 1.5;
+    [[L, 230, Wd, 120], [L, 380, Wd, 560], [L, 970, Wd, 200], [L, 1200, Wd, 200]].forEach(function (b) { g.strokeRect(b[0], b[1], b[2], b[3]); });
+    g.fillStyle = c.fg(0.25); g.fillRect(L + Wd / 2, 1200, 1.5, 200);
+    var sweep = 2.6, pos = (c.tl % sweep) / sweep, y0 = 720;
+    function ecg(a) { var v = 0; v += 0.12 * Math.exp(-Math.pow((a - 0.08) / 0.025, 2)); v -= 0.15 * Math.exp(-Math.pow((a - 0.16) / 0.008, 2)); v += Math.exp(-Math.pow((a - 0.18) / 0.012, 2)); v -= 0.28 * Math.exp(-Math.pow((a - 0.205) / 0.01, 2)); v += 0.25 * Math.exp(-Math.pow((a - 0.36) / 0.045, 2)); return v; }
+    g.save(); g.beginPath(); g.rect(L + 2, 382, Wd - 4, 556); g.clip();
+    g.beginPath(); var first = true;
+    for (var i = 0; i <= 600; i++) {
+      var fx = i / 600; if (Math.abs(fx - pos) < 0.025) { first = true; continue; }
+      var age = fx <= pos ? (pos - fx) * sweep : (pos + 1 - fx) * sweep, x = L + fx * Wd, y = y0 - ecg(c.beatAt(c.tl - age)) * 260;
+      if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
+    }
+    g.strokeStyle = ACC; g.lineWidth = 2.2; g.stroke();
+    g.fillStyle = ACC; g.beginPath(); g.arc(L + pos * Wd, y0 - ecg(c.beatAt(c.tl)) * 260, 7, 0, Math.PI * 2); g.fill();
+    g.restore();
+    [[c.P, 970, 'PACE', Wd - 40], [c.E, 1200, 'ELEV', Wd / 2 - 40]].forEach(function (ch) {
+      var top = ch[1] + 40, h = 130, w = ch[3], x0 = L + 20;
+      g.beginPath(); for (var i = 0; i <= 200; i++) { var uu = i / 200, x = x0 + uu * w, y = top + h - ch[0](uu) * h; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.strokeStyle = c.fg(0.25); g.lineWidth = 1.5; g.stroke();
+      if (c.live) { g.beginPath(); for (var j = 0; j <= 200 * u; j++) { var u2 = j / 200, x2 = x0 + u2 * w, y2 = top + h - ch[0](u2) * h; if (j) g.lineTo(x2, y2); else g.moveTo(x2, y2); } g.strokeStyle = c.fg(0.9); g.stroke(); }
+      g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.textAlign = 'left'; g.fillText(ch[2], x0, ch[1] + 30);
+    });
+    g.textAlign = 'left'; g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.fillText(c.live ? 'HR' : 'HR · AVG', L + 20, 268); g.fillText('II · 25 mm/s', L + 20, 420);
+    g.fillText('DIST', L + Wd / 2 + 20, 1230);
+    g.textAlign = 'right'; g.fillStyle = ACC; g.font = '500 96px ' + MONO; g.fillText(String(c.st.hr), L + Wd - 20, 330);
+    g.fillStyle = c.fg(1); g.font = '500 44px ' + MONO; g.fillText(c.st.pace, L + Wd - 20, 1040); g.fillText(c.st.el + ' M', L + Wd - 20, 1270);
+    g.textAlign = 'left'; g.fillText(c.st.km + ' KM', L + Wd / 2 + 20, 1270);
+    g.fillStyle = c.fg(0.55); g.font = '500 22px ' + MONO; g.fillText('RUNIMATE · MY HEART MADE THIS BEAT', L, 1460);
+    g.textAlign = 'right'; g.fillText(c.sub, L + Wd, 1460);
+  };
+  VIS.monitor.own = true;
   var tStart = performance.now();
   function draw(t, live) {
     var th = TH();
@@ -939,9 +1050,28 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var D = score.D, d = data, u = live ? clamp(t / D, 0, 1) : 1;
     var pu = pulseAt(t, live, now);
     g.lineJoin = 'round'; g.lineCap = 'round';
-    VIS[vis]({ u: u, p: pu.p, time: now, live: live, fg: fg, bg: th.bg, I: d.I, P: d.P, E: d.E });
+    var r0 = d.rec, L = 72, uu = live ? u : 1;
+    var avgIv = 60 / d.hr.avg, P0 = score.pulses;
+    function lastPulse(tt) { var lo = 0, hi = P0.length - 1, k = null; while (lo <= hi) { var m = (lo + hi) >> 1; if (P0[m].t <= tt) { k = P0[m]; lo = m + 1; } else hi = m - 1; } return k; }
+    var ctx = {
+      u: u, p: pu.p, time: now, live: live, fg: fg, bg: th.bg, I: d.I, P: d.P, E: d.E,
+      tl: live ? t : now,
+      sub: [(r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ arp: 'ARP', heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join('  ·  '),
+      st: { hr: Math.round(live ? pu.hr : d.hr.avg), km: num(r0.km) ? (num(r0.km) * uu).toFixed(2) : '-', pace: d.pace ? fmtPace(d.pace(uu)) : '-', el: d.elev ? Math.round(d.elev(uu)) : '-' },
+      ages: function (life) { // 지난 박동들의 경과 시간
+        var out = [];
+        if (live) { for (var i = P0.length - 1; i >= 0; i--) { var a = t - P0[i].t; if (a < 0) continue; if (a > life) break; out.push({ age: a, hr: P0[i].hr }); } }
+        else { for (var a2 = now % avgIv; a2 <= life; a2 += avgIv) out.push({ age: a2, hr: d.hr.avg }); }
+        return out;
+      },
+      beatAt: function (tt) { // tt 시점에 마지막 박동 이후 경과(초)
+        if (live) { var k = lastPulse(tt); return k ? tt - k.t : 9; }
+        return ((tt % avgIv) + avgIv) % avgIv;
+      }
+    };
+    VIS[vis](ctx);
+    if (VIS[vis].own) return;
     // 머리글
-    var r0 = d.rec, L = 72;
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.fillStyle = fg(1); g.font = '700 32px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', L, 282);
     g.fillStyle = fg(0.62); g.font = '400 27px RMHelv, Arial, sans-serif';
