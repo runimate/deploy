@@ -166,16 +166,16 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   <div class="card">
     <div class="opts" role="group" aria-label="사운드 스타일">
       <button type="button" data-style="heart" aria-pressed="true">HEART</button>
-      <button type="button" data-style="deep" aria-pressed="false">DEEP HOUSE</button>
+      <button type="button" data-style="techno" aria-pressed="false">TECHNO</button>
       <button type="button" data-style="lofi" aria-pressed="false">LO-FI</button>
     </div>
     <p class="small" id="styleNote" style="margin:0 0 4px"></p>
     <div id="backRow">
       <p class="lab">2·4박 소리</p>
       <div class="opts" role="group" aria-label="2·4박 소리">
-        <button type="button" data-back="tamb" aria-pressed="true">TAMB</button>
+        <button type="button" data-back="rim" aria-pressed="true">RIM</button>
+        <button type="button" data-back="tamb" aria-pressed="false">TAMB</button>
         <button type="button" data-back="hclap" aria-pressed="false">HAND</button>
-        <button type="button" data-back="rim" aria-pressed="false">RIM</button>
         <button type="button" data-back="cajon" aria-pressed="false">CAJON</button>
         <button type="button" data-back="clap808" aria-pressed="false">808</button>
       </div>
@@ -308,7 +308,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   var STYLES = {
     heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 콘트라베이스가 들어와요. 심박이 오르면 셰이커와 베이스가 들어와요.' },
-    deep: { tempo: function (h) { return clamp(Math.round(h * 0.8), 118, 124); }, scale: MINOR, insts: ['wurli', 'bowed'], note: '4/4 킥에 셔플 셰이커, 엇박 우리처 코드, 둥근 신스 베이스. 템포 = 평균 심박 × 0.8. 심박이 오를수록 레이어가 쌓이고 페이스가 빠를수록 코드가 자주 쳐져요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
   function voicing(name) { // 코드 음을 A3~G#4 사이에 모음
@@ -354,7 +354,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     function S(t, n, v, o) { o = o || {}; o.t = Math.max(0, t); o.k = 'shot'; o.n = n; o.v = Math.max(0, v); ev.push(o); }
     function N(t, inst, m, v, dur, o) { o = o || {}; o.t = Math.max(0, t); o.k = 'note'; o.i = inst; o.m = m; o.v = Math.max(0, v); o.dur = dur; ev.push(o); }
     function E(t, k, o) { o.t = Math.max(0, t); o.k = k; ev.push(o); }
-    var lo = style === 'lofi', swing = lo ? 0.28 : style === 'deep' ? 0.12 : 0;
+    function backbeat(t, g) { // 2·4박 소리 (선택)
+      if (back === 'clap808') S(t, 'clap', 0.55 * g, { send: 0.3 });
+      else S(t, back === 'rim' ? 'stick' : back, { hclap: 0.6, tamb: 0.45, rim: 0.55, cajon: 0.65 }[back] * g, { send: back === 'tamb' ? 0.2 : 0.3 });
+    }
+    var lo = style === 'lofi', swing = lo ? 0.28 : 0;
     function at(b, step) { return b * bar + step * s16 + (step % 2 ? s16 * swing : 0); }
     var MI = style === 'heart' && melInst !== 'none' ? melInst : null;
     var prevI = d.I(0), mot = null, base = MI ? { harp: 69, sax: 57, ocarina: 69 }[MI] : 69, maxD = MI && MI !== 'harp' ? 1 : 3;
@@ -390,29 +394,24 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
           if (answer && half && i === mel.length - 1) m = snap(base, chn);
           N(at(b, st) + hum(0.01), MI, m, (sus ? 0.34 : 0.42) + P * 0.12, n.len * s16 * (sus ? 1.05 : 1.8), { att: sus ? 0.06 : 0.004, rel: sus ? 0.5 : 1.4, send: sus ? 0.45 : 0.55 });
         });
-      } else if (style === 'deep') {
+      } else if (style === 'techno') {
         for (var q2 = 0; q2 < 4; q2++) {
           var tk = b * bar + q2 * beat;
-          if (!(outro && q2 > 0)) S(tk, 'k808s', 0.9, { cut: 3000 });
-          if (!outro && !intro && q2 % 2 === 1) {
-            if (back === 'clap808') { S(tk, 'clap', 0.42, { send: 0.4 }); S(tk + 0.005, 'snare', 0.16, { cut: 5000 }); }
-            else S(tk, back === 'rim' ? 'stick' : back, { hclap: 0.5, tamb: 0.38, rim: 0.45, cajon: 0.55 }[back], { send: back === 'hclap' ? 0.35 : 0.25 });
-          }
-          if (!outro && b >= 1) S(tk + beat / 2, 'oh', 0.18 + I * 0.08 + hum(0.02), { cut: 8000 });
+          if (!(outro && q2 > 0)) { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
+          if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.3 + I * 0.12 + hum(0.03), { cut: 5000 + I * 9000 });
+          if (b >= 2 && q2 % 2 === 1 && !outro) backbeat(tk, 1);
         }
-        if (lvl >= 1 && !outro) for (var s2 = 0; s2 < 16; s2++) S(at(b, s2), 'hh2', (s2 % 4 === 2 ? 0.12 : 0.07) + hum(0.02), { cut: 6500 });
-        if (lvl >= 3 && !outro) for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4) S(at(b, s3), 'ch', 0.09, { cut: 9000 });
-        // 둥근 신스 베이스: 엇박에 근음·5도·옥타브
-        if (!outro && b >= 1) [[2, 0], [6, lvl >= 2 ? 12 : 0], [10, 0], [13, 7], [14, lvl >= 2 ? 12 : 0]].forEach(function (x) {
-          E(at(b, x[0]), 'acid', { m: rt + x[1], v: 0.24, dec: s16 * 1.7, cut: 260 + I * 220, q: 1.2, env: 1.4, drive: 1.2 });
-        });
-        else if (outro) E(b * bar, 'acid', { m: rt, v: 0.24, dec: beat * 2, cut: 300, q: 1, env: 1.2, drive: 1.2 });
-        // 엇박 우리처 코드: 페이스가 빠를수록 자주
-        if (b >= 1 || nBars < 8) (P > 0.5 ? [2, 7, 10, 14] : [3, 10]).forEach(function (st) {
-          vo.forEach(function (m, i) { N(at(b, st) + i * 0.006, 'wurli', m, 0.3 + hum(0.04), beat * 0.7, { rel: 0.35, send: 0.4 }); });
-        });
-        if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m - 12, 0.08 + lvl * 0.02, bar * 2, { att: 1.0, rel: 1.4, send: 0.6 }); });
-        if (fill) for (var f = 0; f < 4; f++) S(b * bar + (12 + f) * s16, 'snare', 0.12 + f * 0.07, { cut: 5000, send: 0.3 });
+        if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.14 : 0.2) + hum(0.03));
+        for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.1 + lvl * 0.03, { cut: 9000 });
+        // 베이스: 기본은 오프비트 롤링, 심박이 오르면 애시드 16비트
+        if (!outro) for (var s4 = 0; s4 < 16; s4++) {
+          var on = lvl >= 2 ? [0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1][s4] : (s4 % 4 === 2 ? 1 : 0);
+          if (!on) continue;
+          var acc = s4 % 4 === 2;
+          E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
+        }
+        if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.12, bar * 2, { att: 0.8, rel: 1.2, send: 0.5 }); });
+        if (fill) for (var f = 0; f < 4; f++) backbeat(b * bar + 3 * beat + f * s16, 0.45 + f * 0.2);
       } else { // lofi
         var KICK = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0];
         for (var s5 = 0; s5 < 16; s5++) {
@@ -497,7 +496,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   function satCurve(k) { var n = 1024, c = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } return c; }
   var FX = {
     heart: { rev: 4.2, rd: 2.6, wet: 0.42, lp: 16000, sat: 0, vol: 1.9 },
-    deep: { rev: 2.4, rd: 3.0, wet: 0.26, lp: 14000, sat: 0.8, vol: 0.75 },
+    techno: { rev: 2.6, rd: 3.2, wet: 0.28, lp: 18000, sat: 0, vol: 1.05 },
     lofi: { rev: 1.8, rd: 3.0, wet: 0.26, lp: 3600, sat: 2.2, vol: 0.6 }
   };
   function Engine(ctx, out, style) {
@@ -562,7 +561,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // =========================================================
   // 상태
   // =========================================================
-  var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'none', back = 'tamb';
+  var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'none', back = 'rim';
   var data = null, score = null;
   var lists = { strava: [], garmin: [] }, picked = null;
   var actx = null, eng = null, dest = null, t0 = 0, playing = false, timer = 0, cursor = 0, onEnd = null;
@@ -588,7 +587,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     ];
     $('map').innerHTML = rows.map(function (r) { return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('');
     $('styleNote').textContent = STYLES[style].note;
-    $('backRow').classList.toggle('hidden', style !== 'deep');
+    $('backRow').classList.toggle('hidden', style !== 'techno');
     $('tt').textContent = '0:00 / ' + fmtT(score.D);
     loadStyle(style).catch(function (e) { console.error(e); showErr('악기 소리를 불러오지 못했어요. 새로고침해주세요.'); });
   }
