@@ -356,7 +356,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     function E(t, k, o) { o.t = Math.max(0, t); o.k = k; ev.push(o); }
     function backbeat(t, g) { // 2·4박 소리 (선택)
       if (back === 'clap808') S(t, 'clap', 0.55 * g, { send: 0.3 });
-      else S(t, back === 'rim' ? 'stick' : back, { hclap: 0.6, tamb: 0.45, rim: 0.55, cajon: 0.65 }[back] * g, { send: back === 'tamb' ? 0.2 : 0.3 });
+      else S(t, back === 'rim' ? 'stick' : back, { hclap: 0.42, tamb: 0.45, rim: 0.55, cajon: 0.5 }[back] * g, { send: back === 'tamb' ? 0.2 : 0.3 });
     }
     var lo = style === 'lofi', swing = lo ? 0.28 : 0;
     function at(b, step) { return b * bar + step * s16 + (step % 2 ? s16 * swing : 0); }
