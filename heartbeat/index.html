@@ -170,13 +170,14 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-style="lofi" aria-pressed="false">LO-FI</button>
     </div>
     <p class="small" id="styleNote" style="margin:0 0 4px"></p>
-    <div id="melRow">
-      <p class="lab">멜로디 악기</p>
-      <div class="opts" role="group" aria-label="멜로디 악기">
-        <button type="button" data-mel="harp" aria-pressed="true">HARP</button>
-        <button type="button" data-mel="sax" aria-pressed="false">SAX</button>
-        <button type="button" data-mel="ocarina" aria-pressed="false">OCARINA</button>
-        <button type="button" data-mel="none" aria-pressed="false">없음</button>
+    <div id="backRow">
+      <p class="lab">2·4박 소리</p>
+      <div class="opts" role="group" aria-label="2·4박 소리">
+        <button type="button" data-back="tamb" aria-pressed="true">TAMB</button>
+        <button type="button" data-back="hclap" aria-pressed="false">HAND</button>
+        <button type="button" data-back="rim" aria-pressed="false">RIM</button>
+        <button type="button" data-back="cajon" aria-pressed="false">CAJON</button>
+        <button type="button" data-back="clap808" aria-pressed="false">808</button>
       </div>
     </div>
     <p class="lab">비주얼</p>
@@ -306,7 +307,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     high: ['F', 'G', 'Am', 'Am']   // 높은 곳: 해결
   };
   var STYLES = {
-    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음과 멜로디 악기. 페이스가 멜로디의 리듬과 높이를 정해요. 심박이 오르면 셰이커와 베이스가 들어와요.' },
+    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 콘트라베이스가 들어와요. 심박이 오르면 셰이커와 베이스가 들어와요.' },
     deep: { tempo: function (h) { return clamp(Math.round(h * 0.8), 118, 124); }, scale: MINOR, insts: ['wurli', 'bowed'], note: '4/4 킥에 셔플 셰이커, 엇박 우리처 코드, 둥근 신스 베이스. 템포 = 평균 심박 × 0.8. 심박이 오를수록 레이어가 쌓이고 페이스가 빠를수록 코드가 자주 쳐져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
@@ -393,7 +394,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         for (var q2 = 0; q2 < 4; q2++) {
           var tk = b * bar + q2 * beat;
           if (!(outro && q2 > 0)) S(tk, 'k808s', 0.9, { cut: 3000 });
-          if (!outro && !intro && q2 % 2 === 1) { S(tk, 'clap', 0.42, { send: 0.4 }); S(tk + 0.005, 'snare', 0.16, { cut: 5000 }); }
+          if (!outro && !intro && q2 % 2 === 1) {
+            if (back === 'clap808') { S(tk, 'clap', 0.42, { send: 0.4 }); S(tk + 0.005, 'snare', 0.16, { cut: 5000 }); }
+            else S(tk, back === 'rim' ? 'stick' : back, { hclap: 0.5, tamb: 0.38, rim: 0.45, cajon: 0.55 }[back], { send: back === 'hclap' ? 0.35 : 0.25 });
+          }
           if (!outro && b >= 1) S(tk + beat / 2, 'oh', 0.18 + I * 0.08 + hum(0.02), { cut: 8000 });
         }
         if (lvl >= 1 && !outro) for (var s2 = 0; s2 < 16; s2++) S(at(b, s2), 'hh2', (s2 % 4 === 2 ? 0.12 : 0.07) + hum(0.02), { cut: 6500 });
@@ -558,7 +562,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // =========================================================
   // 상태
   // =========================================================
-  var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'harp';
+  var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'none', back = 'tamb';
   var data = null, score = null;
   var lists = { strava: [], garmin: [] }, picked = null;
   var actx = null, eng = null, dest = null, t0 = 0, playing = false, timer = 0, cursor = 0, onEnd = null;
@@ -584,7 +588,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     ];
     $('map').innerHTML = rows.map(function (r) { return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('');
     $('styleNote').textContent = STYLES[style].note;
-    $('melRow').classList.toggle('hidden', style !== 'heart');
+    $('backRow').classList.toggle('hidden', style !== 'deep');
     $('tt').textContent = '0:00 / ' + fmtT(score.D);
     loadStyle(style).catch(function (e) { console.error(e); showErr('악기 소리를 불러오지 못했어요. 새로고침해주세요.'); });
   }
@@ -939,7 +943,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   group('len', function (v) { LEN = +v; var was = playing; stop(); rebuild(); if (was) play(false); });
   group('theme', function (v) { theme = v; });
   group('vis', function (v) { vis = v; });
-  group('mel', function (v) { melInst = v; var was = playing; stop(); rebuild(); if (was) play(false); });
+  group('back', function (v) { back = v; var was = playing; stop(); rebuild(); if (was) play(false); });
   function toggle() { if (playing) stop(); else play(false); }
   $('btnPlay').addEventListener('click', toggle);
   cv.addEventListener('click', toggle);

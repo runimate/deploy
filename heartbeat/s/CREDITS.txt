@@ -5,3 +5,4 @@ RUNIMATE HEARTBEAT - sample credits
 - Greg Sullivan Wurlitzer EP200 (CC BY 3.0) - sullivang.net, sfz mapping by kinwie
 - Roland TR-808 Sample Set by Michael Fischer (free)
 Converted via github.com/danigb/samples
+- Additional VCSL (CC0): tambourine, cajon, hand claps, concert harp, tenor saxophone, ocarina
