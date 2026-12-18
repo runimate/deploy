@@ -175,8 +175,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <div class="opts" role="group" aria-label="킥" id="optKick"></div>
       <p class="lab">베이스</p>
       <div class="opts" role="group" aria-label="베이스" id="optBass"></div>
-      <p class="lab">멜로디</p>
-      <div class="opts" role="group" aria-label="멜로디" id="optMel"></div>
     </div>
     <button type="button" class="btn primary" id="btnPlay2" style="width:100%;margin-top:12px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>재생</button>
     <p class="lab">길이</p>
@@ -308,7 +306,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     high: ['F', 'G', 'E', 'Am']    // 높은 곳: 긴장 후 해결
   };
   var STYLES = {
-    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: MINOR, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요. 멜로디를 켜면 페이스가 멜로디를 정해요.' },
+    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: MINOR, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요.' },
     techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
@@ -723,8 +721,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var rows = [
       ['템포 ' + score.bpm + ' BPM', '평균 심박 ' + Math.round(d.hr.avg) + tempoNote + ' · ' + score.bars + '마디'],
       ['심박 ' + Math.round(d.hr.min) + '–' + Math.round(d.hr.max), '오를수록 드럼이 쌓이고 퍼커션 타수가 늘어남 · 튀는 곳에서 필인'],
-      ['페이스 ' + (d.pace ? fmtPace(d.pace.max) + '–' + fmtPace(d.pace.min) : '없음'), '구간 안에서 빨라지면 멜로디가 올라가고 느려지면 내려감 · 평균이 리듬 밀도'],
-      ['조 ' + score.key, '기록마다 달라짐 · 멜로디는 코드음과 텐션 위에 떨어지고 화음이 겹쳐짐'],
+      ['페이스 ' + (d.pace ? fmtPace(d.pace.max) + '–' + fmtPace(d.pace.min) : '없음'), (style === 'lofi' ? '구간 안에서 빨라지면 피아노 멜로디가 올라가고 느려지면 내려감' : '퍼커션이 들어가는 엇박 위치를 바꿈')],
+      ['조 ' + score.key, '기록마다 달라짐'],
       ['고도 ' + (d.elev ? Math.round(d.elev.min) + '–' + Math.round(d.elev.max) + 'm' : '없음'), '오르막·내리막·평지에 따라 코드 진행이 바뀜 · 오르막은 E7으로 긴장']
     ];
     $('map').innerHTML = rows.map(function (r) { return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('');
@@ -1088,7 +1086,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var P = PARTS[style];
     $('partRows').classList.toggle('hidden', !P);
     if (!P) return;
-    [['kick', 'optKick'], ['bass', 'optBass'], ['mel', 'optMel']].forEach(function (x) {
+    [['kick', 'optKick'], ['bass', 'optBass']].forEach(function (x) {
       var box = $(x[1]); box.innerHTML = '';
       P[x[0]].forEach(function (o) {
         var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = o[1];
