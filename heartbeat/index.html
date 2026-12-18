@@ -297,7 +297,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     high: ['F', 'G', 'Am', 'Am']   // 높은 곳: 해결
   };
   var STYLES = {
-    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'chimes', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음과 핸드차임 멜로디. 심박이 오르면 셰이커와 베이스가 들어와요.' },
+    heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 셰이커와 베이스가 들어와요.' },
     techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 클랩·16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
@@ -374,11 +374,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         if (!outro || true) vo.forEach(function (m, i) { N(b * bar + i * 0.025, 'bowed', m, 0.24 - i * 0.02, bar * 1.05, { att: 0.6, rel: 1.6, send: 0.55 }); });
         if (lvl >= 2) N(b * bar, 'dbass', rt + 12, 0.55, bar * 0.9, { rel: 0.4 });
         if (lvl >= 1) for (var s = 0; s < 16; s++) if (perc[s]) S(at(b, s), 'hh2', 0.08 + lvl * 0.03 + hum(0.02), { cut: 7000, send: 0.3 });
-        if (!intro) mel.forEach(function (n, i) {
-          var st = n.s - half * 16, m = st % 8 === 0 ? snap(n.m, chn) : n.m;
-          if (answer && half && i === mel.length - 1) m = snap(base, chn);
-          N(at(b, st) + hum(0.008), 'chimes', m, 0.32 + P * 0.15, n.len * s16 * 1.6, { rel: 1.5, send: 0.6 });
-        });
       } else if (style === 'techno') {
         for (var q2 = 0; q2 < 4; q2++) {
           var tk = b * bar + q2 * beat;
