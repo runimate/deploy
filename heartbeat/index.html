@@ -167,7 +167,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="opts" role="group" aria-label="사운드 스타일">
       <button type="button" data-style="heart" aria-pressed="true">HEART</button>
       <button type="button" data-style="techno" aria-pressed="false">TECHNO</button>
-      <button type="button" data-style="disco" aria-pressed="false">DISCO</button>
       <button type="button" data-style="lofi" aria-pressed="false">LO-FI</button>
     </div>
     <p class="small" id="styleNote" style="margin:0 0 4px"></p>
@@ -299,8 +298,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   var STYLES = {
     heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: PENT, insts: ['bowed', 'chimes', 'dbass'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음과 핸드차임 멜로디. 심박이 오르면 셰이커와 베이스가 들어와요.' },
-    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['vibes', 'bowed'], note: '4/4 킥과 오프비트 하이햇이 기본. 심박이 오를수록 클랩·16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
-    disco: { tempo: function (h) { return clamp(Math.round(h * 0.8), 110, 128); }, scale: MINOR, insts: ['dbass', 'piano', 'bowed'], note: '4/4 킥과 오프비트 오픈 하이햇, 옥타브로 뛰는 베이스, 엇박 피아노 코드. 템포 = 평균 심박 × 0.8. 페이스가 빠를수록 피아노 엇박이 늘어나요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: PENT, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 클랩·16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
   function voicing(name) { // 코드 음을 A3~G#4 사이에 모음
@@ -398,33 +396,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
           E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
         }
         if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.12, bar * 2, { att: 0.8, rel: 1.2, send: 0.5 }); });
-        if (b >= 2) mel.forEach(function (n) {
-          var st = n.s - half * 16;
-          N(at(b, st), 'vibes', st % 8 === 0 ? snap(n.m, chn) : n.m, 0.3 + hum(0.04), n.len * s16, { rel: 0.6, send: 0.35 });
-        });
         if (fill) for (var f = 0; f < 4; f++) S(b * bar + 3 * beat + f * s16, 'clap', 0.25 + f * 0.12, { send: 0.3 });
-      } else if (style === 'disco') {
-        for (var q3 = 0; q3 < 4; q3++) {
-          var td = b * bar + q3 * beat;
-          if (!(outro && q3 > 0)) S(td, 'k808s', 0.95, { rate: 1.15, cut: 2500 });
-          if (!intro && !outro && q3 % 2 === 1) { S(td, 'snare', 0.5 + hum(0.05), { cut: 6000 }); S(td + 0.004, 'clap', 0.3, { send: 0.25 }); }
-          if (!outro) S(td + beat / 2, 'oh', 0.26 + I * 0.1 + hum(0.03), { cut: 9000 });
-        }
-        if (!outro) for (var s6 = 0; s6 < 16; s6++) if (s6 % 2 === 1 || lvl >= 2) S(at(b, s6), 'hh1', 0.1 + (s6 % 4 === 2 ? 0.06 : 0) + hum(0.03), { cut: 9000 });
-        // 옥타브 베이스 (마디 끝은 다음 코드로)
-        if (!outro) for (var e8 = 0; e8 < 8; e8++) {
-          var nb = e8 === 7 ? bassRoot(prog[(b + 1) % 4]) + 12 : rt + (e8 % 2 ? 12 : 0);
-          N(at(b, e8 * 2), 'dbass', nb, 0.72 + (e8 % 2 ? 0 : 0.1) + hum(0.05), beat * 0.45, { rel: 0.1 });
-        } else N(b * bar, 'dbass', rt, 0.8, bar, { rel: 0.5 });
-        // 엇박 피아노 코드: 페이스가 빠르면 4번, 느리면 2번
-        if (!intro || b === 1) (P > 0.5 ? [2, 6, 10, 14] : [6, 14]).forEach(function (st) { vo.forEach(function (m, i) { N(at(b, st) + i * 0.004, 'piano', m + 12, 0.2 + hum(0.03), beat * 0.35, { rel: 0.15, send: 0.25 }); }); });
-        if (b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.08 + lvl * 0.02, bar * 2, { att: 0.6, rel: 1.2, send: 0.5 }); });
-        if (b >= 2 && !outro) mel.forEach(function (n) {
-          var st = n.s - half * 16, m = st % 8 === 0 ? snap(n.m, chn) : n.m;
-          N(at(b, st), 'piano', m + 12, 0.32 + hum(0.04), n.len * s16, { rel: 0.3, send: 0.35 });
-          N(at(b, st), 'piano', m, 0.18, n.len * s16, { rel: 0.3, send: 0.35 });
-        });
-        if (fill) for (var f3 = 0; f3 < 4; f3++) S(b * bar + (12 + f3) * s16, 'snare', 0.22 + f3 * 0.1, { cut: 6000 });
       } else { // lofi
         var KICK = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0];
         for (var s5 = 0; s5 < 16; s5++) {
@@ -509,7 +481,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var FX = {
     heart: { rev: 4.2, rd: 2.6, wet: 0.42, lp: 16000, sat: 0, vol: 1.9 },
     techno: { rev: 2.6, rd: 3.2, wet: 0.28, lp: 18000, sat: 0, vol: 1.05 },
-    disco: { rev: 1.8, rd: 3.0, wet: 0.22, lp: 17000, sat: 0.8, vol: 0.85 },
     lofi: { rev: 1.8, rd: 3.0, wet: 0.26, lp: 3600, sat: 2.2, vol: 0.6 }
   };
   function Engine(ctx, out, style) {
@@ -591,7 +562,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   function rebuild() {
     if (!data) return;
     score = buildScore(data, LEN, style);
-    var d = data, half = style === 'lofi', tempoNote = style === 'disco' ? ' × 0.8' : half ? ' ÷ 2 (하프타임)' : '';
+    var d = data, half = style === 'lofi', tempoNote = half ? ' ÷ 2 (하프타임)' : '';
     var rows = [
       ['템포 ' + score.bpm + ' BPM', '평균 심박 ' + Math.round(d.hr.avg) + tempoNote + ' · ' + score.bars + '마디'],
       ['심박 ' + Math.round(d.hr.min) + '–' + Math.round(d.hr.max), '오를수록 드럼이 쌓이고 퍼커션 타수가 늘어남 · 튀는 곳에서 필인'],
