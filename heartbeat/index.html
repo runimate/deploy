@@ -1130,11 +1130,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   group('len', function (v) { LEN = +v; var was = playing; stop(); rebuild(); if (was) play(false); });
   group('theme', function (v) { theme = v; });
   group('vis', function (v) { vis = v; });
-  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
   function rollParts() { // HEART 킥은 3종 중 랜덤·베이스는 PULSE / TECH 킥은 TIGHT·베이스 3종 중 랜덤 / ARP 화성 3종 중 랜덤
-    PARTS_CFG.heart.kick = pick(['drum', '808', 'pulse']); PARTS_CFG.heart.bass = 'pulse';
-    PARTS_CFG.techno.kick = 'tight'; PARTS_CFG.techno.bass = pick(['acid', 'roll', 'sub']);
-    arpMode = pick(['major', 'minor', 'mixed']);
+    PARTS_CFG.heart.kick = pickOne(['drum', '808', 'pulse']); PARTS_CFG.heart.bass = 'pulse';
+    PARTS_CFG.techno.kick = 'tight'; PARTS_CFG.techno.bass = pickOne(['acid', 'roll', 'sub']);
+    arpMode = pickOne(['major', 'minor', 'mixed']);
   }
   function renderParts() {}
   function comboText() {
