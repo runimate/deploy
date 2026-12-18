@@ -123,6 +123,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .slide{flex:0 0 82%;scroll-snap-align:center;position:relative}
 .slide canvas{display:block;width:100%;height:auto;background:#0E0E0E}
 .slides.story .slide{flex-basis:64%}
+.langWrap{position:relative;display:inline-flex;align-items:center}
+.langWrap::before{content:"";width:13px;height:13px;margin-right:4px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#langSel{-webkit-appearance:none;appearance:none;background:none;border:0;padding:4px 14px 4px 0;font:700 12px RMInter,sans-serif;color:var(--fg);cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 5px center,right 1px center;background-size:4px 4px;background-repeat:no-repeat}
 .vowEdit{position:absolute;display:none;margin:0;padding:0;border:0;outline:0;resize:none;background:transparent;color:#fff;caret-color:#FC4C02;
   font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;font-weight:900;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 .vowEdit.on{display:block;box-shadow:0 0 0 1px rgba(252,76,2,.6)}
@@ -153,7 +156,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <a class="rm-v on" href="/beta/wrapped/" aria-current="page">2026</a>
       </nav>
     </div>
-    <div class="authorRow"><p class="rm-author">by @runarchive.js</p><span class="small" style="margin:0">BETA</span></div>
+    <div class="authorRow"><p class="rm-author">by @runarchive.js</p><span style="display:flex;gap:12px;align-items:center"><span class="langWrap"><select id="langSel" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option></select></span><span class="small" style="margin:0">BETA</span></span></div>
   </header>
 
   <p class="wbig">YEAR IN<br>RUNNING</p>
@@ -250,13 +253,20 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   // 상태
   // ---------------------------------------------------------------
+  // 언어: 한국어 / English (메인 앱과 같은 rm_lang 저장값을 씀. 한국어가 아니면 영어로)
+  var LANG = (function () {
+    try { var s = localStorage.getItem('rm_lang'); if (s) return s === 'ko' ? 'ko' : 'en'; } catch (e) {}
+    return (navigator.language || 'ko').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
+  })();
+  function EN() { return LANG === 'en'; }
+  function K(ko, en) { return LANG === 'en' ? en : ko; }
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
     recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false };
 
   (function initYears() {
     var sel = $('year'), y0 = now.getFullYear();
-    for (var y = y0; y >= y0 - 2; y--) { var o = document.createElement('option'); o.value = y; o.textContent = y + '년'; sel.appendChild(o); }
+    for (var y = y0; y >= y0 - 2; y--) { var o = document.createElement('option'); o.value = y; o.dataset.y = y; o.textContent = K(y + '년', String(y)); sel.appendChild(o); }
     try { var q = new URLSearchParams(location.search).get('state'); if (q && /^\d{4}$/.test(q)) state.year = +q; } catch (e) {}
     sel.value = state.year;
     sel.addEventListener('change', function () { state.year = +sel.value; state.recs = null; $('step2').classList.add('hidden'); $('loaded').classList.add('hidden'); tryCache(); });
@@ -292,23 +302,23 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (!res.ok || !json.success) { var er = new Error(json.message || ('server ' + res.status)); er.status = res.status; throw er; }
     return json;
   }
-  function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? '1년 기록 불러오는 중… (최대 40초)' : label; }
+  function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : label; }
 
   $('btnGarmin').addEventListener('click', async function () {
     var email = $('gEmail').value.trim(), pw = $('gPw').value, btn = this;
-    if (!email || !pw) { showErr('이메일과 비밀번호를 입력해주세요.'); return; }
+    if (!email || !pw) { showErr(K('이메일과 비밀번호를 입력해주세요.', 'Enter your email and password.')); return; }
     busy(btn, true); showErr('');
     try { setRecords(await post({ source: 'garmin', email: email, password: pw, year: state.year }), true); }
-    catch (e) { console.error(e); showErr(e.status === 500 || e.status === 400 ? '로그인에 실패했어요. 이메일·비밀번호를 확인해주세요.' : '서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'); }
-    finally { busy(btn, false, '가민 1년 기록 불러오기'); }
+    catch (e) { console.error(e); showErr(e.status === 500 || e.status === 400 ? K('로그인에 실패했어요. 이메일·비밀번호를 확인해주세요.', 'Sign-in failed. Check your email and password.') : K('서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.', 'Could not reach the server. Please try again shortly.')); }
+    finally { busy(btn, false, K('가민 1년 기록 불러오기', 'Load a year from Garmin')); }
   });
   $('btnCoros').addEventListener('click', async function () {
     var email = $('cEmail').value.trim(), pw = $('cPw').value, btn = this;
-    if (!email || !pw) { showErr('이메일과 비밀번호를 입력해주세요.'); return; }
+    if (!email || !pw) { showErr(K('이메일과 비밀번호를 입력해주세요.', 'Enter your email and password.')); return; }
     busy(btn, true); showErr('');
     try { setRecords(await post({ source: 'coros', email: email, password: pw, year: state.year }), true); }
-    catch (e) { console.error(e); showErr('불러오지 못했어요. 이메일·비밀번호를 확인해주세요.' + (e.message ? ' (' + e.message + ')' : '')); }
-    finally { busy(btn, false, '코로스 1년 기록 불러오기'); }
+    catch (e) { console.error(e);  showErr(K('불러오지 못했어요. 이메일·비밀번호를 확인해주세요.', 'Could not load. Check your email and password.') + (e.message ? ' (' + e.message + ')' : '')); }
+    finally { busy(btn, false, K('코로스 1년 기록 불러오기', 'Load a year from COROS')); }
   });
   function stravaToken() {
     try { var o = JSON.parse(sessionStorage.getItem('runimate_strava_token') || 'null'); if (o && o.t && (!o.exp || o.exp * 1000 > Date.now() + 60000)) return o.t; } catch (e) {}
@@ -324,8 +334,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (!tk) { stravaAuth(); return; }
     busy(btn, true); showErr('');
     try { setRecords(await post({ source: 'strava', token: tk, year: state.year }), true); }
-    catch (e) { if (e.status === 401) { stravaAuth(); return; } console.error(e); showErr('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.'); }
-    finally { busy(btn, false, '스트라바 연결하고 1년 기록 불러오기'); }
+    catch (e) { if (e.status === 401) { stravaAuth(); return; } console.error(e); showErr(K('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.')); }
+    finally { busy(btn, false, K('스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year')); }
   });
   (async function stravaReturn() {
     var q = new URLSearchParams(location.search), code = q.get('code');
@@ -336,8 +346,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var json = await post({ source: 'strava', code: code, year: state.year });
       try { if (json.token) sessionStorage.setItem('runimate_strava_token', JSON.stringify({ t: json.token, exp: json.tokenExpiresAt || 0 })); } catch (e) {}
       setRecords(json, true);
-    } catch (e) { console.error(e); showErr('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.'); }
-    finally { busy(btn, false, '스트라바 다시 불러오기'); }
+    } catch (e) { console.error(e); showErr(K('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.')); }
+    finally { busy(btn, false, K('스트라바 다시 불러오기', 'Reload from Strava')); }
   })();
 
   function setRecords(json, fresh) {
@@ -349,13 +359,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var n = { run: 0, trail: 0, hike: 0 };
     state.recs.forEach(function (r) { n[r.cat]++; });
     var box = $('loaded'); box.classList.remove('hidden');
-    box.innerHTML = '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b>개 기록을 불러왔어요.' +
-      (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
-    if (!state.recs.length) { showErr(state.year + '년 기록이 없어요.'); return; }
+    state.loadedN = n; loadedText();
+    if (!state.recs.length) { showErr(K(state.year + '년 기록이 없어요.', 'No activities in ' + state.year + '.')); return; }
     $('step2').classList.remove('hidden');
     rebuild();
   }
 
+  function loadedText() {
+    var n = state.loadedN, box = $('loaded'); if (!n) return;
+    box.innerHTML = EN()
+      ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '')
+      : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
+  }
   function classify(r) {
     var s = String(r.sport || '').toLowerCase();
     if (s.indexOf('hik') !== -1 || s.indexOf('mountain') !== -1) return 'hike';
@@ -431,7 +446,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       el = document.createElement('video');
       el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto';
       el.addEventListener('loadeddata', function once() { el.removeEventListener('loadeddata', once); el.play().catch(function () {}); ready(); });
-      el.addEventListener('error', function () { alert('이 영상을 열 수 없어요. 다른 영상(MP4·MOV)을 골라주세요.'); clearMedia(); });
+      el.addEventListener('error', function () { alert(K('이 영상을 열 수 없어요. 다른 영상(MP4·MOV)을 골라주세요.', 'This video can\'t be opened. Please pick another one (MP4/MOV).')); clearMedia(); });
       el.src = mediaUrl; el.load();
     } else {
       el = new Image(); el.onload = ready; el.src = mediaUrl;
@@ -479,7 +494,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return rows[r][c];
     };
   })();
-  var PROV = GEO.disp.N; // 1부터: LOOK 값 - 1 = PROV 인덱스
+  var PROV = GEO.disp.N;
+  var PROV_EN = { '서울': 'Seoul', '부산': 'Busan', '대구': 'Daegu', '인천': 'Incheon', '광주': 'Gwangju', '대전': 'Daejeon', '울산': 'Ulsan', '세종': 'Sejong', '경기': 'Gyeonggi',
+    '강원': 'Gangwon', '충북': 'Chungbuk', '충남': 'Chungnam', '전북': 'Jeonbuk', '전남': 'Jeonnam', '경북': 'Gyeongbuk', '경남': 'Gyeongnam', '제주': 'Jeju' };
+  function provName(n) { return EN() ? (PROV_EN[n] || n) : n; } // 1부터: LOOK 값 - 1 = PROV 인덱스
 
   function decodePoly(str) {
     var pts = [], i = 0, la = 0, lo = 0;
@@ -564,8 +582,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var bb = bands.filter(function (b) { return b[1].indexOf(peakH) !== -1; })[0];
     var best = [bb[0], bb[1].reduce(function (a, h) { return a + st.hours[h]; }, 0), bb[1]];
     var wdTot = st.wd.reduce(function (a, b) { return a + b; }, 0) || 1, wkend = (st.wd[5] + st.wd[6]) / wdTot;
-    var dayKo = ['월', '화', '수', '목', '금', '토', '일'], topDay = st.wd.indexOf(Math.max.apply(null, st.wd));
+    var topDay = st.wd.indexOf(Math.max.apply(null, st.wd));
     var desc = { '새벽형': '해 뜨기 전에', '아침형': '아침에', '한낮형': '한낮에', '퇴근형': '퇴근하자마자', '저녁형': '저녁에', '심야형': '밤늦게' }[best[0]];
+    if (EN()) {
+      var enA = { '새벽형': 'EARLY BIRD', '아침형': 'MORNING', '한낮형': 'MIDDAY', '퇴근형': 'AFTER-WORK', '저녁형': 'EVENING', '심야형': 'NIGHT OWL' };
+      var enD = { '새벽형': 'before sunrise', '아침형': 'in the morning', '한낮형': 'at midday', '퇴근형': 'right after work', '저녁형': 'in the evening', '심야형': 'late at night' };
+      var dayEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      return { a: enA[best[0]], b: (wkend >= 0.4 ? 'WEEKEND ' : 'WEEKDAY ') + (who === '하이커' ? 'HIKER' : 'RUNNER'), pct: Math.round(best[1] / tot * 100), desc: enD[best[0]], topDay: dayEn[topDay], range: best[2] };
+    }
+    var dayKo = ['월', '화', '수', '목', '금', '토', '일'];
     return { a: best[0], b: (wkend >= 0.4 ? '주말 ' : '평일 ') + who, pct: Math.round(best[1] / tot * 100), desc: desc, topDay: dayKo[topDay] + '요일', range: best[2] };
   }
 
@@ -694,7 +719,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       if (!provKm[l.n]) return;
       var light = tierFn(provKm[l.n]) === '#FFFFFF';
       c.save(); if (!light) { c.shadowColor = '#000'; c.shadowBlur = 3; }
-      T(c, l.n, x + l.c * step, y + l.r * step + 4, F(900, 11, true), light ? '#0A0A0A' : '#FFFFFF', 'center'); c.restore();
+      T(c, provName(l.n), x + l.c * step, y + l.r * step + 4, F(900, EN() ? 9 : 11, true), light ? '#0A0A0A' : '#FFFFFF', 'center'); c.restore();
     });
   }
   function provList(st) { return Object.keys(st.prov).sort(function (a, b) { return st.prov[b] - st.prov[a]; }); }
@@ -739,7 +764,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       c.font = NFont(px); var asc = c.measureText(ys).actualBoundingBoxAscent || px * 0.72;
       var base = V.y + V.h + 22, dy = (1 - E(p)) * 60;
       c.save(); c.globalAlpha = Math.min(1, p * 3);
-      T(c, (who ? who + '의' : '나의') + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
+      T(c, EN() ? (who ? who + '\u2019s' : 'My') + ' Run Wrapped' : (who ? who + '의' : '나의') + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
       NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), -14, base + dy, px, '#FFFFFF', 566);
       c.restore();
       // 오른쪽 세로 캡션
@@ -826,12 +851,19 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         T(c, 'SEOUL–BUSAN 400KM ONE WAY · LOTTE WORLD TOWER 555M · MOVIE 2H', 32, 676, MONO(9, 700), mute, 'left', 0.3);
       } else if (VAR === 'C') {
         // C: 비유 문장이 크게, 그 아래 실제 기록을 작게
-        var C = [
+        // 영어: 서울–부산·롯데타워 대신 누구나 아는 마라톤(42.195km)·에펠탑(330m)
+        var mar = st.km / 42.195, eif = st.elev / 330, hk = opt.sport === 'hike';
+        var nm = mar >= 10 ? f0(mar * E(p)) : (mar * E(p)).toFixed(1), ne = f0(eif * E(p));
+        var C = EN() ? [
+          [[[hk ? 'hiked ' : 'ran ', fg], [nm, OR, 1], [' marathons,', fg]], 'DISTANCE', sDist, u.dl],
+          [[['climbed ', fg], [ne, OR, 1], [' Eiffel Towers,', fg]], 'ELEV. GAIN', sElev, u.el],
+          [[[hk ? 'hiked for ' : 'ran for ', fg], [n3, OR, 1], [' movies\u2019 time', fg]], 'TIME', sTime, 'H']
+        ] : [
           [[['서울–부산을 ', fg], [n1, OR, 1], ['번 왕복하고', fg]], 'DISTANCE', sDist, u.dl],
           [[['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]], 'ELEV. GAIN', sElev, u.el],
           [[['영화 ', fg], [n3, OR, 1], ['편의 시간만큼', fg]], 'TIME', sTime, 'H']
         ];
-        T(c, '올해', 32, 112, F(900, 34, true), fg, 'left', -1);
+        T(c, K('올해', 'This year, I'), 32, 112, F(900, 34, true), fg, 'left', -1);
         C.forEach(function (k, i) {
           var a = fade(i * 1.4), y = 140 + i * 150;
           // 줄이 화면 폭을 넘으면 같은 비율로 줄임
@@ -847,8 +879,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         });
         var a4 = fade(4.2);
         c.save(); c.globalAlpha = a4; line(c, 32, 590, 508, 590, fg, 1); c.restore();
-        mix([[verb, fg]], 650 + (1 - a4) * 10, a4, 40, 40);
-        T(c, '서울–부산 편도 400KM · 롯데월드타워 555M · 영화 2시간 기준', 508, 694, F(500, 10, true), mute, 'right');
+        mix([[K(verb, 'and kept going.'), fg]], 650 + (1 - a4) * 10, a4, 40, 40);
+        T(c, K('서울–부산 편도 400KM · 롯데월드타워 555M · 영화 2시간 기준', 'MARATHON 42.195KM · EIFFEL TOWER 330M · MOVIE 2H'), 508, 694, F(500, 10, true), mute, 'right');
       } else {
         // B: 숫자 세 덩어리 — 큰 기록 + 그 아래 한 줄 비유
         var B = [
@@ -885,8 +917,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       if (mk > 0) { c.save(); c.globalAlpha = 0.2 * mk; NUM(c, mn, 20, V.y + V.h / 2 + masc / 2 + (1 - mk) * 14, mpx, INK); c.restore(); } // 화면 위아래 가운데 // 메인 숫자 폰트를 따라감, 오른쪽은 잘려도 됨
       edHead(c, '03', 'MONTH BY MONTH', INK);
       var KF9 = F(900, 40, true);
-      T(c, '가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 32, 118, KF9, INK, 'left', -1.2);
-      T(c, (mi + 1) + '월이었어요', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      T(c, K('가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 'My biggest month'), 32, 118, KF9, INK, 'left', -1.2);
+      T(c, K((mi + 1) + '월이었어요', 'was ' + MON_EN[mi]), 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       var base = 586, gw = 476, bw = 10, step = (gw - bw) / 11, MON = 'JFMAMJJASOND';
       mv.forEach(function (v, i) {
         var h = (v / max) * 300 * E(p), x = 32 + i * step, top = i === mi;
@@ -895,7 +928,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         if (top || i === li) T(c, f0(v), x + bw / 2, base - h - 8, MONO(10, 700), top ? '#FFFFFF' : INK, 'center');
       });
       line(c, 32, base, 508, base, INK, 2);
-      var cols = [['BEST · ' + (mi + 1) + '월', max], ['AVG / MONTH', avg], ['LOWEST · ' + (li + 1) + '월', low]];
+      var MS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      var cols = [['BEST · ' + K((mi + 1) + '월', MS[mi]), max], ['AVG / MONTH', avg], ['LOWEST · ' + K((li + 1) + '월', MS[li]), low]];
       cols.forEach(function (k, i) {
         var x = 32 + i * 162;
         line(c, x, 624, x + 150, 624, INK, 1);
@@ -908,8 +942,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     pages.push(function (c, p) {
       bg(c, '#0E0E0E'); edHead(c, '04', st.dayList.length + ' DAYS', '#FFFFFF');
       var KF9 = F(900, 40, true);
-      rich(c, [['1년 중 ', '#FFFFFF'], [st.activeDays + '일', OR], ['을', '#FFFFFF']], 32, 118, KF9);
-      T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      if (EN()) {
+        rich(c, [[(opt.sport === 'hike' ? 'I hiked on ' : 'I ran on '), '#FFFFFF'], [st.activeDays + ' days', OR]], 32, 118, KF9);
+        T(c, 'out of ' + st.dayList.length, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      } else {
+        rich(c, [['1년 중 ', '#FFFFFF'], [st.activeDays + '일', OR], ['을', '#FFFFFF']], 32, 118, KF9);
+        T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      }
       var th = u.mi ? [3, 6] : [5, 10], cols = ['#1E1E1E', '#6B2A0E', '#B5400A', OR];
       var colOf = function (km) { if (!km) return cols[0]; var d = km * u.d; return d < th[0] ? cols[1] : d < th[1] ? cols[2] : cols[3]; };
       var y0 = 222, lx = 32, gx = 62, cell = (508 - gx + 2) / 31, MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], di = 0;
@@ -943,8 +982,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       T(c, rt.a, 26, 76 + px * 0.95, F(900, px, true), OR, 'left', -px * 0.04);
       var y2 = 76 + px * 0.95 + 60;
       T(c, rt.b, 32, y2, F(900, 48, true), INK, 'left', -1.4);
-      T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
-      T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, y2 + 58, F(500, 15, true), INK);
+      if (EN()) {
+        T(c, rt.pct + '% of my ' + (opt.sport === 'hike' ? 'hikes' : 'runs') + ' started ' + rt.desc + ',', 32, y2 + 36, F(500, 15, true), INK);
+        T(c, 'and ' + rt.topDay + ' was my busiest day.', 32, y2 + 58, F(500, 15, true), INK);
+      } else {
+        T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
+        T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, y2 + 58, F(500, 15, true), INK);
+      }
       // 24시간 다이얼
       var cx = 380, cy = 566, r0 = 44, r1 = 104, hmax = Math.max.apply(null, st.hours) || 1;
       c.strokeStyle = 'rgba(17,17,17,0.25)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r0 - 6, 0, Math.PI * 2); c.stroke();
@@ -975,8 +1019,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (korSet.length) pages.push(function (c, p) {
       bg(c, '#0E0E0E'); edHead(c, '06', 'TERRITORY', '#FFFFFF');
       var KF9 = F(900, 40, true);
-      rich(c, [['올해 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['에서', '#FFFFFF']], 32, 118, KF9);
-      T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      if (EN()) {
+        rich(c, [[(opt.sport === 'hike' ? 'I hiked in ' : 'I ran in '), '#FFFFFF'], [korSet.length + (korSet.length > 1 ? ' provinces' : ' province'), OR]], 32, 118, KF9);
+        T(c, 'of Korea this year', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      } else {
+        rich(c, [['올해 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['에서', '#FFFFFF']], 32, 118, KF9);
+        T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
+      }
       var max = st.prov[korSet[0]], tier = tierRel(max, ['#7A3410', '#C2410C', OR]);
       drawMap(c, 200, 210, st.prov, tier, '#222222', p, 6);
       var n = String(korSet.length);
@@ -985,7 +1034,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var ly = 420;
       korSet.slice(0, 8).forEach(function (nm, i) {
         var y = ly + i * 32; line(c, 32, y, 180, y, '#333333', 1);
-        T(c, nm, 32, y + 21, F(700, 14, true), i === 0 ? OR : '#FFFFFF');
+        T(c, provName(nm), 32, y + 21, F(700, 14, true), i === 0 ? OR : '#FFFFFF');
         T(c, f0(st.prov[nm] * u.d), 180, y + 21, MONO(11, 700), '#BDBDBD', 'right');
       });
     });
@@ -1001,11 +1050,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       line(c, 32, dy0, 508, dy0, INK, 2);
       T(c, 'DISTANCE', 32, dy0 + 20, MONO(10, 700), INK, 'left', 1);
       var rtx = st.km / 800, rtl = OLD2 ? (ci.reached >= 0 ? (opt.sport === 'hike' ? '걸어서 ' : '뛰어서 ') + CITIES[ci.reached].n + '까지' : '') : '서울–부산 ' + (rtx >= 10 ? f0(rtx) : rtx.toFixed(1)) + '번 왕복';
-      T(c, laps >= 1 ? '지구 ' + laps.toFixed(1) + '바퀴' : rtl, 508, dy0 + 21, F(700, 13, true), INK, 'right');
+      var mrx = st.km / 42.195;
+      if (EN()) rtl = (mrx >= 10 ? f0(mrx) : mrx.toFixed(1)) + ' MARATHONS';
+      T(c, laps >= 1 ? K('지구 ' + laps.toFixed(1) + '바퀴', laps.toFixed(1) + '× AROUND THE EARTH') : rtl, 508, dy0 + 21, F(700, 13, true), INK, 'right');
       var e = NUM(c, f0(st.km * u.d * E(p)), 28, dy0 + 112, 100, INK, 400); T(c, u.dl, e + 8, dy0 + 112, MONO(14, 700), INK);
       var rt = runnerType(st, noun);
       var rows = [[opt.sport === 'hike' ? 'HIKES' : 'RUNS', f0(st.n), 0], ['TIME', hms(st.sec), 0], ['AVG. PACE', pace(st.sec / (st.km * u.d)) + '/' + u.dl, 0],
-        ['ELEV. GAIN', '+' + f0(st.elev * u.e) + u.el, 0], ['TYPE', rt.a + ' ' + rt.b, 1], [korSet.length ? 'TERRITORY' : 'ACTIVE DAYS', korSet.length ? korSet.length + '/17 시·도' : st.activeDays + '일', 1]];
+        ['ELEV. GAIN', '+' + f0(st.elev * u.e) + u.el, 0], ['TYPE', rt.a + ' ' + rt.b, 1], [korSet.length ? 'TERRITORY' : 'ACTIVE DAYS', korSet.length ? korSet.length + K('/17 시·도', '/17 PROV.') : st.activeDays + K('일', ' DAYS'), 1]];
       var ty = dy0 + 132, rh = Math.min(48, (690 - ty) / 3);
       rows.forEach(function (r, i) {
         var x = 32 + (i % 2) * 242, yy = ty + Math.floor(i / 2) * rh;
@@ -1022,7 +1073,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       // 바닥에 깔리는 큰 다음 해 숫자 (아래로 잘림)
       var ny = String(yr + 1), npx = fitPx(c, ny, NFont, 520, 300);
       c.save(); c.globalAlpha = 0.1 * Math.min(1, p * 2); NUM(c, ny, 18, V.y + V.h + npx * 0.18, npx, '#FFFFFF', 520); c.restore();
-      T(c, (yr + 1) + '년의 나에게', 32, 118, F(900, 30, true), '#FFFFFF', 'left', -0.9);
+      T(c, K((yr + 1) + '년의 나에게', 'Dear me in ' + (yr + 1) + ','), 32, 118, F(900, 30, true), '#FFFFFF', 'left', -0.9);
       var a = Math.min(1, p * 3);
       c.save(); c.globalAlpha = a; T(c, '“', 24, 250, NFont(150), OR); c.restore();
       var v = VOW.text;
@@ -1033,9 +1084,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           L.forEach(function (l, i) { T(c, l, VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh * i, F(900, VOW_BOX.px, true), '#FFFFFF', 'left', -VOW_BOX.px * 0.03); });
           c.restore();
         } else if (!VOW.exporting) {
-          T(c, '여기를 눌러', VOW_BOX.x, VOW_BOX.y, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
-          T(c, '내년의 다짐을 적어보세요', VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
-          T(c, '* 비워 두면 이 장은 저장할 때 빠져요', VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh * 2 - 8, F(500, 14, true), '#7A7A7A');
+          T(c, K('여기를 눌러', 'Tap here to write'), VOW_BOX.x, VOW_BOX.y, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
+          T(c, K('내년의 다짐을 적어보세요', 'a note to next year'), VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh, F(900, VOW_BOX.px, true), '#3A3A3A', 'left', -1.2);
+          T(c, K('* 비워 두면 이 장은 저장할 때 빠져요', '* Leave it blank and this page won\u2019t be saved'), VOW_BOX.x, VOW_BOX.y + VOW_BOX.lh * 2 - 8, F(500, 14, true), '#7A7A7A');
         }
       }
       line(c, 32, 600, 508, 600, '#FFFFFF', 1);
@@ -1204,7 +1255,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     box.innerHTML = ''; $('dots').innerHTML = ''; slides = [];
     box.classList.toggle('story', state.story);
     if (!recs.length) {
-      box.innerHTML = '<p class="small" style="padding:20px 0">' + (state.kind === 'acg' ? '트레일러닝·하이킹 기록이 없어서 ACG 결산을 만들 수 없어요.' : '이 종목의 기록이 없어요.') + '</p>';
+      box.innerHTML = '<p class="small" style="padding:20px 0">' + (state.kind === 'acg' ? K('트레일러닝·하이킹 기록이 없어서 ACG 결산을 만들 수 없어요.', 'No trail or hike activities for the ACG report.') : K('이 종목의 기록이 없어요.', 'No activities for this sport.')) + '</p>';
       return;
     }
     var st = stats(recs);
@@ -1302,7 +1353,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       strip.appendChild(el);
     });
     var vid = files.some(function (f) { return f.type.indexOf('video') === 0; });
-    $('readyText').textContent = files.length > 1 ? (vid ? '영상 ' : '이미지 ') + files.length + '개가 준비됐어요. 저장한 순서대로 인스타 캐러셀에 올리면 돼요.' : (vid ? '영상이' : '이미지가') + ' 준비됐어요.';
+    $('readyText').textContent = EN()
+      ? (files.length > 1 ? files.length + (vid ? ' videos' : ' images') + ' are ready. Post them to an Instagram carousel in this order.' : (vid ? 'Your video' : 'Your image') + ' is ready.')
+      : (files.length > 1 ? (vid ? '영상 ' : '이미지 ') + files.length + '개가 준비됐어요. 저장한 순서대로 인스타 캐러셀에 올리면 돼요.' : (vid ? '영상이' : '이미지가') + ' 준비됐어요.');
     $('ready').classList.remove('hidden');
   }
   $('btnReadyShare').addEventListener('click', async function () {
@@ -1317,7 +1370,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   $('btnReadyClose').addEventListener('click', function () { $('ready').classList.add('hidden'); });
   function keep(idx) { return idx.filter(function (i) { return !(slides[i].isVow && !VOW.text); }); }
   async function saveImages(idx) {
-    idx = keep(idx); if (!idx.length) { alert('마지막 장을 눌러 다짐을 먼저 적어주세요.'); return; }
+    idx = keep(idx); if (!idx.length) { alert(K('마지막 장을 눌러 다짐을 먼저 적어주세요.', 'Tap the last page and write your note first.')); return; }
     var files = [];
     for (var k = 0; k < idx.length; k++) {
       var b = await blobOf(slides[idx[k]]);
@@ -1417,8 +1470,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       exporting = true; VOW.exporting = true; if (vcfg && isVid()) state.photo.pause();
       for (var g = 0; g < groups.length; g++) {
         var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
-        var head = groups.length > 1 ? (g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ' : '영상 만드는 중… ';
-        busyOn(head + (vcfg ? '잠시만 기다려주세요' : '화면을 끄지 말고 ' + secs + '초만 기다려주세요'));
+        var head = groups.length > 1 ? K((g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ', 'Making video ' + (g + 1) + ' of ' + groups.length + '… ') : K('영상 만드는 중… ', 'Making your video… ');
+        busyOn(head + (vcfg ? K('잠시만 기다려주세요', 'Hang on a moment') : K('화면을 끄지 말고 ' + secs + '초만 기다려주세요', 'Keep the screen on for about ' + secs + 's')));
         var blob = vcfg ? await encodeMP4(list, vcfg) : await recordRealtime(list);
         if (!blob) { busyOff(); endExport(); return; }
         var ext = blob.type.indexOf('mp4') !== -1 ? '.mp4' : '.webm';
@@ -1429,11 +1482,52 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       shareOrDownload(files);
     } catch (e) {
       console.error(e); busyOff(); endExport();
-      alert('이 브라우저에서는 영상을 만들 수 없어요. 최신 사파리나 크롬에서 열어주세요.');
+      alert(K('이 브라우저에서는 영상을 만들 수 없어요. 최신 사파리나 크롬에서 열어주세요.', 'This browser can\'t make videos. Please open it in the latest Safari or Chrome.'));
     }
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
   fontChips();
+  var UI_EN = {
+    '1년 치 기록을 불러와 연말 결산 이미지를 만들어요. 기록은 이 기기 안에서만 계산하고 저장하지 않아요.': 'Load a full year of activities and turn it into a year-end recap. Everything is calculated on this device and nothing is stored.',
+    '기록 불러오기': 'Load activities', '결산할 해': 'Year',
+    '스트라바 연결하고 1년 기록 불러오기': 'Connect Strava and load a year', '가민 커넥트 이메일': 'Garmin Connect email', '비밀번호': 'Password',
+    '가민 1년 기록 불러오기': 'Load a year from Garmin', '가민 커넥트에서 2단계 인증(2FA)을 켜둔 계정은 기록을 불러올 수 없어요.': 'Accounts with two-step verification (2FA) on Garmin Connect can\'t be loaded.',
+    '코로스 계정 이메일': 'COROS account email', '코로스 1년 기록 불러오기': 'Load a year from COROS', '1년 치라서 불러오는 데 10~40초쯤 걸릴 수 있어요.': 'A full year can take 10–40 seconds to load.',
+    '결산 고르기': 'Customize', 'ACG 결산은 트레일러닝·하이킹 기록만 모아요.': 'The ACG report only uses trail runs and hikes.', '메인 숫자 폰트': 'Number font',
+    '표지에 넣을 이름': 'Name on the cover', '표지 사진·영상 고르기': 'Pick a cover photo or video', '빼기': 'Remove', '미리보기 · 저장': 'Preview · Save',
+    '이 페이지만 저장': 'Save this page only', '이미지로 저장': 'Save image', '영상으로 저장': 'Save video', '캐러셀 이미지': 'Carousel images', '캐러셀 영상': 'Carousel videos',
+    '한 편으로 이어 붙인 영상': 'One combined video', '캐러셀': 'Carousel', '한 편 영상': 'Combined video',
+    '은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page) so you can post them as an Instagram carousel.',
+    '은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 \'이 페이지만 저장\'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': ' joins every page into one MP4 for Stories and Reels. To save just the page you\'re looking at, use \'Save this page only\' under the preview. On iPhone, open this page in Safari to save straight to Photos.',
+    '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
+    '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
+  };
+  var uiNodes = null;
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    if (!uiNodes) {
+      uiNodes = [];
+      var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /[가-힣]/.test(n.nodeValue) && !n.parentNode.closest('script,style,#loaded,#err,#readyText') ? 1 : 2; } });
+      for (var n; (n = walk.nextNode());) uiNodes.push({ n: n, ko: n.nodeValue });
+      document.querySelectorAll('[placeholder],[aria-label]').forEach(function (el) {
+        ['placeholder', 'aria-label'].forEach(function (at) { var v = el.getAttribute(at); if (v && /[가-힣]/.test(v)) uiNodes.push({ el: el, at: at, ko: v }); });
+      });
+    }
+    uiNodes.forEach(function (u) {
+      var key = u.ko.trim(), en = UI_EN[key], v = EN() && en != null ? u.ko.replace(key, en) : u.ko;
+      if (u.n) u.n.nodeValue = v; else u.el.setAttribute(u.at, v);
+    });
+    document.querySelectorAll('#year option').forEach(function (o) { o.textContent = K(o.dataset.y + '년', o.dataset.y); });
+    var hint = document.querySelector('.vowHintEl'); if (hint) hint.textContent = VOW.text ? K('✎ 고치기', '✎ Edit') : K('✎ 눌러서 쓰기', '✎ Tap to write');
+    $('langSel').value = LANG;
+    loadedText();
+  }
+  $('langSel').addEventListener('change', function () {
+    LANG = this.value === 'en' ? 'en' : 'ko';
+    try { localStorage.setItem('rm_lang', LANG); } catch (e) {}
+    applyLang(); rebuild();
+  });
+  applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
   function setCur(i) { cur = i; $('svNo').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); }
@@ -1449,9 +1543,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function attachVowEditor(wrapEl, sl) {
     var ta = document.createElement('textarea');
     ta.className = 'vowEdit'; ta.maxLength = VOW_MAX; ta.rows = VOW_BOX.lines; ta.value = VOW.text;
-    ta.setAttribute('aria-label', (state.year + 1) + '년 다짐 입력'); ta.spellcheck = false; ta.enterKeyHint = 'done';
+    ta.setAttribute('aria-label', K((state.year + 1) + '년 다짐 입력', 'Note to ' + (state.year + 1))); ta.spellcheck = false; ta.enterKeyHint = 'done';
     wrapEl.appendChild(ta);
-    var hint = document.createElement('div'); hint.className = 'vowHint'; hint.textContent = '✎ 눌러서 쓰기'; wrapEl.appendChild(hint);
+    var hint = document.createElement('div'); hint.className = 'vowHint'; hint.textContent = K('✎ 눌러서 쓰기', '✎ Tap to write'); hint.className += ' vowHintEl'; wrapEl.appendChild(hint);
     function place() {
       var k = sl.cv.clientWidth / 540, top = (VOW_BOX.y + V.off - VOW_BOX.px * 0.95) * k;
       ta.style.left = VOW_BOX.x * k + 'px'; ta.style.top = top + 'px'; ta.style.width = VOW_BOX.w * k + 'px';
@@ -1476,7 +1570,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       VOW.text = ta.value.trim(); redraw();
       // 줄 수가 넘치면 그림에서는 …로 줄어든다고 알려줌
       var L = vowLines(sl.cv.getContext('2d'), VOW.text);
-      hint.textContent = VOW.text ? '✎ 고치기' : '✎ 눌러서 쓰기';
+      hint.textContent = VOW.text ? K('✎ 고치기', '✎ Edit') : K('✎ 눌러서 쓰기', '✎ Tap to write');
       TEXTS.k += VOW.text; document.fonts.load(F(900, 20, true), VOW.text).then(redraw).catch(function () {});
     });
     window.addEventListener('resize', function () { if (VOW.editing) place(); });
