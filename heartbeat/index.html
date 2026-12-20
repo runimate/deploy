@@ -928,6 +928,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var cv = $('view'), g = cv.getContext('2d');
   function TH() { return theme === 'dark' ? { bg: '#262626', fg: '238,238,232' } : { bg: '#E7E4DE', fg: '22,22,22' }; }
   var ACC = '#FC4C02';
+  // 카메라 줌: (fx, fy)를 화면 (tx, ty)에 두고 Z배 확대. 끝나면 g.restore()
+  function camZoom(Z, fx, fy, tx, ty) { g.save(); g.translate(tx, ty); g.scale(Z, Z); g.translate(-fx, -fy); }
+  function smooth01(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  // 심박이 센 구간에서만 다가가는 줌 (앞뒤로 부드럽게 퍼뜨린 강도)
+  function hotZoom(c, u) { var a = 0; for (var k = -6; k <= 6; k++) a += c.I(clamp(u + k * 0.008, 0, 1)); a /= 13; return c.live ? smooth01((a - 0.55) / 0.3) : 0; }
   function proj(x, y, z, ry, rx, cx, cy, s) {
     var c = Math.cos(ry), sn = Math.sin(ry), x1 = x * c + z * sn, z1 = -x * sn + z * c;
     var c2 = Math.cos(rx), s2 = Math.sin(rx), y1 = y * c2 - z1 * s2, z2 = y * s2 + z1 * c2;
@@ -945,7 +950,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var u = c.u, M = 12, N = 120, cx = 560, cy = 860;
       var ry = 0.5 * Math.sin(c.time * 0.21) + 0.15, rx = 0.38, s = 1.08 + 0.035 * c.p;
       var series = [{ f: c.E, z: -40 }, { f: c.P, z: 0 }, { f: c.I, z: 40 }];
-      g.lineWidth = 1.5;
+      // 심박이 센 구간에서는 재생 위치로 다가가 크게
+      var hz = hotZoom(c, u), Zs = 1 + 0.9 * hz, fp = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s);
+      camZoom(Zs, lerp(cx, fp[0], hz), lerp(cy, fp[1], hz), cx, cy);
+      g.lineWidth = 1.5 / Math.sqrt(Zs);
       series.forEach(function (S, k) {
         for (var j = 0; j < M; j++) {
           var z = (j - M / 2) * 40 + S.z, fade = 1 - Math.abs(j - M / 2) / (M / 2), lag = j * 0.006;
@@ -962,7 +970,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       });
       var top = proj((u - 0.5) * 760, -330, 0, ry, rx, cx, cy, s), bot = proj((u - 0.5) * 760, 330, 0, ry, rx, cx, cy, s);
       g.strokeStyle = c.fg(0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(top[0], top[1]); g.lineTo(bot[0], bot[1]); g.stroke();
-      if (c.live) { var P = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s); g.fillStyle = ACC; g.beginPath(); g.arc(P[0], P[1], 9 + 10 * c.p, 0, Math.PI * 2); g.fill(); }
+      if (c.live) { var P = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s); g.fillStyle = ACC; g.beginPath(); g.arc(P[0], P[1], (9 + 10 * c.p) / Math.sqrt(Zs), 0, Math.PI * 2); g.fill(); }
+      g.restore();
     },
     terrain: function (c) {
       var u = c.live ? c.u : (c.time * 0.05) % 1, R = 40, N = 150, cx = 540, cy = 860;
@@ -1156,15 +1165,20 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // ----- 코스맵: 실제 GPS 경로 (없으면 예시 경로) -----
   function routeXY(d, cx, cy, S) { var rt = d.route || DEMO_ROUTE; return function (s) { var r = rt(clamp(s, 0, 1)); return [cx + r[0] * S, cy + r[1] * S]; }; }
   VIS.routedraw = function (c) {
-    var u = c.u, d = data, KM = num(d.rec.km) || 10, P = routeXY(d, 540, 840, d.route ? 440 : 470);
-    // 전체 코스는 얇게, 지나온 곳은 그때 심박만큼 굵게, 그리는 머리에는 오렌지 꼬리
-    g.lineCap = 'round'; g.beginPath(); for (var i = 0; i <= 400; i++) { var q = P(i / 400); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.18); g.lineWidth = 1.5; g.stroke();
-    for (var j = 0; j < 500 * u; j++) { var a = P(j / 500), b = P((j + 1) / 500), h = c.I(j / 500), tail = Math.max(0, 1 - (u - j / 500) / 0.06); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tail > 0 ? ACC : c.fg(0.4 + 0.5 * h); g.lineWidth = 2 + h * 12 + tail * 4; g.stroke(); }
+    var u = c.u, d = data, KM = num(d.rec.km) || 10, rt = d.route || DEMO_ROUTE, S = d.route ? 470 : 500;
+    // 3D: 코스를 바닥에 눕혀 천천히 회전, 고도만큼 살짝 솟음. 시작은 지금 위치에 바짝 다가갔다가 끝으로 갈수록 전체가 보이게 줌 아웃
+    var ry = c.time * 0.12, rx = 0.95, cx = 540, cy = 880;
+    var P = function (s2) { s2 = clamp(s2, 0, 1); var r = rt(s2); return proj(r[0] * S, -c.E(s2) * 90, r[1] * S, ry, rx, cx, cy, 1); };
+    var e = c.live ? smooth01(Math.pow(u, 0.8)) : 1, Z = 1 + 2.6 * Math.pow(1 - e, 1.4), hd = P(u), lw = 1 / Math.pow(Z, 0.7);
+    camZoom(Z, lerp(hd[0], cx, e), lerp(hd[1], cy, e), cx, cy);
+    g.lineCap = 'round'; g.beginPath(); for (var i = 0; i <= 400; i++) { var q = P(i / 400); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.18); g.lineWidth = 1.5 * lw; g.stroke();
+    // 바닥 그림자 기둥 (3D 느낌): 지나온 곳에만
+    for (var j = 0; j < 500 * u; j++) { var a = P(j / 500), b = P((j + 1) / 500), h = c.I(j / 500), tail = Math.max(0, 1 - (u - j / 500) / 0.06); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tail > 0 ? ACC : c.fg(0.4 + 0.5 * h); g.lineWidth = (2 + h * 12 + tail * 4) * lw; g.stroke(); }
     var stepK = KM > 30 ? 5 : KM > 15 ? 2 : 1;
-    for (var km = stepK; km < KM; km += stepK) { var q2 = P(km / KM), on = km / KM <= u; g.fillStyle = on ? c.fg(1) : c.fg(0.3); g.beginPath(); g.arc(q2[0], q2[1], 6, 0, Math.PI * 2); g.fill(); g.font = '500 20px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(km), q2[0] + 12, q2[1] - 10); }
-    var hd = P(u); c.kicks(1).forEach(function (bt) { g.beginPath(); g.arc(hd[0], hd[1], 12 + bt.age * (50 + 60 * bt.int), 0, Math.PI * 2); g.strokeStyle = c.fg(0.6 * bt.v * (1 - bt.age)); g.lineWidth = 1.2; g.stroke(); });
-    g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], 12 + 6 * c.kp, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = c.fg(0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(980, 420); g.lineTo(980, 360); g.stroke(); g.fillStyle = c.fg(0.6); g.font = '500 22px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText('N', 980, 346);
+    for (var km = stepK; km < KM; km += stepK) { var q2 = P(km / KM), on = km / KM <= u; g.fillStyle = on ? c.fg(1) : c.fg(0.3); g.beginPath(); g.arc(q2[0], q2[1], 6 * lw, 0, Math.PI * 2); g.fill(); g.font = '500 ' + (20 / Z).toFixed(1) + 'px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(km), q2[0] + 12 / Z, q2[1] - 10 / Z); }
+    c.kicks(1).forEach(function (bt) { g.beginPath(); g.arc(hd[0], hd[1], (12 + bt.age * (50 + 60 * bt.int)) / Z, 0, Math.PI * 2); g.strokeStyle = c.fg(0.6 * bt.v * (1 - bt.age)); g.lineWidth = 1.2 / Z; g.stroke(); });
+    g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], (12 + 6 * c.kp) / Z, 0, Math.PI * 2); g.fill();
+    g.restore();
     g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 262);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
     g.fillStyle = c.fg(1); g.font = '400 180px RMAnton, Impact, sans-serif'; halo(c.st.km, 60, 1620, c.bg, 12); var w0 = g.measureText(c.st.km).width; g.fillStyle = ACC; g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText('KM', 72 + w0, 1620);
@@ -1172,14 +1186,18 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   VIS.routedraw.own = true;
   VIS.routewall = function (c) {
-    var u = c.u, d = data, rt = d.route || DEMO_ROUTE, ry = c.time * 0.15, rx = 0.62, S = 430;
+    var u = c.u, d = data, rt = d.route || DEMO_ROUTE, ry = c.time * 0.15, rx = 0.62, S = 500;
     // 바닥 = 코스, 세로선 높이 = 그 지점 심박. 지나온 구간만 벽이 서고, 지금 위치는 킥마다 솟음
     var Pg = function (s, h) { var r = rt(clamp(s, 0, 1)); return proj(r[0] * S, -h, r[1] * S, ry, rx, 540, 930, 1); };
-    g.beginPath(); for (var i = 0; i <= 300; i++) { var q = Pg(i / 300, 0); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.3); g.lineWidth = 1.5; g.stroke();
+    // 심박이 센 구간에서는 벽 끝(지금 위치)으로 다가가 크게, 지나가면 다시 물러남
+    var hz = hotZoom(c, u), Zw = 1.1 + 1.0 * hz, fh = Pg(u, 40 + c.I(u) * 320);
+    camZoom(Zw, lerp(540, fh[0], hz), lerp(900, fh[1], hz), 540, 900);
+    g.beginPath(); for (var i = 0; i <= 300; i++) { var q = Pg(i / 300, 0); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.3); g.lineWidth = 1.5 / Zw; g.stroke();
     var top = [];
-    for (var j = 0; j <= 260 * u; j++) { var s2 = j / 260, h = 40 + c.I(s2) * 320 + (Math.abs(s2 - u) < 0.012 ? 70 * c.kp : 0), a = Pg(s2, 0), b = Pg(s2, h); top.push(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.12 + 0.5 * c.I(s2)); g.lineWidth = 1; g.stroke(); }
-    g.beginPath(); top.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke();
-    if (top.length) { var t = top[top.length - 1]; g.fillStyle = ACC; g.beginPath(); g.arc(t[0], t[1], 9 + 6 * c.kp, 0, Math.PI * 2); g.fill(); }
+    for (var j = 0; j <= 260 * u; j++) { var s2 = j / 260, h = 40 + c.I(s2) * 320 + (Math.abs(s2 - u) < 0.012 ? 70 * c.kp : 0), a = Pg(s2, 0), b = Pg(s2, h); top.push(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.12 + 0.5 * c.I(s2)); g.lineWidth = 1 / Zw; g.stroke(); }
+    g.beginPath(); top.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = ACC; g.lineWidth = 2.5 / Math.sqrt(Zw); g.stroke();
+    if (top.length) { var t = top[top.length - 1]; g.fillStyle = ACC; g.beginPath(); g.arc(t[0], t[1], (9 + 6 * c.kp) / Zw, 0, Math.PI * 2); g.fill(); }
+    g.restore();
     var MONO = '"JetBrains Mono", "Space Mono", monospace';
     g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 540, 262);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 300);
