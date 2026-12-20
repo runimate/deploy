@@ -1172,21 +1172,51 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var u = c.u, d = data, KM = num(d.rec.km) || 10, rt = d.route || DEMO_ROUTE, S = d.route ? 470 : 500;
     // 3D: 코스를 바닥에 눕혀 천천히 회전, 고도만큼 살짝 솟음. 시작은 지금 위치에 바짝 다가갔다가 끝으로 갈수록 전체가 보이게 줌 아웃
     var ry = c.time * 0.12, rx = 0.95, cx = 540, cy = 880;
-    var P = function (s2) { s2 = clamp(s2, 0, 1); var r = rt(s2); return proj(r[0] * S, -c.E(s2) * 90, r[1] * S, ry, rx, cx, cy, 1); };
+    var P = function (s2, gnd) { s2 = clamp(s2, 0, 1); var r = rt(s2); return proj(r[0] * S, gnd ? 0 : -c.E(s2) * 240, r[1] * S, ry, rx, cx, cy, 1); };
+    // 심박 색: 낮음(파랑) → 초록빛 → 노랑 → 오렌지 → 높음(빨강)
+    var HC = [[95, 155, 220], [110, 200, 180], [240, 205, 90], [252, 76, 2], [215, 30, 60]];
+    var hcol = function (h, a) { h = clamp(h, 0, 1) * 4; var i0 = Math.min(3, Math.floor(h)), t = h - i0, A = HC[i0], B = HC[i0 + 1]; return 'rgba(' + Math.round(lerp(A[0], B[0], t)) + ',' + Math.round(lerp(A[1], B[1], t)) + ',' + Math.round(lerp(A[2], B[2], t)) + ',' + a + ')'; };
     var e = c.live ? smooth01(Math.pow(u, 0.8)) : 1, Z = 1 + 2.6 * Math.pow(1 - e, 1.4), hd = P(u), lw = 1 / Math.pow(Z, 0.7);
     camZoom(Z, lerp(hd[0], cx, e), lerp(hd[1], cy, e), cx, cy);
-    g.lineCap = 'round'; g.beginPath(); for (var i = 0; i <= 400; i++) { var q = P(i / 400); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.18); g.lineWidth = 1.5 * lw; g.stroke();
-    // 바닥 그림자 기둥 (3D 느낌): 지나온 곳에만
-    for (var j = 0; j < 500 * u; j++) { var a = P(j / 500), b = P((j + 1) / 500), h = c.I(j / 500), tail = Math.max(0, 1 - (u - j / 500) / 0.06); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tail > 0 ? ACC : c.fg(0.4 + 0.5 * h); g.lineWidth = (2 + h * 12 + tail * 4) * lw; g.stroke(); }
+    g.lineCap = 'round';
+    // 바닥에 비친 코스(그림자) + 아직 안 간 길은 공중에 얇게
+    g.beginPath(); for (var i = 0; i <= 400; i++) { var q = P(i / 400, true); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.12); g.lineWidth = 1.2 * lw; g.stroke();
+    g.beginPath(); for (var i2 = Math.floor(400 * u); i2 <= 400; i2++) { var q3 = P(i2 / 400); if (i2 > Math.floor(400 * u)) g.lineTo(q3[0], q3[1]); else g.moveTo(q3[0], q3[1]); } g.strokeStyle = c.fg(0.2); g.lineWidth = 1.2 * lw; g.stroke();
+    // 고도 기둥: 지나온 곳에서 바닥까지 가는 세로선
+    for (var v = 0; v < 160 * u; v++) { var top0 = P(v / 160), gr = P(v / 160, true); g.beginPath(); g.moveTo(top0[0], top0[1]); g.lineTo(gr[0], gr[1]); g.strokeStyle = hcol(c.I(v / 160), 0.16); g.lineWidth = 1 * lw; g.stroke(); }
+    // 붓 터치: 굵기 = 심박, 가는 붓털 여러 가닥이 조금씩 어긋나며 마른 붓처럼 끊김, 색 = 심박 그라데이션
+    var NB = 7, segs = Math.floor(450 * u), CH = 5, pts = [];
+    for (var j = 0; j <= segs; j++) {
+      var s1 = j / 450, a = P(s1), b = P((j + 1) / 450), h = c.I(s1), tail = Math.max(0, 1 - (u - s1) / 0.05);
+      var taper = Math.min(1, j / 30, (segs - j) / 6 + 0.35), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      pts.push({ x: a[0], y: a[1], nx: -dy / L, ny: dx / L, w: (5 + h * 22 + tail * 6) * taper * lw, h: h, tail: tail });
+    }
+    g.lineCap = 'butt'; g.lineJoin = 'round';
+    for (var br = 0; br < NB; br++) {
+      var ofs = br / (NB - 1) - 0.5, jit = Math.sin(br * 7.3) * 0.08;
+      for (var k0 = 0; k0 < pts.length - 1; k0 += CH) {
+        var k1 = Math.min(pts.length - 1, k0 + CH), m = pts[Math.floor((k0 + k1) / 2)];
+        // 붓털마다 천천히 변하는 마름 정도 → 붓 방향으로 길게 끊기는 결
+        var dry = 0.5 + 0.5 * Math.sin(k0 * 0.045 + br * 1.9) * Math.sin(k0 * 0.017 + br * 0.7);
+        if (dry < 0.22 && Math.abs(ofs) > 0.2) continue;
+        g.beginPath();
+        for (var k = k0; k <= k1; k++) { var q = pts[k], o = (ofs + jit) * q.w; if (k === k0) g.moveTo(q.x + q.nx * o, q.y + q.ny * o); else g.lineTo(q.x + q.nx * o, q.y + q.ny * o); }
+        g.strokeStyle = hcol(m.h, (0.3 + 0.6 * dry) * (0.75 + 0.25 * m.tail) * (1 - Math.abs(ofs) * 0.5)); g.lineWidth = Math.max(0.6, m.w / NB * 1.5); g.stroke();
+      }
+    }
+    g.lineCap = 'round';
     var stepK = KM > 30 ? 5 : KM > 15 ? 2 : 1;
     for (var km = stepK; km < KM; km += stepK) { var q2 = P(km / KM), on = km / KM <= u; g.fillStyle = on ? c.fg(1) : c.fg(0.3); g.beginPath(); g.arc(q2[0], q2[1], 6 * lw, 0, Math.PI * 2); g.fill(); g.font = '500 ' + (20 / Z).toFixed(1) + 'px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(km), q2[0] + 12 / Z, q2[1] - 10 / Z); }
     c.kicks(1).forEach(function (bt) { g.beginPath(); g.arc(hd[0], hd[1], (12 + bt.age * (50 + 60 * bt.int)) / Z, 0, Math.PI * 2); g.strokeStyle = c.fg(0.6 * bt.v * (1 - bt.age)); g.lineWidth = 1.2 / Z; g.stroke(); });
-    g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], (12 + 6 * c.kp) / Z, 0, Math.PI * 2); g.fill();
+    g.fillStyle = hcol(c.I(u), 1); g.beginPath(); g.arc(hd[0], hd[1], (12 + 6 * c.kp) / Z, 0, Math.PI * 2); g.fill();
     g.restore();
+    // 심박 색 범례
+    var lg = g.createLinearGradient(700, 0, 1008, 0); HC.forEach(function (q, i) { lg.addColorStop(i / 4, 'rgb(' + q.join(',') + ')'); }); g.fillStyle = lg; g.fillRect(700, 1610, 308, 6);
+    g.fillStyle = c.fg(0.55); g.font = '500 18px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(Math.round(d.hr.min || 0)), 700, 1598); g.textAlign = 'right'; g.fillText(String(Math.round(d.hr.max || 0)) + ' BPM', 1008, 1598);
     g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 262);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
     g.fillStyle = c.fg(1); g.font = '400 180px RMAnton, Impact, sans-serif'; halo(c.st.km, 60, 1620, c.bg, 12); var w0 = g.measureText(c.st.km).width; g.fillStyle = ACC; g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText('KM', 72 + w0, 1620);
-    g.textAlign = 'right'; g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText('선 굵기 = 심박 · ' + c.st.hr + ' BPM', 1008, 1668);
+    g.textAlign = 'right'; g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.st.hr + ' BPM · ' + c.st.el + ' M', 1008, 1668);
   };
   VIS.routedraw.own = true;
   VIS.routewall = function (c) {
