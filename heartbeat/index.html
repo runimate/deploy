@@ -1045,7 +1045,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var LAP = clamp(KM * 110, 600, 2200), rt = d.route || DEMO_ROUTE;
     if (!d._trk || d._trk.L !== LAP) {
       var raw = [], ln = 0; for (var ti = 0; ti <= 800; ti++) { var rp = rt(ti / 800); raw.push(rp); if (ti) ln += Math.hypot(rp[0] - raw[ti - 1][0], rp[1] - raw[ti - 1][1]); }
-      var scl = LAP / (ln || 1); d._trk = { L: LAP, p: raw.map(function (q) { return [q[0] * scl, q[1] * scl]; }) };
+      var scl = LAP / (ln || 1), TPs = raw.map(function (q) { return [q[0] * scl, q[1] * scl]; });
+      // 커브를 최대한 부드럽게: 넓은 창으로 여러 번 평균 (급커브가 완만한 곡선이 됨)
+      for (var ps = 0; ps < 6; ps++) { var nx2 = []; for (var pi = 0; pi <= 800; pi++) { var ax = 0, ay = 0, aw = 0; for (var pk = -24; pk <= 24; pk++) { var pj2 = clamp(pi + pk, 0, 800), pw = Math.exp(-pk * pk / 200); ax += TPs[pj2][0] * pw; ay += TPs[pj2][1] * pw; aw += pw; } nx2.push([ax / aw, ay / aw]); } TPs = nx2; }
+      d._trk = { L: LAP, p: TPs };
     }
     var TP = d._trk.p;
     var ctr = function (dd) { // 거리 dd(m) → [x, y, 방향]. 끝을 넘으면 마지막 방향으로 곧게
@@ -1057,7 +1060,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     for (var i = 0; i < 200; i++) { var sv = spd((i + 0.5) / 200); tot += sv; if ((i + 0.5) / 200 <= u) cur += sv; }
     var dist = cur / tot * LAP * 0.98, vN = c.P(u), v = spd(u), distReal = cur / tot * KM * 1000;
     var F = 640 - vN * 200 + 16 * c.kp;
-    var me = ctr(dist), ch = Math.cos(me[2]), sh = Math.sin(me[2]);
+    var me = ctr(dist), m2 = ctr(dist + 12), mh = Math.atan2(m2[1] - me[1], m2[0] - me[0]), ch = Math.cos(mh), sh = Math.sin(mh); // 시선은 12m 앞을 향해 부드럽게
     var loc = function (dd, off) { var q = ctr(dd), nx = -Math.sin(q[2]), ny = Math.cos(q[2]); var wx = q[0] + nx * off - me[0], wy = q[1] + ny * off - me[1]; return [wx * ch + wy * sh, -(-wx * sh + wy * ch)]; };
     var pj = function (dd, off, h) { var L2 = loc(dd, off); if (L2[0] < 0.8) return null; return [cx + L2[1] * F / L2[0], hz + (CAM - (h || 0)) * F / L2[0], L2[0]]; };
     g.fillStyle = c.fg(0.25); g.fillRect(0, hz, 1080, 1.5);
@@ -1087,9 +1090,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var avgP = num(d.rec.paceSec) || (KM ? num(d.rec.timeSec) / KM : 0) || 330, Treal = num(d.rec.timeSec) || avgP * KM;
     if (!d._rn) {
       var seed = Math.round(KM * 1000 + avgP) || 7, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      var ks = [-3, -2, -1, 0, 1, 2, 3], lanes = [0, 1, 3, 4];
-      d._rn = ks.map(function (kk, ii) { return { pace: avgP + kk * 10, lane: kk === 0 ? 3 : lanes[Math.floor(rnd() * 4)], cross: 0.12 + rnd() * 0.76, avg: kk === 0, side: rnd() < 0.5 ? -1 : 1 }; });
-      d._rn.forEach(function (r) { r.cross = r.avg ? 0.5 : r.cross; });
+      // 내 앞에서 달리는 사람들만: 내 평균보다 10초씩 느린 페이스. 기록 내내 고르게 한 명씩 따라잡음
+      var lanes = [0, 1, 3, 4], NRN = 6;
+      d._rn = []; for (var kk = 1; kk <= NRN; kk++) d._rn.push({ pace: avgP + kk * 10, lane: lanes[Math.floor(rnd() * 4)], cross: 0.1 + (kk - 1 + rnd() * 0.6) / NRN * 0.85, avg: false });
     }
     var AMP = 0.5, tNow = u * Treal, gapEff = function (r, tr, dr) { return ((tr * 1000 / r.pace) - dr) * AMP; };
     var curAt = function (uu) { var cc = 0; for (var ii = 0; ii < 200; ii++) { var x = (ii + 0.5) / 200; if (x <= uu) cc += spd(x); } return cc / tot * KM * 1000; };
@@ -1104,7 +1107,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       g.strokeStyle = r.avg ? ACC : c.fg(0.25 + 0.7 * near); g.lineWidth = clamp(30 / b.z, 1, 3.5);
       E2.forEach(function (e) { var A = C[e[0]], B = C[e[1]]; if (!A || !B) return; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); });
       if (r.avg && C[0] && C[6]) { g.fillStyle = 'rgba(252,76,2,0.12)'; g.fillRect(Math.min(C[0][0], C[6][0]), Math.min(C[4][1], C[6][1]), Math.abs(C[6][0] - C[0][0]), Math.abs(C[0][1] - C[6][1])); }
-      var T2 = pj(dd, off, H + 0.35); if (T2) { var fs2 = clamp(0.32 * F / b.z, 12, 44); g.font = '500 ' + fs2.toFixed(0) + 'px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillStyle = r.avg ? ACC : c.fg(0.3 + 0.6 * near); g.fillText(r.avg ? 'AVG ' + fmtPace(r.pace) : fmtPace(r.pace), T2[0], T2[1]); }
+      var T2 = pj(dd, off, H + 0.35); if (T2) { var fs2 = clamp(0.32 * F / b.z, 12, 44); g.font = '500 ' + fs2.toFixed(0) + 'px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillStyle = r.avg ? ACC : c.fg(0.3 + 0.6 * near); g.fillText('+' + Math.round(r.pace - avgP) + '″ · ' + fmtPace(r.pace), T2[0], T2[1]); }
     });
     c.kicks(0.9).forEach(function (b) { var A = pj(dist + 1.2 + b.age * (30 + 30 * b.int), -0.5 * LW), B = pj(dist + 1.2 + b.age * (30 + 30 * b.int), 0.5 * LW); if (!A || !B) return; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.strokeStyle = ACC; g.globalAlpha = (1 - b.age / 0.9) * (0.4 + 0.6 * b.v); g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; });
     g.fillStyle = c.bg; g.fillRect(0, 1440, 1080, 480);
