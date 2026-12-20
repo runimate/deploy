@@ -446,10 +446,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var intro = b === 0 || (nBars >= 8 && b === 1), outro = b === nBars - 1;
       if (intro) lvl = Math.min(lvl, b === 0 ? 0 : 1);
       var jump = I - prevI > 0.12; prevI = I;
-      var fill = !outro && (jump || (b % 8 === 7));
+      var fill = !outro && (jump || (style !== 'techno' && b % 8 === 7));
       // 4마디마다 고도 흐름으로 코드 진행을 고름
       var ph = Math.floor(b / 4), pu0 = ph * 4 / nBars, pu1 = Math.min(1, (ph * 4 + 4) / nBars), dE = d.E(pu1) - d.E(pu0);
-      var PG = style === 'arp' && (arpMode === 'minor' || (arpMode === 'mixed' && ph % 2 === 1)) ? PROG_MINOR : PROG;
+      var PG = style === 'techno' || (style === 'arp' && (arpMode === 'minor' || (arpMode === 'mixed' && ph % 2 === 1))) ? PROG_MINOR : PROG;
       var prog = dE > 0.12 ? PG.up : dE < -0.12 ? PG.down : d.E(u) > 0.6 ? PG.high : PG.flat;
       var chn = prog[(b + prot) % 4], vo = voicing(chn), rt = bassRoot(chn);
       // 멜로디: 4마디마다 리듬을 정하고(앞 2마디 리듬을 뒤 2마디에서 반복),
@@ -512,7 +512,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             var k8 = pat === 'up8' ? sa % 8 : pat === 'up16' ? sa : (sa % 8 < 4 ? sa % 8 : 8 - sa % 8);
             var ia = Math.min(L - 1, Math.round(k8 * (L - 1) / (pat === 'up16' ? 15 : pat === 'updown' ? 4 : 7)));
             var cutA = (600 + I * 2400) * (b === 1 && nBars >= 8 ? 0.5 : 1);
-            E(at(b, sa), 'arp', { m: notesA[ia], v: (sa % 4 === 0 ? 0.5 : 0.38) + hum(0.03), cut: cutA, dec: 0.24 + I * 0.1 });
+            E(at(b, sa), 'arp', { m: notesA[ia], v: ((sa % 4 === 0 ? 0.5 : 0.38) + hum(0.03)) * 1.5, cut: cutA * 1.4, dec: 0.36 + I * 0.14, sweep: 0.5 + 0.5 * Math.sin((b * 16 + sa) / 64 * Math.PI), echo: beat * 0.75 });
           }
         }
         if (lvl >= 3 && !outro) for (var qa = 0; qa < 4; qa++) E(b * bar + qa * beat, 'skick', { v: 0.22, f0: 90, f1: 40, dec: 0.25 });
@@ -529,7 +529,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
           else if (CF.bass === 'pulse') for (var e8 = 0; e8 < 8; e8++) E(at(b, e8 * 2), 'acid', { m: rt + (e8 % 4 === 3 ? 12 : 0), v: 0.13 + lvl * 0.02, dec: s16 * 1.6, cut: 280 + I * 300, q: 1, env: 1.2, drive: 1.2 });
           else { N(b * bar, 'dbass', rt + 12, 0.55, bar * 0.9, { rel: 0.4 }); if (lvl >= 3) N(b * bar + beat * 2, 'dbass', rt + 19, 0.45, beat * 1.8, { rel: 0.3 }); }
         }
-        if (lvl >= 1) for (var s = 0; s < 16; s++) if (perc[s]) S(at(b, s), 'hh2', 0.08 + lvl * 0.03 + hum(0.02), { cut: 7000, send: 0.3 });
         playMel(nBars >= 8 ? 2 : 1);
       } else if (style === 'techno') {
         for (var q2 = 0; q2 < 4; q2++) {
@@ -539,11 +538,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             else if (CF.kick === 'dark') { S(tk, 'k808t', 0.75, { cut: 1600 }); E(tk, 'sub', { m: rt, v: 0.28, dec: Math.min(0.26, beat * 0.7) }); }
             else { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
           }
-          if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.3 + I * 0.12 + hum(0.03), { cut: 5000 + I * 9000 });
+          if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.22 + I * 0.08 + hum(0.03), { cut: 2400 + I * 3200 });
           if (b >= 2 && q2 % 2 === 1 && !outro) backbeat(tk, 1);
         }
-        if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.14 : 0.2) + hum(0.03));
-        for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.1 + lvl * 0.03, { cut: 9000 });
+        if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.12 : 0.17) + hum(0.03), { cut: 5200 });
+        for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.09 + lvl * 0.03, { cut: 4500 });
         if (!outro) for (var s4 = 0; s4 < 16; s4++) {
           if (CF.bass === 'roll') { // 킥 사이를 채우는 어두운 롤링
             if (s4 % 4 === 0) continue;
@@ -555,12 +554,15 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             var on = lvl >= 2 ? [0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1][s4] : (s4 % 4 === 2 ? 1 : 0);
             if (!on) continue;
             var acc = s4 % 4 === 2;
-            E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (240 + I * 2600) * (acc ? 1.6 : 1) });
+            E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (200 + I * 1300) * (acc ? 1.5 : 1), q: 9 });
           }
         }
-        if (lvl >= 1 && b % 2 === 0) vo.forEach(function (m) { N(b * bar, 'bowed', m, 0.12, bar * 2, { att: 0.8, rel: 1.2, send: 0.5 }); });
+        if (b % 2 === 0) vo.forEach(function (m, i) { N(b * bar + i * 0.04, 'bowed', m - 12, 0.15 + lvl * 0.02, bar * 2.05, { att: 1.4, rel: 1.8, send: 0.7 }); }); // 한 옥타브 아래로 어둡게
         playMel(2);
-        if (fill) for (var f = 0; f < 4; f++) backbeat(b * bar + 3 * beat + f * s16, 0.45 + f * 0.2);
+        if (fill) { // 기록마다 다른 필인 (위치·타수), 어둡게 깎은 림·카혼
+          var fp = [[13, 15], [10, 13, 15], [14, 15], [11, 14]][(recHash + b) % 4];
+          fp.forEach(function (st, fi) { S(at(b, st), fi % 2 ? 'rim' : 'cajon', 0.22 + fi * 0.08, { cut: 2600, send: 0.35 }); });
+        }
       } else { // lofi
         var KICK = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0];
         for (var s5 = 0; s5 < 16; s5++) {
@@ -596,7 +598,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (lo) ev.push({ t: 0, k: 'crackle', dur: D + 1 });
     ev.forEach(function (e) { if (e.m != null) e.m += KEY; });
     ev = ev.filter(function (e) { return e.t < D + 0.01; }).sort(function (a, c) { return a.t - c.t; });
-    return { ev: ev, pulses: pulses, D: D, style: style, bpm: bpm, bars: nBars, key: ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'][(KEY + 12) % 12] + (style === 'arp' ? { major: ' major', minor: ' minor', mixed: ' major + minor' }[arpMode] : ' major') };
+    return { ev: ev, pulses: pulses, D: D, style: style, bpm: bpm, bars: nBars, key: ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'][(KEY + 12) % 12] + (style === 'arp' ? { major: ' major', minor: ' minor', mixed: ' major + minor' }[arpMode] : style === 'techno' ? ' minor' : ' major') };
   }
   // =========================================================
   // 샘플 불러오기
@@ -659,7 +661,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var FX = {
     arp: { rev: 3.6, rd: 2.6, wet: 0.4, lp: 9000, sat: 0.6, vol: 0.42 },
     heart: { rev: 4.2, rd: 2.4, wet: 0.48, lp: 16000, sat: 0, vol: 1.9 },
-    techno: { rev: 3.2, rd: 2.8, wet: 0.36, lp: 18000, sat: 0, vol: 1.05 },
+    techno: { rev: 3.2, rd: 2.8, wet: 0.36, lp: 6500, sat: 0.8, vol: 1.05 },
     lofi: { rev: 1.8, rd: 3.0, wet: 0.26, lp: 3600, sat: 2.2, vol: 0.6 }
   };
   function Engine(ctx, out, style) {
@@ -731,14 +733,18 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       o.connect(f); o3.connect(og); og.connect(f); f.connect(g); g.connect(this.master);
       o.start(T); o3.start(T); o.stop(T + e.dur + 0.02); o3.stop(T + e.dur + 0.02);
     } else if (e.k === 'arp') {
-      if (!this.arpBus) { this.arpBus = c.createGain(); this.arpBus.connect(this.master); var rs = c.createGain(); rs.gain.value = 0.35; this.arpBus.connect(rs); rs.connect(this.rev); }
-      var a1 = c.createOscillator(), a2 = c.createOscillator(); f = c.createBiquadFilter(); g = c.createGain();
-      a1.type = 'sawtooth'; a2.type = 'square';
-      a1.frequency.value = mtof(e.m); a2.frequency.value = mtof(e.m) * 2.003;
-      f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(Math.min(e.cut * 3, 9000), T); f.frequency.exponentialRampToValueAtTime(Math.max(200, e.cut * 0.6), T + 0.12);
-      g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
-      a1.connect(f); a2.connect(f); f.connect(g); g.connect(this.arpBus);
-      a1.start(T); a2.start(T); a1.stop(T + e.dec + 0.05); a2.stop(T + e.dec + 0.05);
+      // 유리처럼 맑은 플럭: 삼각파 + 5도 위 사인 + 옥타브 위 사인(살짝 어긋나게), 공명 필터가 천천히 열렸다 닫힘, 점8분 메아리
+      if (!this.arpBus) {
+        this.arpBus = c.createGain(); this.arpBus.connect(this.master);
+        var rs = c.createGain(); rs.gain.value = 0.55; this.arpBus.connect(rs); rs.connect(this.rev);
+        var ds = c.createGain(); ds.gain.value = 0.3; this.arpBus.connect(ds); ds.connect(this.dly);
+      }
+      if (e.echo) this.dly.delayTime.setValueAtTime(clamp(e.echo, 0.05, 1.9), T);
+      f = c.createBiquadFilter(); g = c.createGain(); var sw = e.sweep == null ? 0.5 : e.sweep;
+      [[1, 'triangle', 0.7, 0], [1.5, 'sine', 0.18, 4], [2, 'sine', 0.3, 7]].forEach(function (q) { var x = c.createOscillator(), xg = c.createGain(); x.type = q[1]; x.frequency.value = mtof(e.m) * q[0]; x.detune.value = q[3]; xg.gain.value = q[2]; x.connect(xg); xg.connect(f); x.start(T); x.stop(T + e.dec + 0.06); });
+      f.type = 'lowpass'; f.Q.value = 4 + sw * 6; f.frequency.setValueAtTime(Math.min(e.cut * (1.5 + sw * 2), 7000), T); f.frequency.exponentialRampToValueAtTime(Math.max(260, e.cut * 0.5), T + e.dec * 0.8);
+      g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(e.v, T + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
+      f.connect(g); g.connect(this.arpBus);
     } else if (e.k === 'lead') {
       var lg = c.createGain(), lf = c.createBiquadFilter(); lf.type = 'lowpass';
       var dur = Math.max(0.08, e.dur), endT;
