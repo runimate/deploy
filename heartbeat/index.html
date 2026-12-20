@@ -306,6 +306,18 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), sz = Math.max(x1 - x0, y1 - y0);
     if (sz < 1e-5) return null;
     R = R.map(function (q) { return [(q[0] - (x0 + x1) / 2) / sz * 2, (q[1] - (y0 + y1) / 2) / sz * 2]; });
+    // GPS 점은 각지고 흔들려서: 같은 간격으로 다시 찍은 뒤 여러 번 부드럽게 (롤러코스터 레일처럼 매끈하게)
+    var a0 = [0]; for (var r1 = 1; r1 < R.length; r1++) a0.push(a0[r1 - 1] + Math.hypot(R[r1][0] - R[r1 - 1][0], R[r1][1] - R[r1 - 1][1]));
+    var TT = a0[a0.length - 1] || 1, NR = 500, U = [], h0 = 0;
+    for (var r2 = 0; r2 < NR; r2++) { var tt = r2 / (NR - 1) * TT; while (h0 < a0.length - 2 && a0[h0 + 1] < tt) h0++; var dd = a0[h0 + 1] - a0[h0], ff = dd > 0 ? (tt - a0[h0]) / dd : 0; U.push([lerp(R[h0][0], R[h0 + 1][0], ff), lerp(R[h0][1], R[h0 + 1][1], ff)]); }
+    var closed = Math.hypot(U[0][0] - U[NR - 1][0], U[0][1] - U[NR - 1][1]) < 0.08;
+    for (var pass = 0; pass < 4; pass++) {
+      var V = [];
+      for (var r3 = 0; r3 < NR; r3++) { var sx = 0, sy = 0, sw = 0; for (var k = -9; k <= 9; k++) { var j = r3 + k; if (closed) j = (j + NR) % NR; else if (j < 0 || j >= NR) continue; var w = Math.exp(-k * k / 30); sx += U[j][0] * w; sy += U[j][1] * w; sw += w; } V.push([sx / sw, sy / sw]); }
+      if (!closed) { V[0] = U[0]; V[NR - 1] = U[NR - 1]; }
+      U = V;
+    }
+    R = U;
     var acc = [0]; for (var i = 1; i < R.length; i++) acc.push(acc[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
     var T = acc[acc.length - 1] || 1;
     return function (t) {
@@ -1108,7 +1120,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var u = c.u, cx = 540, cy = 760, d = data, rt0 = d.route || DEMO_ROUTE;
     var relief = d.elev ? d.elev.max - d.elev.min : 100, HH = clamp(relief * 3, 160, 650);
     var route = function (s) { var r = rt0(s); return [r[0] * 1000, r[1] * 1000]; };
-    var P = function (s) { var r = route(clamp(s, 0, 1)); return [r[0], 30 + c.E(clamp(s, 0, 1)) * HH, r[1]]; };
+    if (!d._Esm) { // 고도도 매끈하게 (레일이 계단처럼 꺾이지 않게)
+      var E0 = []; for (var ei = 0; ei <= 300; ei++) E0.push(c.E(ei / 300));
+      for (var ep = 0; ep < 3; ep++) { var E1 = []; for (var ej = 0; ej <= 300; ej++) { var es = 0, ew = 0; for (var ek = -6; ek <= 6; ek++) { var ix = ej + ek; if (ix < 0 || ix > 300) continue; var wv = Math.exp(-ek * ek / 14); es += E0[ix] * wv; ew += wv; } E1.push(es / ew); } E0 = E1; }
+      d._Esm = E0;
+    }
+    var Es = function (s) { var x = clamp(s, 0, 1) * 300, i0 = Math.floor(x), i1 = Math.min(300, i0 + 1); return lerp(d._Esm[i0], d._Esm[i1], x - i0); };
+    var P = function (s) { var r = route(clamp(s, 0, 1)); return [r[0], 30 + Es(s) * HH, r[1]]; };
     var sub = function (a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }, nrm = function (a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
     var cross = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }, dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
     // 1인칭: 맨 앞 칸에서 레일 방향(오르막·내리막 기울기 포함)을 봄
@@ -1134,8 +1152,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.bg; g.fillRect(0, 1430, 1080, 490);
     g.strokeStyle = c.fg(0.5); g.lineWidth = 1.5; g.beginPath(); for (var m = 0; m <= 200; m++) { var r3 = route(m / 200), x2 = 190 + r3[0] * 0.1, y2 = 1575 + r3[1] * 0.08; if (m) g.lineTo(x2, y2); else g.moveTo(x2, y2); } g.stroke();
     var rn = route(u); g.fillStyle = ACC; g.beginPath(); g.arc(190 + rn[0] * 0.1, 1575 + rn[1] * 0.08, 8, 0, Math.PI * 2); g.fill();
-    var ex0 = 400, ew = 608, eb = 1610, eh = 130; g.beginPath(); for (var q = 0; q <= 200; q++) { var x3 = ex0 + q / 200 * ew, y3 = eb - c.E(q / 200) * eh; if (q) g.lineTo(x3, y3); else g.moveTo(x3, y3); } g.strokeStyle = c.fg(0.5); g.lineWidth = 1.5; g.stroke();
-    g.beginPath(); for (var q2 = 0; q2 <= 200 * u; q2++) { var x4 = ex0 + q2 / 200 * ew, y4 = eb - c.E(q2 / 200) * eh; if (q2) g.lineTo(x4, y4); else g.moveTo(x4, y4); } g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke();
+    var ex0 = 400, ew = 608, eb = 1610, eh = 130; g.beginPath(); for (var q = 0; q <= 200; q++) { var x3 = ex0 + q / 200 * ew, y3 = eb - Es(q / 200) * eh; if (q) g.lineTo(x3, y3); else g.moveTo(x3, y3); } g.strokeStyle = c.fg(0.5); g.lineWidth = 1.5; g.stroke();
+    g.beginPath(); for (var q2 = 0; q2 <= 200 * u; q2++) { var x4 = ex0 + q2 / 200 * ew, y4 = eb - Es(q2 / 200) * eh; if (q2) g.lineTo(x4, y4); else g.moveTo(x4, y4); } g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke();
     g.fillStyle = c.fg(0.55); g.font = '500 20px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText('ROUTE', 72, 1470); g.fillText('ELEVATION', ex0, 1470);
     g.fillStyle = c.fg(1); g.font = '400 84px RMAnton, Impact, sans-serif'; g.fillText(c.st.el + ' M', 72, 1740);
     g.textAlign = 'right'; g.fillText(String(c.st.hr), 1008, 1740); g.fillStyle = ACC; g.font = '700 24px RMHelv, Arial, sans-serif'; g.fillText('BPM', 1008, 1776);
