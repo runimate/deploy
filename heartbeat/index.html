@@ -358,7 +358,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var STYLES = {
     arp: { tempo: function (h) { return clamp(Math.round(h * 0.8), 110, 128); }, scale: MINOR, insts: ['bowed'], note: '깊게 깔리는 서브 베이스 위로 16분음표 아르페지오가 계속 올라가는 최면 같은 전자음. 템포 = 평균 심박 × 0.8. 심박이 오르면 아르페지오가 밝아지고 넓어지며, 페이스가 패턴 모양을, 고도가 음역을 정해요.' },
     heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: MINOR, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요.' },
-    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: ['bowed'], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 활로 켠 비브라폰 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: [], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 어두운 아날로그 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
   // 파트 선택 (HEART · TECH)
@@ -571,7 +571,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (200 + I * 1300) * (acc ? 1.5 : 1), q: 9 });
           }
         }
-        if (b % 2 === 0) vo.forEach(function (m, i) { N(b * bar + i * 0.04, 'bowed', m - 12, 0.15 + lvl * 0.02, bar * 2.05, { att: 1.4, rel: 1.8, send: 0.7 }); }); // 한 옥타브 아래로 어둡게
+        if (b % 2 === 0) vo.forEach(function (m, i) { E(b * bar + i * 0.04, 'dpad', { m: m - 12, v: 0.036 + lvl * 0.006, dur: bar * 2.05, att: bar * 0.5, rel: bar * 0.8, send: 0.6 }); }); // 어두운 아날로그 패드
         playMel(2);
         if (fill) { // 기록마다 다른 필인 (위치·타수), 어둡게 깎은 림·카혼
           var fp = [[13, 15], [10, 13, 15], [14, 15], [11, 14]][(recHash + b) % 4];
@@ -786,6 +786,12 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         lf.connect(lg); p1.start(T); p2.start(T); p1.stop(endT + 0.05); p2.stop(endT + 0.05);
       }
       this.out(lg, { send: e.send, echo: e.echo }, T);
+    } else if (e.k === 'dpad') { // 어두운 아날로그 패드: 디튠된 톱니파 둘 + 한 옥타브 아래 사인, 낮게 닫힌 필터가 천천히 숨 쉼
+      var pg = c.createGain(), pf = c.createBiquadFilter(), pe = T + e.dur, pa = Math.max(0.05, e.att);
+      pf.type = 'lowpass'; pf.Q.value = 3; pf.frequency.setValueAtTime(380, T); pf.frequency.linearRampToValueAtTime(1300, T + e.dur * 0.5); pf.frequency.linearRampToValueAtTime(450, pe + e.rel);
+      [[-9, 'sawtooth', 0.5, 1], [8, 'sawtooth', 0.5, 1], [0, 'sine', 0.7, 0.5]].forEach(function (q) { var x = c.createOscillator(), xg = c.createGain(); x.type = q[1]; x.frequency.value = mtof(e.m) * q[3]; x.detune.value = q[0]; xg.gain.value = q[2]; x.connect(xg); xg.connect(pf); x.start(T); x.stop(pe + e.rel + 0.1); });
+      pg.gain.setValueAtTime(0.0001, T); pg.gain.linearRampToValueAtTime(e.v, T + pa); pg.gain.setValueAtTime(e.v, Math.max(T + pa, pe)); pg.gain.exponentialRampToValueAtTime(0.0001, Math.max(T + pa, pe) + e.rel);
+      pf.connect(pg); this.out(pg, e, T);
     } else if (e.k === 'air') { // 공기 패드: 디튠된 사인·삼각파, 느린 떨림과 필터 숨쉬기
       var ag = c.createGain(), af = c.createBiquadFilter(), at2 = Math.max(0.05, e.att), endA = T + e.dur;
       af.type = 'lowpass'; af.Q.value = 2; af.frequency.setValueAtTime(900, T); af.frequency.linearRampToValueAtTime(3200, T + e.dur * 0.55); af.frequency.linearRampToValueAtTime(1100, endA + e.rel);
