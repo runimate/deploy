@@ -358,7 +358,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var STYLES = {
     arp: { tempo: function (h) { return clamp(Math.round(h * 0.8), 110, 128); }, scale: MINOR, insts: ['bowed'], note: '깊게 깔리는 서브 베이스 위로 16분음표 아르페지오가 계속 올라가는 최면 같은 전자음. 템포 = 평균 심박 × 0.8. 심박이 오르면 아르페지오가 밝아지고 넓어지며, 페이스가 패턴 모양을, 고도가 음역을 정해요.' },
     heart: { tempo: function (h) { return clamp(h, 100, 170); }, scale: MINOR, insts: ['bowed'], note: '평균 심박 템포로 쿵-쿵 뛰는 심장 위에 활로 켠 비브라폰 화음. 심박이 오르면 하이햇과 베이스가 들어와요.' },
-    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: [], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 어두운 아날로그 패드. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
+    techno: { tempo: function (h) { return clamp(h, 120, 150); }, scale: MINOR, insts: [], note: '4/4 킥과 오프비트 하이햇, 2·4박 카혼, 애시드 베이스, 럼블·셰이커·로우 톰. 심박이 오를수록 16비트 하이햇·애시드가 쌓이고, 심박이 튀는 곳에서 필인이 터져요.' },
     lofi: { tempo: function (h) { return clamp(h / 2 * 0.92, 66, 86); }, scale: MINOR, insts: ['wurli', 'dbass', 'piano'], note: '느슨하게 밀린 로파이 비트에 흔들리는 우리처, 워킹 베이스, 피아노 멜로디.' }
   };
   // 파트 선택 (HEART · TECH)
@@ -504,7 +504,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         });
       }
       // 신비로운 층 (LO-FI 제외): 높은 곳에서 천천히 숨 쉬는 공기 패드 + 8마디마다 바람 소리
-      if (style !== 'lofi') {
+      if (style !== 'lofi' && style !== 'techno') {
         if (b % 2 === 0) {
           var airN = [vo[0] + 12, vo[0] + 19, rt + 38, (vo[2] || vo[1]) + 12];
           airN.forEach(function (m, i) { E(b * bar + i * 0.11, 'air', { m: m, v: (0.028 + lvl * 0.006) * (i === 2 ? 0.7 : 1) * (style === 'heart' ? 0.7 : style === 'arp' ? 1.6 : 1), dur: bar * 2.1, att: bar * 0.6, rel: bar * 0.9, send: 0.95, echo: beat * 0.75 }); });
@@ -553,9 +553,15 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             else { S(tk, 'k808s', 1, { rate: 1.06 }); E(tk, 'sub', { m: rt, v: 0.5, dec: Math.min(0.3, beat * 0.8) }); }
           }
           if (lvl >= 1 && !outro) S(tk + beat / 2, 'oh', 0.22 + I * 0.08 + hum(0.03), { cut: 2400 + I * 3200 });
+          // 럼블: 킥 뒤에 깔리는 낮고 거친 울림 (베를린 테크노)
+          if (!outro && b >= 1) E(tk + s16, 'rumble', { m: rt - 12, v: 0.16 + I * 0.08, dur: beat * 0.85 });
           if (b >= 2 && q2 % 2 === 1 && !outro) backbeat(tk, 1);
         }
         if (lvl >= 2) for (var s2 = 0; s2 < 16; s2++) if (s2 % 4 !== 0) S(at(b, s2), 'ch', (s2 % 2 ? 0.12 : 0.17) + hum(0.03), { cut: 5200 });
+        // 셰이커: 16비트 금속성 노이즈 (강약), 심박이 오르면 등장
+        if (lvl >= 1 && !outro) for (var s5 = 0; s5 < 16; s5++) E(at(b, s5) + (s5 % 2 ? s16 * 0.08 : 0), 'shaker', { v: (s5 % 4 === 2 ? 0.07 : s5 % 2 ? 0.035 : 0.05) * (0.7 + I * 0.6), dec: 0.05 });
+        // 로우 톰: 기록마다 다른 싱코페이션 (심박이 높을 때)
+        if (lvl >= 2 && !outro) [[3, 10], [6, 11], [3, 7, 14], [10, 15]][(recHash + Math.floor(b / 4)) % 4].forEach(function (st, ti) { E(at(b, st), 'tom', { f: 110 - ti * 18, v: 0.22 + I * 0.1 }); });
         for (var s3 = 0; s3 < 16; s3++) if (perc[s3] && s3 % 4 !== 0 && lvl < 2) S(at(b, s3), 'ch', 0.09 + lvl * 0.03, { cut: 4500 });
         if (!outro) for (var s4 = 0; s4 < 16; s4++) {
           if (CF.bass === 'roll') { // 킥 사이를 채우는 어두운 롤링
@@ -571,7 +577,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
             E(at(b, s4), 'acid', { m: rt + (lvl >= 3 && s4 % 8 === 6 ? 12 : 0), v: acc ? 0.22 : 0.15, dec: s16 * 0.9, cut: (200 + I * 1300) * (acc ? 1.5 : 1), q: 9 });
           }
         }
-        if (b % 2 === 0) vo.forEach(function (m, i) { E(b * bar + i * 0.04, 'dpad', { m: m - 12, v: 0.036 + lvl * 0.006, dur: bar * 2.05, att: bar * 0.5, rel: bar * 0.8, send: 0.6 }); }); // 어두운 아날로그 패드
         playMel(2);
         if (fill) { // 기록마다 다른 필인 (위치·타수), 어둡게 깎은 림·카혼
           var fp = [[13, 15], [10, 13, 15], [14, 15], [11, 14]][(recHash + b) % 4];
@@ -786,6 +791,21 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         lf.connect(lg); p1.start(T); p2.start(T); p1.stop(endT + 0.05); p2.stop(endT + 0.05);
       }
       this.out(lg, { send: e.send, echo: e.echo }, T);
+    } else if (e.k === 'rumble') { // 낮게 깎은 노이즈 + 서브가 공간에서 웅웅
+      var rs2 = c.createBufferSource(); rs2.buffer = this.noise; rs2.loop = true; var rf = c.createBiquadFilter(), rg = c.createGain(), ro = c.createOscillator(), rog = c.createGain();
+      rf.type = 'lowpass'; rf.frequency.value = 160; rf.Q.value = 4; ro.frequency.value = mtof(e.m); rog.gain.value = 0.5;
+      rg.gain.setValueAtTime(0.0001, T); rg.gain.linearRampToValueAtTime(e.v, T + 0.03); rg.gain.exponentialRampToValueAtTime(0.0001, T + e.dur);
+      rs2.connect(rf); rf.connect(rg); ro.connect(rog); rog.connect(rg); this.out(rg, { send: 0.5 }, T); rs2.start(T); ro.start(T); rs2.stop(T + e.dur + 0.05); ro.stop(T + e.dur + 0.05);
+    } else if (e.k === 'shaker') { // 짧고 밝은 노이즈
+      var ss2 = c.createBufferSource(); ss2.buffer = this.noise; var sf = c.createBiquadFilter(), sg2 = c.createGain();
+      sf.type = 'bandpass'; sf.frequency.value = 6500; sf.Q.value = 1.2;
+      sg2.gain.setValueAtTime(0.0001, T); sg2.gain.linearRampToValueAtTime(e.v, T + 0.004); sg2.gain.exponentialRampToValueAtTime(0.0001, T + e.dec);
+      ss2.connect(sf); sf.connect(sg2); this.out(sg2, { send: 0.15 }, T); ss2.start(T, Math.random() * 0.5); ss2.stop(T + e.dec + 0.02);
+    } else if (e.k === 'tom') { // 음높이가 떨어지는 사인 톰
+      var to = c.createOscillator(), tg2 = c.createGain(); to.type = 'sine';
+      to.frequency.setValueAtTime(e.f * 1.8, T); to.frequency.exponentialRampToValueAtTime(e.f, T + 0.06);
+      tg2.gain.setValueAtTime(0.0001, T); tg2.gain.linearRampToValueAtTime(e.v, T + 0.003); tg2.gain.exponentialRampToValueAtTime(0.0001, T + 0.32);
+      to.connect(tg2); this.out(tg2, { send: 0.45 }, T); to.start(T); to.stop(T + 0.35);
     } else if (e.k === 'dpad') { // 어두운 아날로그 패드: 디튠된 톱니파 둘 + 한 옥타브 아래 사인, 낮게 닫힌 필터가 천천히 숨 쉼
       var pg = c.createGain(), pf = c.createBiquadFilter(), pe = T + e.dur, pa = Math.max(0.05, e.att);
       pf.type = 'lowpass'; pf.Q.value = 3; pf.frequency.setValueAtTime(380, T); pf.frequency.linearRampToValueAtTime(1300, T + e.dur * 0.5); pf.frequency.linearRampToValueAtTime(450, pe + e.rel);
