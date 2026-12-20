@@ -205,10 +205,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-vis="tunnel" aria-pressed="false">TUNNEL</button>
       <button type="button" data-vis="track" aria-pressed="false">TRACK</button>
       <button type="button" data-vis="coaster" aria-pressed="false">COASTER</button>
-      <button type="button" data-vis="dotterrain" aria-pressed="false">DOT TERRAIN</button>
-      <button type="button" data-vis="square" aria-pressed="false">SQUARE</button>
       <button type="button" data-vis="rain" aria-pressed="false">RAIN</button>
-      <button type="button" data-vis="ridgeline" aria-pressed="false" class="hidden">RIDGELINE</button>
+      <button type="button" data-vis="routedraw" aria-pressed="false">ROUTE</button>
+      <button type="button" data-vis="routewall" aria-pressed="false">ROUTE WALL</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -829,8 +828,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var d = prep(rec);
     if (!d) { showErr('이 기록에는 심박 데이터가 없어요. 심박을 측정한 기록을 골라주세요.'); return false; }
     stop(); data = d; showErr('');
-    var rb = document.querySelector('[data-vis=ridgeline]'), ok = d.kind !== 'run' && !!d.elev; rb.classList.toggle('hidden', !ok);
-    if (!ok && vis === 'ridgeline') { vis = 'strata'; document.querySelectorAll('[data-vis]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.vis === 'strata' ? 'true' : 'false'); }); }
+
     var r = d.rec;
     $('loaded').innerHTML = '<b>' + (r.date || '') + '</b> · ' + (num(r.km) ? num(r.km).toFixed(2) + 'km' : '') + (r.name ? ' · ' + r.name : '');
     rebuild();
@@ -1028,34 +1026,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   VIS.tunnel.own = true;
   // ----- 그래프 응용: 트레일 산맥 · 400m 트랙 · 롤러코스터 -----
-  VIS.ridgeline = function (c) {
-    var u = c.u, N = 34, L = 60, R = 1020, front = 1330, d = data, el = d.elev, EMIN = Infinity, EMAX = -Infinity;
-    for (var e0 = 0; e0 <= 100; e0++) { var ev = el(e0 / 100); EMIN = Math.min(EMIN, ev); EMAX = Math.max(EMAX, ev); }
-    var H = 560, yOf = function (e) { return (e - EMIN) / ((EMAX - EMIN) || 1) * H; };
-    var pts = [];
-    for (var k = 0; k < N; k++) {
-      var t = k / (N - 1), base = 560 + t * (front - 560), amp = 0.18 + 0.82 * Math.pow(t, 1.6), sh = (1 - t) * 0.06 * Math.sin(k * 1.3), isF = k === N - 1;
-      pts = [];
-      for (var i = 0; i <= 200; i++) { var x = i / 200, y = yOf(el(clamp(x + sh, 0, 1))) * amp + (isF ? 0 : Math.sin(x * 24 + k * 0.7) * 6 * (1 - t)); pts.push([L + x * (R - L), base - y]); }
-      g.beginPath(); g.moveTo(L, base + 40); pts.forEach(function (P) { g.lineTo(P[0], P[1]); }); g.lineTo(R, base + 40); g.closePath(); g.fillStyle = c.bg; g.fill();
-      g.beginPath(); pts.forEach(function (P, i) { if (i) g.lineTo(P[0], P[1]); else g.moveTo(P[0], P[1]); });
-      g.strokeStyle = c.fg(isF ? 0.35 : 0.12 + 0.5 * t); g.lineWidth = isF ? 2 : 1.3; g.stroke();
-    }
-    g.beginPath(); for (var j = 0; j <= 200 * u; j++) { var P2 = pts[j]; if (j) g.lineTo(P2[0], P2[1]); else g.moveTo(P2[0], P2[1]); }
-    g.strokeStyle = ACC; g.lineWidth = 3; g.stroke();
-    var Pn = pts[Math.round(200 * u)]; g.fillStyle = c.fg(0.4); g.fillRect(Pn[0] - 0.75, Pn[1], 1.5, front - Pn[1] + 40);
-    c.kicks(1.2).forEach(function (b) { g.beginPath(); g.arc(Pn[0], Pn[1], 10 + b.age * (50 + 60 * b.int), 0, Math.PI * 2); g.strokeStyle = c.fg(0.6 * b.v * (1 - b.age / 1.2)); g.lineWidth = 1.2; g.stroke(); });
-    g.fillStyle = ACC; g.beginPath(); g.arc(Pn[0], Pn[1], 9 + 6 * c.kp, 0, Math.PI * 2); g.fill();
-    var top = 0; for (var q = 1; q < pts.length; q++) if (pts[q][1] < pts[top][1]) top = q;
-    g.fillStyle = c.fg(0.7); g.font = 'italic 30px "Instrument Serif", Georgia, serif'; g.textAlign = 'center'; g.fillText(Math.round(el(top / 200)).toLocaleString() + ' m', pts[top][0], pts[top][1] - 22);
-    var r0 = d.rec, km = num(r0.km);
-    g.textAlign = 'right'; g.fillStyle = c.fg(1); g.font = 'italic 120px "Instrument Serif", Georgia, serif'; g.fillText(Math.round(el(u)).toLocaleString(), 1008, 330);
-    g.font = 'italic 30px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; g.fillText('meters above sea level', 1008, 372);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText((d.kind === 'hike' ? 'HIKE' : 'TRAIL RUN') + ' · MY HEART MADE THIS BEAT', 72, 262);
-    g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
-    g.fillText((km * (c.live ? u : 1)).toFixed(1) + ' KM', 72, 1500); g.textAlign = 'center'; g.fillText(c.st.hr + ' BPM', 540, 1500); g.textAlign = 'right'; g.fillText(c.st.pace + ' /KM', 1008, 1500);
-  };
-  VIS.ridgeline.own = true;
   VIS.track = function (c) {
     var u = c.u, cx = 540, hz = 640, LW = 1.22, CAM = 1.25, d = data, KM = num(d.rec.km) || 10;
     // 실제 400m 트랙 규격(직선 84.39m, 곡선 반지름 36.5m). 기록 전체 = 한 바퀴 → 트랙의 100m = 기록의 1/4
@@ -1166,43 +1136,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   VIS.coaster.own = true;
   // ----- 점 격자 계열 (실제로 들리는 킥에 반응) -----
-  VIS.dotterrain = function (c) {
-    var u = c.u, NX = 34, NZ = 46, waves = c.kicks(2);
-    // 앞에서 뒤로 = 앞으로 달려갈 구간, 높이 = 고도, 킥마다 발밑에서 퍼지는 동심원
-    for (var iz = NZ - 1; iz >= 0; iz--) for (var ix = 0; ix < NX; ix++) {
-      var X = (ix - (NX - 1) / 2) * 34, Z = iz * 34 - 200, uz = Math.min(1, u + iz / NZ * 0.3);
-      var side = Math.abs(ix - (NX - 1) / 2) / (NX / 2), h = c.E(uz) * 260 * (0.4 + 0.6 * Math.cos(side * 1.4)) + Math.sin(ix * 0.7 + iz * 0.4) * 14;
-      var r = Math.hypot(X, Z + 120), push = 0, glow = 0;
-      for (var k = 0; k < waves.length; k++) { var w = waves[k], dd = r - w.age * (380 + 280 * w.int), kk = Math.exp(-dd * dd / 1800) * (1 - w.age / 2) * w.v; push += kk * 60 * (w.int + 0.4); glow += kk; }
-      var P = proj(X, -(h + push) + 120, Z, 0, -0.55, 540, 1000, 1.25);
-      var sz = (2 + Math.min(1.2, glow) * 5) * P[3];
-      g.fillStyle = glow > 0.55 ? ACC : c.fg(Math.min(0.95, 0.15 + 0.6 * P[3] + glow));
-      g.beginPath(); g.arc(P[0], P[1], Math.max(0.8, sz), 0, Math.PI * 2); g.fill();
-    }
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 150px RMHelv, Arial, sans-serif'; halo(c.st.el + ' M', 540, 1560, c.bg, 12);
-    g.fillStyle = ACC; g.font = '700 28px RMHelv, Arial, sans-serif'; halo(c.st.hr + ' BPM', 540, 1610, c.bg);
-    g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 540, 262);
-    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 300); halo(c.st.km + ' KM · ' + c.st.pace + ' /KM', 540, 1656, c.bg);
-  };
-  VIS.dotterrain.own = true;
-  VIS.square = function (c) {
-    var sp = 36, cx = 540, cy = 860, waves = c.kicks(2.2);
-    // 거리 = max(|dx|, |dy|) → 물결이 사각형으로. 킥이 셀수록·심박이 높을수록 칸이 꽉 참
-    for (var y = 320; y <= 1600; y += sp) for (var x = 18; x <= 1062; x += sp) {
-      var dist = Math.max(Math.abs(x - cx), Math.abs(y - cy)), glow = 0;
-      for (var k = 0; k < waves.length; k++) { var w = waves[k], dd = dist - w.age * (360 + 240 * w.int), kk = Math.exp(-dd * dd / 900) * (1 - w.age / 2.2); glow += kk * (w.int + 0.5) * w.v; }
-      var sz = 3 + Math.min(1, glow) * 22;
-      g.fillStyle = glow > 0.55 ? ACC : c.fg(0.16 + Math.min(0.75, glow));
-      g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-    }
-    g.fillStyle = c.bg; g.fillRect(cx - 150, cy - 90, 300, 180);
-    var MONO = '"JetBrains Mono", "Space Mono", monospace';
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '300 120px ' + MONO; g.fillText(String(c.st.hr), cx, cy + 40);
-    g.fillStyle = ACC; g.font = '500 22px ' + MONO; g.fillText(c.live ? 'BPM' : 'AVG BPM', cx, cy + 76);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '500 24px ' + MONO; g.fillText('MY_HEART_MADE_THIS_BEAT', 72, 262);
-    g.fillStyle = c.fg(0.6); g.fillText(c.sub.toUpperCase().replace(/ · /g, '  '), 72, 298); g.fillText('KM ' + c.st.km + '  PACE ' + c.st.pace + '  ELEV ' + c.st.el, 72, 1650);
-  };
-  VIS.square.own = true;
   VIS.rain = function (c) {
     var u = c.u, sp = 26, LIFE = 2.8, D2 = score ? score.D : 30, waves = c.kicks(LIFE);
     // 킥마다 물방울 하나: 가로 = 그 순간 페이스, 세로 = 기록 진행(위→아래), 크기 = 킥 세기 × 심박
@@ -1220,6 +1153,39 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; halo(c.sub, 72, 336, c.bg);
   };
   VIS.rain.own = true;
+  // ----- 코스맵: 실제 GPS 경로 (없으면 예시 경로) -----
+  function routeXY(d, cx, cy, S) { var rt = d.route || DEMO_ROUTE; return function (s) { var r = rt(clamp(s, 0, 1)); return [cx + r[0] * S, cy + r[1] * S]; }; }
+  VIS.routedraw = function (c) {
+    var u = c.u, d = data, KM = num(d.rec.km) || 10, P = routeXY(d, 540, 840, d.route ? 440 : 470);
+    // 전체 코스는 얇게, 지나온 곳은 그때 심박만큼 굵게, 그리는 머리에는 오렌지 꼬리
+    g.lineCap = 'round'; g.beginPath(); for (var i = 0; i <= 400; i++) { var q = P(i / 400); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.18); g.lineWidth = 1.5; g.stroke();
+    for (var j = 0; j < 500 * u; j++) { var a = P(j / 500), b = P((j + 1) / 500), h = c.I(j / 500), tail = Math.max(0, 1 - (u - j / 500) / 0.06); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tail > 0 ? ACC : c.fg(0.4 + 0.5 * h); g.lineWidth = 2 + h * 12 + tail * 4; g.stroke(); }
+    var stepK = KM > 30 ? 5 : KM > 15 ? 2 : 1;
+    for (var km = stepK; km < KM; km += stepK) { var q2 = P(km / KM), on = km / KM <= u; g.fillStyle = on ? c.fg(1) : c.fg(0.3); g.beginPath(); g.arc(q2[0], q2[1], 6, 0, Math.PI * 2); g.fill(); g.font = '500 20px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(km), q2[0] + 12, q2[1] - 10); }
+    var hd = P(u); c.kicks(1).forEach(function (bt) { g.beginPath(); g.arc(hd[0], hd[1], 12 + bt.age * (50 + 60 * bt.int), 0, Math.PI * 2); g.strokeStyle = c.fg(0.6 * bt.v * (1 - bt.age)); g.lineWidth = 1.2; g.stroke(); });
+    g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], 12 + 6 * c.kp, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = c.fg(0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(980, 420); g.lineTo(980, 360); g.stroke(); g.fillStyle = c.fg(0.6); g.font = '500 22px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText('N', 980, 346);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 262);
+    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
+    g.fillStyle = c.fg(1); g.font = '400 180px RMAnton, Impact, sans-serif'; halo(c.st.km, 60, 1620, c.bg, 12); var w0 = g.measureText(c.st.km).width; g.fillStyle = ACC; g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText('KM', 72 + w0, 1620);
+    g.textAlign = 'right'; g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText('선 굵기 = 심박 · ' + c.st.hr + ' BPM', 1008, 1668);
+  };
+  VIS.routedraw.own = true;
+  VIS.routewall = function (c) {
+    var u = c.u, d = data, rt = d.route || DEMO_ROUTE, ry = c.time * 0.15, rx = 0.62, S = 430;
+    // 바닥 = 코스, 세로선 높이 = 그 지점 심박. 지나온 구간만 벽이 서고, 지금 위치는 킥마다 솟음
+    var Pg = function (s, h) { var r = rt(clamp(s, 0, 1)); return proj(r[0] * S, -h, r[1] * S, ry, rx, 540, 930, 1); };
+    g.beginPath(); for (var i = 0; i <= 300; i++) { var q = Pg(i / 300, 0); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.3); g.lineWidth = 1.5; g.stroke();
+    var top = [];
+    for (var j = 0; j <= 260 * u; j++) { var s2 = j / 260, h = 40 + c.I(s2) * 320 + (Math.abs(s2 - u) < 0.012 ? 70 * c.kp : 0), a = Pg(s2, 0), b = Pg(s2, h); top.push(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.12 + 0.5 * c.I(s2)); g.lineWidth = 1; g.stroke(); }
+    g.beginPath(); top.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke();
+    if (top.length) { var t = top[top.length - 1]; g.fillStyle = ACC; g.beginPath(); g.arc(t[0], t[1], 9 + 6 * c.kp, 0, Math.PI * 2); g.fill(); }
+    var MONO = '"JetBrains Mono", "Space Mono", monospace';
+    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 540, 262);
+    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 300);
+    g.fillStyle = c.fg(1); g.font = '200 150px ' + MONO; halo(String(c.st.hr), 540, 1590, c.bg, 12); g.fillStyle = ACC; g.font = '500 24px ' + MONO; g.fillText((c.live ? 'BPM · ' : 'AVG BPM · ') + c.st.km + ' KM', 540, 1636);
+  };
+  VIS.routewall.own = true;
   // 악보에서 '들리는 킥'만 뽑음 (스타일마다 킥 악기가 다름). 세기는 0–1로 맞추고, 그 순간의 심박 강도를 함께 둠
   function kicksOf(sc) {
     if (sc._kicks) return sc._kicks;
