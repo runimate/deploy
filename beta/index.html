@@ -247,11 +247,12 @@ body.feLock .overlay{z-index:950}
       <span class="hub-t">2026<br>연말 결산<br>만들기</span>
       <span class="hub-a" aria-hidden="true">→</span>
     </a>
-    <a class="hub hub-p" href="/beta/pulse/">
+    <!-- PULSE TO BEAT: 화면 정리 전까지 잠시 비활성 (원래 링크 /beta/pulse/) -->
+    <div class="hub hub-p hub-off" aria-disabled="true">
       <span class="hub-k">PULSE<br>TO BEAT</span>
       <span class="hub-t">러닝기록으로<br>만드는 비트</span>
-      <span class="hub-a" aria-hidden="true">→</span>
-    </a>
+      <span class="hub-soon">COMING SOON</span>
+    </div>
   </div>
   <style>
   .hubs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
@@ -263,6 +264,10 @@ body.feLock .overlay{z-index:950}
   .hub-t{font:800 clamp(17px,5.2vw,24px)/1.18 RMInter,-apple-system,sans-serif;letter-spacing:-.02em}
   .hub-a{position:absolute;right:12px;top:10px;font:800 20px RMInter,sans-serif}
   .hub:active{transform:translateY(1px)}
+  .hub-off{cursor:not-allowed}
+  .hub-off .hub-k,.hub-off .hub-t{opacity:.4}
+  .hub-off:active{transform:none}
+  .hub-soon{position:absolute;right:-6px;top:10px;transform:rotate(5deg);background:#FC4C02;color:#111;padding:3px 8px;font:800 10px RMInter,-apple-system,sans-serif;letter-spacing:.04em}
   </style>
 
   <!-- 1. 기록 불러오기 -->
