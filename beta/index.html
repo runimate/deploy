@@ -229,11 +229,30 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
 
-  <!-- 연말 결산 (베타) -->
-  <a href="/beta/wrapped/" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 0;padding:12px 14px;background:#FC4C02;color:#111;border:1.5px solid #111;text-decoration:none;font:800 14px RMInter,-apple-system,sans-serif"><span>2026 연말 결산 만들기 <span style="font:700 11px RMHelv,Arial,sans-serif;letter-spacing:.04em">· RUNIMATE WRAPPED</span></span><span aria-hidden="true">→</span></a>
-
-  <!-- PULSE TO BEAT (베타) -->
-  <a href="/beta/pulse/" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 0;padding:12px 14px;background:#111;color:#EFEBE3;border:1.5px solid #111;text-decoration:none;font:800 14px RMInter,-apple-system,sans-serif"><span>내 기록으로 30초 비트 만들기 <span style="font:700 11px RMHelv,Arial,sans-serif;letter-spacing:.04em;color:#FC4C02">· PULSE TO BEAT</span></span><span aria-hidden="true">→</span></a>
+  <!-- 메뉴: 연말 결산 / PULSE TO BEAT (베타) -->
+  <div class="hubs">
+    <a class="hub hub-w" href="/beta/wrapped/">
+      <span class="hub-k">RUNIMATE<br>WRAPPED</span>
+      <span class="hub-t">2026<br>연말 결산<br>만들기</span>
+      <span class="hub-a" aria-hidden="true">→</span>
+    </a>
+    <a class="hub hub-p" href="/beta/pulse/">
+      <span class="hub-k">PULSE<br>TO BEAT</span>
+      <span class="hub-t">내 기록으로<br>30초 비트<br>만들기</span>
+      <span class="hub-a" aria-hidden="true">→</span>
+    </a>
+  </div>
+  <style>
+  .hubs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+  .hub{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.08;padding:14px 14px 16px;border:1.5px solid #111;text-decoration:none;overflow:hidden}
+  .hub-w{background:#FC4C02;color:#111}
+  .hub-p{background:#111;color:#EFEBE3}
+  .hub-k{font:700 11px/1.15 RMHelv,Arial,sans-serif;letter-spacing:.05em}
+  .hub-p .hub-k{color:#FC4C02}
+  .hub-t{font:800 clamp(17px,5.2vw,24px)/1.18 RMInter,-apple-system,sans-serif;letter-spacing:-.02em}
+  .hub-a{position:absolute;right:12px;top:10px;font:800 20px RMInter,sans-serif}
+  .hub:active{transform:translateY(1px)}
+  </style>
 
   <!-- 1. 기록 불러오기 -->
   <h2 class="step"><span class="n">01</span>기록 불러오기</h2>
