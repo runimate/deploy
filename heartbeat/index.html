@@ -198,7 +198,12 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <span class="tt" id="tt">0:00 / 0:30</span>
   </div>
   <div class="card" style="margin:12px 0">
-    <p class="lab" style="margin-top:0">비주얼</p>
+    <p class="lab" style="margin-top:0">영상 비율</p>
+    <div class="opts" role="group" aria-label="영상 비율">
+      <button type="button" data-ratio="r34" aria-pressed="false">피드 3:4</button>
+      <button type="button" data-ratio="r916" aria-pressed="true">릴스 9:16</button>
+    </div>
+    <p class="lab">비주얼</p>
     <div class="opts g4" role="group" aria-label="비주얼">
       <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
       <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
@@ -981,7 +986,23 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // 화면 (1080×1920, 릴스 안전 영역: 위 220 / 아래 380)
   // 1px 헤어라인 그래프를 겹쳐 3D로 돌림 · 심장 박동에 맞춰 커졌다 작아짐
   // =========================================================
-  var cv = $('view'), g = cv.getContext('2d');
+  // 그리기는 항상 1080×1920 원본(full)에 하고, 화면/영상 캔버스(cv)에는 고른 비율만큼 잘라서 옮김
+  // 3:4 피드는 릴스 안전 영역(위 220 / 아래 380) 안쪽 내용이 다 들어가게 가운데를 자름
+  var cv = $('view'), full = document.createElement('canvas'); full.width = 1080; full.height = 1920;
+  var g = full.getContext('2d'), vg = cv.getContext('2d');
+  // 3:4: 비주얼마다 내용이 있는 세로 구간 [위, 아래]. 1440보다 길면 살짝 줄여서 다 넣고 양옆은 배경색으로 채움
+  var FEED_BOX = { strata: [170, 1610], terrain: [170, 1610], ripple: [170, 1705], tunnel: [170, 1705], coaster: [160, 1795], rain: [195, 1690],
+    routedraw: [175, 1700], routewall: [170, 1660], deck: [170, 1610], lines3: [180, 1650] };
+  var ratio = 'r916';
+  function blit() {
+    if (ratio === 'r916') { if (cv.height !== 1920) cv.height = 1920; vg.drawImage(full, 0, 0); return; }
+    if (cv.height !== 1440) cv.height = 1440;
+    var bx = FEED_BOX[vis] || [170, 1610], y0 = bx[0], h = bx[1] - bx[0];
+    if (h < 1440) { y0 -= (1440 - h) / 2; h = 1440; }
+    var k = 1440 / h, w = 1080 * k;
+    vg.fillStyle = TH().bg; vg.fillRect(0, 0, 1080, 1440);
+    vg.drawImage(full, 0, y0, 1080, h, (1080 - w) / 2, 0, w, 1440);
+  }
   function TH() { return theme === 'dark' ? { bg: '#262626', fg: '238,238,232' } : { bg: '#E7E4DE', fg: '22,22,22' }; }
   var ACC = '#FC4C02';
   // 카메라 줌: (fx, fy)를 화면 (tx, ty)에 두고 Z배 확대. 끝나면 g.restore()
@@ -1436,7 +1457,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
         if (onEnd) { var f = onEnd; onEnd = null; f(); }
       } else $('tt').textContent = fmtT(clamp(t, 0, score.D)) + ' / ' + fmtT(score.D);
     }
-    draw(clamp(t, 0, score ? score.D : 0), live && playing);
+    draw(clamp(t, 0, score ? score.D : 0), live && playing); blit();
     $('stage').style.background = TH().bg;
     requestAnimationFrame(loop);
   }
@@ -1637,6 +1658,14 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   $('btnPlay').addEventListener('click', toggle);
   $('btnPlay2').addEventListener('click', toggle);
   cv.addEventListener('click', toggle);
+  document.querySelectorAll('[data-ratio]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!$('ov').classList.contains('hidden')) return; // 녹화 중엔 비율 고정
+      ratio = b.dataset.ratio;
+      document.querySelectorAll('[data-ratio]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      blit();
+    });
+  });
 
   // 시작: 본 앱에서 이미 불러온 기록이 있으면 그대로 씀
   ['strava', 'garmin', 'coros'].forEach(function (k) { try { lists[k] = JSON.parse(sessionStorage.getItem('runimate_' + k + '_data') || '[]') || []; } catch (e) {} });
