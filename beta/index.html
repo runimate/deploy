@@ -2449,14 +2449,14 @@ body.feLock .overlay{z-index:950}
   };
 
   // 05 TICKER — Heros 큰 글자 4줄. 천천히 줌아웃(잘린 첫 글자가 들어옴) + 왼쪽은 흐리고 오른쪽은 선명 (사람은 맨 앞 선명)
-  var tkA = document.createElement('canvas'), tkB = document.createElement('canvas'), tkC = document.createElement('canvas');
+  var tkA = document.createElement('canvas'), tkB = document.createElement('canvas'), tkC = document.createElement('canvas'), tkD = document.createElement('canvas');
   Lay.cTicker = {
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
       var ink = cutInk(), m = c.getTransform(), W = c.canvas.width, H = c.canvas.height;
       if (tkA.width !== W || tkA.height !== H) { tkA.width = tkB.width = W; tkA.height = tkB.height = H; }
-      var fs = Math.round(f.W * 0.19), lh = fs * 0.88, top = f.H * 0.06 + fs * 0.74, x0 = 10;
+      var fs = Math.round(f.W * 0.225), lh = fs * 0.9, top = f.H * 0.05 + fs * 0.74, x0 = 4;
       var rows = ['DISTANCE', v.dist + 'km', 'PACE ' + v.pace, 'TIME ' + v.time];
       var z = 1 + 0.12 * (1 - ease(t / 7000)), cx = f.W / 2, cy = top + lh * 1.2, e = ease(t / 700);
       // A: 선명한 글자
@@ -2464,9 +2464,15 @@ body.feLock .overlay{z-index:950}
       a.setTransform(m); a.translate(cx, cy); a.scale(z, z); a.translate(-cx, -cy);
       rows.forEach(function (r, i) { text(a, r, x0, top + i * lh, HELV(fs), ink, 'left', -fs * 0.02); });
       // B: 흐린 글자 (작게 줄였다가 늘림 — 사파리에서도 되는 방식)
-      var bw = Math.max(8, Math.round(W / 14)), bh = Math.max(8, Math.round(H / 14));
-      if (tkC.width !== bw || tkC.height !== bh) { tkC.width = bw; tkC.height = bh; }
-      var cc = tkC.getContext('2d'); cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, bw, bh); cc.imageSmoothingQuality = 'high'; cc.drawImage(tkA, 0, 0, bw, bh);
+      // 두 번에 나눠 줄였다가 두 번에 나눠 늘려야 덩어리 없이 부드럽게 흐려짐
+      var w1 = Math.max(8, Math.round(W / 5)), h1 = Math.max(8, Math.round(H / 5)), w2 = Math.max(4, Math.round(W / 22)), h2 = Math.max(4, Math.round(H / 22));
+      if (tkC.width !== w1 || tkC.height !== h1) { tkC.width = w1; tkC.height = h1; }
+      if (tkD.width !== w2 || tkD.height !== h2) { tkD.width = w2; tkD.height = h2; }
+      var cc = tkC.getContext('2d'), dd = tkD.getContext('2d');
+      cc.imageSmoothingEnabled = dd.imageSmoothingEnabled = true; cc.imageSmoothingQuality = dd.imageSmoothingQuality = 'high';
+      cc.clearRect(0, 0, w1, h1); cc.drawImage(tkA, 0, 0, w1, h1);
+      dd.clearRect(0, 0, w2, h2); dd.drawImage(tkC, 0, 0, w2, h2);
+      cc.clearRect(0, 0, w1, h1); cc.drawImage(tkD, 0, 0, w1, h1);
       var b = tkB.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H);
       b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high'; b.drawImage(tkC, 0, 0, W, H);
       // 왼쪽 → 오른쪽 초점 그라데이션
