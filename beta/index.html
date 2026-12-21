@@ -576,7 +576,7 @@ body.feLock .overlay{z-index:950}
     { id: 'cSide', name: 'SIDE', cut: true },
     { id: 'nkN1', name: 'NIKE RUN 1', beta: true, run: true },
     { id: 'poster', name: 'POSTER', map: true },
-    { id: 'big', name: 'BOLD' },
+    { id: 'big', name: 'BOLD', cut: true },
     { id: 'tags', name: 'STICKER' },
     { id: 'polaroid', name: 'POLAROID' },
     { id: 'scrap', name: 'SCRAP' },
@@ -594,7 +594,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { thFont: 'anton', fmt: FMT.F, layout: 'nkN1', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -2588,7 +2588,7 @@ body.feLock .overlay{z-index:950}
   // 레이아웃을 다 그린 뒤 사람만 다시 얹음 (사진과 같은 자리·변환·어둡게)
   function cutDraw(c, f) {
     var M = cutLastMG;
-    if (!M || !cut.mask || !media || media.type !== 'image' || cut.img !== media.el) return;
+    if (!M || !cut.mask || !media || media.type !== 'image' || cut.img !== media.el || !cutOK()) return;
     if (!cut.on && !cut.sel) return;
     var L = cut.lay, W = f.W * S, H = f.H * S;
     if (L.width !== W || L.height !== H) { L.width = W; L.height = H; }
@@ -2604,25 +2604,29 @@ body.feLock .overlay{z-index:950}
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(L, 0, 0); c.restore();
   }
   function cutSelHint(c, f) {
-    if (!cut.sel || exporting) return;
+    if (!cut.sel || exporting || !cutOK()) return;
     c.save(); c.fillStyle = 'rgba(11,11,11,0.82)'; rr(c, f.W / 2 - 92, f.H - 58, 184, 30, 15); c.fill();
     text(c, cut.busy ? '인물 찾는 중…' : (cut.brush === 2 ? '빼고 싶은 곳을 눌러주세요' : (cut.parts.length ? '덜 잘린 곳을 더 눌러보세요' : '내 몸을 눌러주세요')), f.W / 2, f.H - 38, '700 12px RMInter, "Apple SD Gothic Neo", sans-serif', '#F4F4F0', 'center');
     c.restore();
   }
   function cutUI() {
     if (!$('cutPick')) return;
-    var img = !!media && media.type === 'image';
+    var img = !!media && media.type === 'image', ok = cutOK();
+    if (!ok && cut.sel) cut.sel = false; // 컷아웃 안 되는 레이아웃으로 바꾸면 고르기 종료
+    $('cutPick').classList.toggle('hidden', !ok); // 안 되는 레이아웃: 사진/영상 버튼이 넓게
     $('cutPick').disabled = !img;
     $('cutPick').querySelector('.lbl').textContent = cut.mask ? '컷아웃 다시 고르기' : '컷아웃';
     $('cutDoneMini').classList.toggle('hidden', !cut.sel);
     $('cutPick').classList.toggle('on', cut.sel);
     $('cutPanel').classList.toggle('hidden', !cut.sel);
-    $('cutVideoNote').classList.toggle('hidden', !media || img);
-    $('cutOnWrap').classList.toggle('hidden', !cut.mask || cut.sel);
+    $('cutVideoNote').classList.toggle('hidden', !ok || !media || img);
+    $('cutOnWrap').classList.toggle('hidden', !ok || !cut.mask || cut.sel);
     $('cutOn').checked = cut.on;
     document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.cutbrush === cut.brush ? 'true' : 'false'); });
     $('cutUndo').disabled = !cut.parts.length; $('cutClear').disabled = !cut.parts.length;
   }
+  // 컷아웃을 지원하는 레이아웃 (LAYOUTS의 cut: true) — 아니면 컷아웃 버튼을 숨기고 사람도 다시 얹지 않음
+  function cutOK() { if (mode === 'monthly') return false; var l = LAYOUTS.filter(function (x) { return x.id === st.layout; })[0]; return !!(l && l.cut); }
   function cutFinish() { cut.sel = false; cut.on = !!cut.mask; cutUI(); }
   function initCutUI() {
     if (!$('cutPick')) return;
@@ -2876,7 +2880,7 @@ body.feLock .overlay{z-index:950}
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'); });
     buildChips(); if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', m === 'monthly');
-    setLayout(m === 'monthly' ? 'mcal' : 'nkN1');
+    setLayout(m === 'monthly' ? 'mcal' : LAYOUTS[0].id);
     renderList(); onRecordChanged();
   }
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -3394,6 +3398,7 @@ body.feLock .overlay{z-index:950}
     var isCut = /^c[A-Z]/.test(id); if (isCut) loadCutFonts();
     $('numColorWrap').classList.toggle('hidden', id !== 'big' && id !== 'mbold' && id !== 'mmag' && !isCut);
     if ($('cutLayHint')) $('cutLayHint').classList.toggle('hidden', !isCut);
+    if (typeof cutUI === 'function') cutUI();
     $('thFontWrap').classList.toggle('hidden', id !== 'cThrough');
     $('themeWrap').classList.toggle('hidden', id !== 'bento');
     $('acgInkWrap').classList.toggle('hidden', !isAcg());
@@ -3427,7 +3432,7 @@ body.feLock .overlay{z-index:950}
     $('mapNote').classList.toggle('hidden', !msg || mode === 'monthly');
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
     if (isMap() && curBtn && curBtn.disabled) setLayout(/^nk/.test(st.layout) || current().type === 'run' ? 'nkN1' : 'big');
-    if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : 'nkN1'); // 러닝 기록으로 돌아오면 NIKE RUN 1
+    if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : LAYOUTS[0].id); // 러닝 기록으로 돌아오면 맨 앞 레이아웃
   }
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -3954,7 +3959,7 @@ body.feLock .overlay{z-index:950}
       restartAnim();
     });
   });
-  setLayout('nkN1'); // 기본 NIKE RUN 1
+  setLayout(LAYOUTS[0].id); // 처음 들어오면 맨 앞 레이아웃(TICKER)이 선택된 상태
   updateAcgAvailability();
   Promise.all([
     document.fonts.load('40px RMAnton'), document.fonts.load('20px RMMarker'), document.fonts.load('700 20px RMHelv'), document.fonts.load('700 20px RMHerosCn'), document.fonts.load('400 20px RMHelv'), document.fonts.load('20px RMOpera'), document.fonts.load('20px RMEX'), document.fonts.load('20px RMMegan'), document.fonts.load('20px RMImprint'), document.fonts.load('20px RMGothic'),
