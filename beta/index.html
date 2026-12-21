@@ -2448,40 +2448,28 @@ body.feLock .overlay{z-index:950}
     }
   };
 
-  // 05 TICKER — Heros 큰 글자 4줄. 천천히 줌아웃(잘린 첫 글자가 들어옴) + 왼쪽은 흐리고 오른쪽은 선명 (사람은 맨 앞 선명)
-  var tkA = document.createElement('canvas'), tkB = document.createElement('canvas'), tkC = document.createElement('canvas'), tkD = document.createElement('canvas');
+  // 05 TICKER — 레퍼런스: Heros 큰 글자 4줄이 좌우로 흐름 (1·3줄 왼쪽→오른쪽, 2·4줄 오른쪽→왼쪽)
+  //   크기·간격은 레퍼런스(3:4) 기준: 글자 높이 ≈ 폭의 15.6%, 줄 간격 ≈ 폭의 23%, 4줄 묶음 가운데 ≈ 높이의 47%
   Lay.cTicker = {
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
-      var ink = cutInk(), m = c.getTransform(), W = c.canvas.width, H = c.canvas.height;
-      if (tkA.width !== W || tkA.height !== H) { tkA.width = tkB.width = W; tkA.height = tkB.height = H; }
-      var fs = Math.round(f.W * 0.2), lh = fs * 0.92, top = f.H * 0.06 + fs * 0.74, x0 = 3;
-      var rows = ['DISTANCE', v.dist + 'km', 'PACE ' + v.pace, 'TIME ' + v.time];
-      var z = 1 + 0.12 * (1 - ease(t / 7000)), cx = f.W / 2, cy = top + lh * 1.2, e = ease(t / 700);
-      // A: 선명한 글자
-      var a = tkA.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, W, H);
-      a.setTransform(m); a.translate(cx, cy); a.scale(z, z); a.translate(-cx, -cy);
-      rows.forEach(function (r, i) { text(a, r, x0, top + i * lh, HELV(fs), ink, 'left', -fs * 0.02); });
-      // B: 흐린 글자 (작게 줄였다가 늘림 — 사파리에서도 되는 방식)
-      // 두 번에 나눠 줄였다가 두 번에 나눠 늘려야 덩어리 없이 부드럽게 흐려짐
-      var w1 = Math.max(8, Math.round(W / 5)), h1 = Math.max(8, Math.round(H / 5)), w2 = Math.max(4, Math.round(W / 22)), h2 = Math.max(4, Math.round(H / 22));
-      if (tkC.width !== w1 || tkC.height !== h1) { tkC.width = w1; tkC.height = h1; }
-      if (tkD.width !== w2 || tkD.height !== h2) { tkD.width = w2; tkD.height = h2; }
-      var cc = tkC.getContext('2d'), dd = tkD.getContext('2d');
-      cc.imageSmoothingEnabled = dd.imageSmoothingEnabled = true; cc.imageSmoothingQuality = dd.imageSmoothingQuality = 'high';
-      cc.clearRect(0, 0, w1, h1); cc.drawImage(tkA, 0, 0, w1, h1);
-      dd.clearRect(0, 0, w2, h2); dd.drawImage(tkC, 0, 0, w2, h2);
-      cc.clearRect(0, 0, w1, h1); cc.drawImage(tkD, 0, 0, w1, h1);
-      var b = tkB.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H);
-      b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high'; b.drawImage(tkC, 0, 0, W, H);
-      // 왼쪽 → 오른쪽 초점 그라데이션
-      var gx0 = W * 0.18, gx1 = W * 0.62;
-      var gB = b.createLinearGradient(gx0, 0, gx1, 0); gB.addColorStop(0, 'rgba(0,0,0,1)'); gB.addColorStop(1, 'rgba(0,0,0,0)');
-      b.globalCompositeOperation = 'destination-in'; b.fillStyle = gB; b.fillRect(0, 0, W, H);
-      var gA = a.createLinearGradient(gx0, 0, gx1, 0); gA.addColorStop(0, 'rgba(0,0,0,1)'); gA.addColorStop(1, 'rgba(0,0,0,0)');
-      a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'destination-out'; a.fillStyle = gA; a.fillRect(0, 0, W, H);
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= e; c.drawImage(tkB, 0, 0); c.drawImage(tkB, 0, 0); c.drawImage(tkA, 0, 0); c.restore(); // 흐린 쪽은 두 번 얹어서 번지는 빛처럼 밝게
+      var ink = cutInk(), F = vals(d, 1), cap = f.W * 0.156, fs = cap / 0.72, pitch = f.W * 0.233;
+      var mid = f.H * 0.47, base0 = mid - pitch * 1.5 + cap / 2, gap = fs * 0.3, speed = 0.028; // 디자인 단위/ms
+      var rows = [
+        { s: 'DISTANCE', fin: 'DISTANCE', dir: 1 },
+        { s: v.dist + 'km', fin: F.dist + 'km', dir: -1 },
+        { s: 'PACE ' + v.pace, fin: 'PACE ' + F.pace, dir: 1 },
+        { s: 'TIME ' + v.time, fin: 'TIME ' + F.time, dir: -1 }
+      ];
+      rows.forEach(function (r, i) {
+        var e = ease((t - i * 90) / 700); if (e <= 0) return;
+        var slot = measure(c, r.fin, HELV(fs), -fs * 0.02) + gap, off = (t * speed) % slot;
+        var x = r.dir > 0 ? -slot + off : -off, y = base0 + i * pitch;
+        c.save(); c.globalAlpha *= e;
+        for (; x < f.W; x += slot) text(c, r.s, x, y, HELV(fs), ink, 'left', -fs * 0.02);
+        c.restore();
+      });
     }
   };
 
