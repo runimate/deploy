@@ -105,7 +105,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <style>
 .authorRow{display:flex;justify-content:space-between;align-items:center;border-bottom:var(--bw) solid var(--line);padding-bottom:8px}
 .authorRow .rm-author{border:0;padding:0;margin:0}
-.wbig{font:400 44px/0.9 RMAnton,Impact,sans-serif;letter-spacing:0;margin:18px 0 6px}
+.wbig{font:400 44px/0.9 RMAnton,Impact,sans-serif;letter-spacing:0;margin:18px 0 6px;white-space:nowrap;display:block;width:100%}
 .wsub{font-size:13px;color:var(--mute);line-height:1.55;margin:0 0 6px}
 .stage{padding:0;border:0;background:#262626;display:block;position:relative}
 canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;margin:0 auto;cursor:pointer}
@@ -142,7 +142,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="authorRow"><p class="rm-author">by @runarchive.js</p><span class="small" style="margin:0">TEST</span></div>
   </header>
 
-  <p class="wbig">PULSE<br>TO BEAT</p>
+  <p class="wbig" id="wbig">PULSE TO BEAT</p>
   <p class="wsub">기록 속 심박·페이스·고도를 음악으로 바꿔요. 음악의 템포가 그 순간의 내 심박수예요. 지금은 예시 기록이 들어 있어요.</p>
 
   <h2 class="step"><span class="n">01</span>기록 불러오기</h2>
@@ -1617,6 +1617,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   ['strava', 'garmin'].forEach(function (k) { try { lists[k] = JSON.parse(sessionStorage.getItem('runimate_' + k + '_data') || '[]') || []; } catch (e) {} });
   var code = new URLSearchParams(location.search).get('code');
   rollParts();
+  // 타이틀을 한 줄로 좌우 꽉 차게: 글자 폭을 재서 글자 크기를 맞춤 (화면 크기·폰트 로딩 때마다 다시)
+  function fitTitle() { var el = $('wbig'); if (!el) return; el.style.fontSize = '100px'; var w = el.scrollWidth, cw = el.clientWidth; if (w && cw) el.style.fontSize = (100 * cw / w).toFixed(2) + 'px'; }
+  fitTitle(); window.addEventListener('resize', fitTitle); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
   setRecord(demoRecord());
   if (code) { history.replaceState(null, '', location.pathname); setSrc('strava'); stravaFromCode(code); }
   else if (lists.strava.length) setSrc('strava');
