@@ -1125,12 +1125,15 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var rn = route(u); g.fillStyle = ACC; g.beginPath(); g.arc(190 + rn[0] * 0.1, 1575 + rn[1] * 0.08, 8, 0, Math.PI * 2); g.fill();
     var ex0 = 400, ew = 608, eb = 1610, eh = 130; g.beginPath(); for (var q = 0; q <= 200; q++) { var x3 = ex0 + q / 200 * ew, y3 = eb - Es(q / 200) * eh; if (q) g.lineTo(x3, y3); else g.moveTo(x3, y3); } g.strokeStyle = c.fg(0.5); g.lineWidth = 1.5; g.stroke();
     g.beginPath(); for (var q2 = 0; q2 <= 200 * u; q2++) { var x4 = ex0 + q2 / 200 * ew, y4 = eb - Es(q2 / 200) * eh; if (q2) g.lineTo(x4, y4); else g.moveTo(x4, y4); } g.strokeStyle = ACC; g.lineWidth = 2.5; g.stroke();
-    g.fillStyle = c.fg(0.55); g.font = '500 20px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText('ROUTE', 72, 1470); g.fillText('ELEVATION', ex0, 1470);
-    g.fillStyle = c.fg(1); g.font = '400 84px RMAnton, Impact, sans-serif'; g.fillText(c.st.el + ' M', 72, 1740);
-    g.textAlign = 'right'; g.fillText(String(c.st.hr), 1008, 1740); g.fillStyle = ACC; g.font = '700 24px RMHelv, Arial, sans-serif'; g.fillText('BPM', 1008, 1776);
-    g.textAlign = 'left'; g.fillStyle = c.fg(0.55); g.fillText(c.st.km + ' KM', 72, 1776);
-    g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 72, 262);
-    g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
+    var MONO = '"JetBrains Mono", "Space Mono", monospace';
+    g.fillStyle = c.fg(0.55); g.font = '500 20px ' + MONO; g.textAlign = 'left'; g.fillText('ROUTE', 72, 1470); g.fillText('ELEVATION', ex0, 1470);
+    // 아래 숫자: 왼쪽 심박 · 가운데 거리 · 오른쪽 고도 (LINES와 같은 모노 글꼴)
+    [[72, 'left', String(c.st.hr), 'BPM', true], [540, 'center', c.st.km, 'KM', false], [1008, 'right', String(c.st.el), 'M', false]].forEach(function (v) {
+      g.textAlign = v[1]; g.fillStyle = v[4] ? ACC : c.fg(1); g.font = '500 64px ' + MONO; g.fillText(v[2], v[0], 1730);
+      g.fillStyle = c.fg(0.55); g.font = '500 20px ' + MONO; g.fillText(v[3], v[0], 1764);
+    });
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 44px RMHelv, Arial, sans-serif'; g.fillText('Pulse to beat', 72, 262);
+    g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 302);
   };
   VIS.coaster.own = true;
   // ----- 점 격자 계열 (실제로 들리는 킥에 반응) -----
