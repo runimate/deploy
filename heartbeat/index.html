@@ -123,9 +123,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
 .opts button{min-width:0;min-height:46px;border:0;background:transparent;color:var(--fg);font:700 12px RMHelv,Arial,sans-serif;letter-spacing:.03em;padding:0 2px}
 .opts button+button{border-left:var(--bw) solid var(--line)}
 .opts button[aria-pressed="true"]{background:var(--inv-bg);color:var(--inv-fg)}
-.opts.g4{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
-.opts.g4 button:nth-child(n+5){border-top:var(--bw) solid var(--line)}
-.opts.g4 button:nth-child(4n+1){border-left:0}
+.opts.g4{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));border-width:var(--bw) 0 0 var(--bw)}
+.opts.g4 button,.opts.g4 button+button{border:0;border-right:var(--bw) solid var(--line);border-bottom:var(--bw) solid var(--line)}
 .lab{font:700 12px RMInter,sans-serif;color:var(--mute);margin:14px 0 6px}
 .credit{font-size:11px;color:var(--mute);line-height:1.6;margin:18px 0 0}
 </style>
@@ -202,6 +201,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-vis="routedraw" aria-pressed="false">ROUTE</button>
       <button type="button" data-vis="routewall" aria-pressed="false">WALL</button>
       <button type="button" data-vis="deck" aria-pressed="false">DECK</button>
+      <button type="button" data-vis="lines3" aria-pressed="false">3_LINES</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -1255,11 +1255,11 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     // 왼쪽 열: 루프·서치·방향 버튼 (실제 플레이어처럼)
     var btn = function (x, y, w, h, label, lit) { g.strokeStyle = c.fg(0.35); g.lineWidth = 1.5; g.strokeRect(x, y, w, h); if (lit) { g.fillStyle = c.fg(0.12); g.fillRect(x + 2, y + 2, w - 4, h - 4); } g.fillStyle = c.fg(0.55); g.font = '500 13px ' + MONO; g.textAlign = 'center'; g.fillText(label, x + w / 2, y + h / 2 + 5); };
     var lx = L;
-    g.fillStyle = c.fg(0.45); g.font = '500 13px ' + MONO; g.textAlign = 'left'; g.fillText('LOOP', lx, 858);
-    btn(lx, 866, 52, 34, 'IN', false); btn(lx + 60, 866, 52, 34, 'OUT', false);
-    g.fillText('BEAT LOOP', lx, 928); btn(lx, 936, 52, 34, '4', false); btn(lx + 60, 936, 52, 34, '8', false);
-    g.fillStyle = c.fg(0.45); g.fillText('SEARCH', lx, 1000); btn(lx, 1008, 52, 34, '◀◀', false); btn(lx + 60, 1008, 52, 34, '▶▶', false);
-    g.fillStyle = c.fg(0.45); g.fillText('DIRECTION', lx, 1072); btn(lx, 1080, 112, 30, 'FWD', true);
+    var ttl = function (txt, y) { g.fillStyle = c.fg(0.45); g.font = '500 13px ' + MONO; g.textAlign = 'center'; g.fillText(txt, lx + 56, y); }; // 버튼 묶음 가운데 정렬
+    ttl('LOOP', 858); btn(lx, 866, 52, 34, 'IN', false); btn(lx + 60, 866, 52, 34, 'OUT', false);
+    ttl('BEAT LOOP', 928); btn(lx, 936, 52, 34, '4', false); btn(lx + 60, 936, 52, 34, '8', false);
+    ttl('SEARCH', 1000); btn(lx, 1008, 52, 34, '◀◀', false); btn(lx + 60, 1008, 52, 34, '▶▶', false);
+    ttl('DIRECTION', 1072); btn(lx, 1080, 112, 30, 'FWD', true);
     // CUE · PLAY: 재생 중에는 PLAY 링이 천천히 숨 쉬듯 점멸, 정지 중에는 CUE가 깜빡
     var breathe = 0.5 + 0.5 * Math.sin(c.time * 2.4), blink = Math.sin(c.time * 5) > 0 ? 1 : 0.25;
     var cueY = 1300, playY = 1440, br = 52, bxC = lx + 56;
@@ -1280,9 +1280,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     // 가운데 라벨: 원판은 돌고(표시 막대), 글자는 고정
     var lr = 118 * (1 + 0.04 * kp); g.beginPath(); g.arc(jx, jy, lr, 0, Math.PI * 2); g.fillStyle = ACC; g.fill();
     g.save(); g.translate(jx, jy); g.rotate(ang); g.fillStyle = 'rgba(17,17,17,0.85)'; g.fillRect(-2, -lr + 6, 4, 22); g.restore();
-    g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '400 60px RMAnton, Impact, sans-serif'; g.fillText(c.st.km, jx, jy + 8); g.font = '700 17px RMHelv, Arial, sans-serif'; g.fillText('KM · ' + c.st.pace + ' /KM', jx, jy + 40);
-    g.font = '700 14px RMHelv, Arial, sans-serif'; g.fillText(c.live ? 'PLAYING' : 'READY', jx, jy - 56);
-    g.beginPath(); g.arc(jx, jy, 7, 0, Math.PI * 2); g.fillStyle = c.bg; g.fill();
+    // 거리 숫자를 원의 정중앙에 (위·아래 글자는 그 바깥)
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 64px RMAnton, Impact, sans-serif'; g.fillText(c.st.km, jx, jy + 2);
+    g.font = '700 16px RMHelv, Arial, sans-serif'; g.fillText('KM · ' + c.st.pace + ' /KM', jx, jy + 50); g.font = '700 14px RMHelv, Arial, sans-serif'; g.fillText(c.live ? 'PLAYING' : 'READY', jx, jy - 52);
+    g.textBaseline = 'alphabetic';
     // 오른쪽: SYNC · MASTER 버튼, 템포 % 표시, 템포 페이더(손잡이 = 페이스)
     var fx = 975; btn(fx - 50, 840, 100, 30, 'SYNC', false); btn(fx - 50, 878, 100, 30, 'MASTER', live);
     var pct = (c.P(u) - 0.5) * 16; g.fillStyle = c.fg(0.45); g.font = '500 13px ' + MONO; g.textAlign = 'center'; g.fillText('TEMPO ±8', fx, 934);
@@ -1293,6 +1294,34 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.fg(0.45); g.font = '500 13px ' + MONO; g.fillText('PACE', fx, fy1 + 30);
   };
   VIS.deck.own = true;
+  // ----- 3_LINES: 세 그래프를 앞뒤로 겹쳐 세우고 3D 카메라로 (시작 후 줌인) -----
+  VIS.lines3 = function (c) {
+    var u = c.u, cx = 540, cy = 860, live = c.live, tt = live ? c.tl : 0;
+    var zin = live ? smooth01(tt / 3.5) : 0; // 재생 후 3.5초 동안 멀리서 다가옴
+    var ry = -0.55 + Math.sin(c.time * 0.22) * 0.5, rx = 0.32 + Math.sin(c.time * 0.17) * 0.1, S = (0.55 + 0.4 * zin) + 0.1 * zin * Math.sin(c.time * 0.13);
+    var MONO = '"JetBrains Mono", "Space Mono", monospace';
+    var LAY = [['HEART RATE', c.I, 180], ['PACE', c.P, 0], ['ELEVATION', c.E, -180]];
+    var X = function (uu) { return (uu - 0.5) * 720; }, H = 300, P = function (x, y, z) { return proj(x, y, z, ry, rx, cx, cy, S); };
+    for (var gx = -360; gx <= 360; gx += 72) { var a = P(gx, 160, -260), b = P(gx, 160, 260); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.07); g.lineWidth = 1; g.stroke(); }
+    for (var gz = -260; gz <= 260; gz += 65) { var a2 = P(-360, 160, gz), b2 = P(360, 160, gz); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.strokeStyle = c.fg(0.07); g.stroke(); }
+    LAY.slice().reverse().forEach(function (ly) {
+      var z = ly[2], f = ly[1], Yv = function (uu) { return 160 - f(uu) * H; }, done = live ? u : 0;
+      for (var i = 0; i <= 120 * done; i += 2) { var uu = i / 120, t1 = P(X(uu), Yv(uu), z), t2 = P(X(uu), 160, z); g.beginPath(); g.moveTo(t1[0], t1[1]); g.lineTo(t2[0], t2[1]); g.strokeStyle = 'rgba(252,76,2,0.16)'; g.lineWidth = 1; g.stroke(); }
+      g.beginPath(); for (var j = 0; j <= 300; j++) { var u2 = j / 300, q = P(X(u2), Yv(u2), z); if (j) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.22); g.lineWidth = 1.5; g.stroke();
+      if (done > 0) { g.beginPath(); for (var j2 = 0; j2 <= 300 * done; j2++) { var u3 = j2 / 300, q2 = P(X(u3), Yv(u3), z); if (j2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); } g.strokeStyle = ACC; g.lineWidth = z > 0 ? 3 + 1.5 * c.kp : 2; g.stroke(); }
+      var hd = P(X(done), Yv(done), z); g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], z > 0 ? 8 + 5 * c.kp : 6, 0, Math.PI * 2); g.fill();
+      var lb = P(X(0) - 16, Yv(0), z); g.textAlign = 'right'; g.fillStyle = c.fg(0.55); g.font = '500 18px ' + MONO; g.fillText(ly[0], lb[0], lb[1] - 8);
+    });
+    var up = live ? u : 0, p1 = P(X(up), 160, -200), p2 = P(X(up), 160, 200), p3 = P(X(up), -160, 200), p4 = P(X(up), -160, -200);
+    g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.lineTo(p4[0], p4[1]); g.closePath(); g.fillStyle = c.fg(0.04); g.fill(); g.strokeStyle = c.fg(0.35); g.lineWidth = 1; g.stroke();
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 44px RMHelv, Arial, sans-serif'; g.fillText('Pulse to beat', 72, 262);
+    g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 302);
+    [[72, 'left', String(c.st.hr), 'BPM', true], [540, 'center', c.st.pace, '/KM', false], [1008, 'right', String(c.st.el), 'M', false]].forEach(function (v) {
+      g.textAlign = v[1]; g.fillStyle = v[4] ? ACC : c.fg(1); g.font = '500 64px ' + MONO; g.fillText(v[2], v[0], 1560);
+      g.fillStyle = c.fg(0.55); g.font = '500 20px ' + MONO; g.fillText(v[3], v[0], 1594);
+    });
+  };
+  VIS.lines3.own = true;
   // 악보에서 '들리는 킥'만 뽑음 (스타일마다 킥 악기가 다름). 세기는 0–1로 맞추고, 그 순간의 심박 강도를 함께 둠
   function kicksOf(sc) {
     if (sc._kicks) return sc._kicks;
