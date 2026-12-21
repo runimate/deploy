@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>RUNIMATE SOUND TEST</title>
+<title>PULSE TO BEAT — RUNIMATE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@200;300;500&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
@@ -143,7 +143,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="authorRow"><p class="rm-author">by @runarchive.js</p><span class="small" style="margin:0">TEST</span></div>
   </header>
 
-  <p class="wbig">MY HEART<br>MADE THIS BEAT</p>
+  <p class="wbig">PULSE<br>TO BEAT</p>
   <p class="wsub">기록 속 심박·페이스·고도를 음악으로 바꿔요. 음악의 템포가 그 순간의 내 심박수예요. 지금은 예시 기록이 들어 있어요.</p>
 
   <h2 class="step"><span class="n">01</span>기록 불러오기</h2>
@@ -1044,7 +1044,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (box) { g.fillStyle = c.bg; g.fillRect(56, 1300, 640, 330); g.fillRect(56, 200, 968, 120); }
     g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = 'italic 300px "Instrument Serif", Georgia, serif'; halo(String(c.st.hr), 60, 1560, c.bg, 16);
     g.font = 'italic 44px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; halo(c.live ? 'beats per minute' : 'average beats per minute', 72, 1612, c.bg);
-    g.fillStyle = c.fg(1); g.font = '400 64px "Instrument Serif", Georgia, serif'; halo('My heart made this beat', 72, 290, c.bg);
+    g.fillStyle = c.fg(1); g.font = '400 64px "Instrument Serif", Georgia, serif'; halo('Pulse to beat', 72, 290, c.bg);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.textAlign = 'right';
     halo(c.st.km + ' km · ' + c.st.pace + ' /km · ' + c.st.el + ' m', 1008, 1606, c.bg);
     g.textAlign = 'left'; halo(c.sub, 72, 336, c.bg);
@@ -1129,7 +1129,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.fg(1); g.font = '400 84px RMAnton, Impact, sans-serif'; g.fillText(c.st.el + ' M', 72, 1740);
     g.textAlign = 'right'; g.fillText(String(c.st.hr), 1008, 1740); g.fillStyle = ACC; g.font = '700 24px RMHelv, Arial, sans-serif'; g.fillText('BPM', 1008, 1776);
     g.textAlign = 'left'; g.fillStyle = c.fg(0.55); g.fillText(c.st.km + ' KM', 72, 1776);
-    g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 262);
+    g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 72, 262);
     g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
   };
   VIS.coaster.own = true;
@@ -1147,7 +1147,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     }
     g.textAlign = 'right'; g.fillStyle = c.fg(1); g.font = 'italic 220px "Instrument Serif", Georgia, serif'; halo(String(c.st.hr), 1010, 1600, c.bg, 14);
     g.font = 'italic 40px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; halo('beats, falling like rain', 1010, 1650, c.bg);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '400 60px "Instrument Serif", Georgia, serif'; halo('My heart made this beat', 72, 290, c.bg);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '400 60px "Instrument Serif", Georgia, serif'; halo('Pulse to beat', 72, 290, c.bg);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; halo(c.sub, 72, 336, c.bg);
   };
   VIS.rain.own = true;
@@ -1196,7 +1196,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     // 심박 색 범례
     var lg = g.createLinearGradient(700, 0, 1008, 0); HC.forEach(function (q, i) { lg.addColorStop(i / 4, 'rgb(' + q.join(',') + ')'); }); g.fillStyle = lg; g.fillRect(700, 1610, 308, 6);
     g.fillStyle = c.fg(0.55); g.font = '500 18px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(String(Math.round(d.hr.min || 0)), 700, 1598); g.textAlign = 'right'; g.fillText(String(Math.round(d.hr.max || 0)) + ' BPM', 1008, 1598);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 72, 262);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 72, 262);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
     g.fillStyle = c.fg(1); g.font = '400 180px RMAnton, Impact, sans-serif'; halo(c.st.km, 60, 1620, c.bg, 12); var w0 = g.measureText(c.st.km).width; g.fillStyle = ACC; g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText('KM', 72 + w0, 1620);
     g.textAlign = 'right'; g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.st.hr + ' BPM · ' + c.st.el + ' M', 1008, 1668);
@@ -1216,7 +1216,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (top.length) { var t = top[top.length - 1]; g.fillStyle = ACC; g.beginPath(); g.arc(t[0], t[1], (9 + 6 * c.kp) / Zw, 0, Math.PI * 2); g.fill(); }
     g.restore();
     var MONO = '"JetBrains Mono", "Space Mono", monospace';
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', 540, 262);
+    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 540, 262);
     g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 300);
     g.fillStyle = c.fg(1); g.font = '200 150px ' + MONO; halo(String(c.st.hr), 540, 1590, c.bg, 12); g.fillStyle = ACC; g.font = '500 24px ' + MONO; g.fillText((c.live ? 'BPM · ' : 'AVG BPM · ') + c.st.km + ' KM', 540, 1636);
   };
@@ -1283,7 +1283,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     if (VIS[vis].own) return;
     // 머리글
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.fillStyle = fg(1); g.font = '700 32px RMHelv, Arial, sans-serif'; g.fillText('MY HEART MADE THIS BEAT', L, 282);
+    g.fillStyle = fg(1); g.font = '700 32px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', L, 282);
     g.fillStyle = fg(0.62); g.font = '400 27px RMHelv, Arial, sans-serif';
     g.fillText([(r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join(' · '), L, 326);
     g.textAlign = 'right'; g.font = '700 27px RMHelv, Arial, sans-serif'; g.fillText(vis.toUpperCase(), W - L, 282);
