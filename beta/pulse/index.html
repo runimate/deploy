@@ -143,6 +143,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   </header>
 
   <p class="wbig" id="wbig">PULSE TO BEAT</p>
+  <div id="dateBox" class="hidden" style="margin:0 0 10px"><label class="fld">비주얼에 표시할 날짜<input type="text" id="dateOv" placeholder="2026.12.13" inputmode="numeric"></label></div>
   <p class="wsub">기록 속 심박·페이스·고도를 음악으로 바꿔요. 음악의 템포가 그 순간의 내 심박수예요. 지금은 예시 기록이 들어 있어요.</p>
 
   <h2 class="step"><span class="n">01</span>기록 불러오기</h2>
@@ -150,7 +151,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="seg" role="group" aria-label="데이터 소스">
       <button type="button" data-src="strava" aria-pressed="true">STRAVA</button>
       <button type="button" data-src="garmin" aria-pressed="false">GARMIN</button>
-      <button type="button" data-src="demo" aria-pressed="false">DEMO</button>
+      <button type="button" data-src="coros" aria-pressed="false">COROS</button>
     </div>
     <div id="srcStrava"><button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 기록 불러오기</button></div>
     <div id="srcGarmin" class="hidden">
@@ -161,7 +162,14 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       </div>
       <p class="small">가민은 최근 기록 8개까지만 심박 그래프가 와요.</p>
     </div>
-    <div id="srcDemo" class="hidden"><p class="small" style="margin:0">언덕 두 개가 있는 10K 트레일 예시 기록이에요.</p></div>
+    <div id="srcCoros" class="hidden">
+      <div class="stack">
+        <label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label>
+        <label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label>
+        <button type="button" class="btn primary" id="btnCoros">코로스 기록 불러오기</button>
+      </div>
+      <p class="small">코로스는 최근 기록 8개까지만 심박 그래프가 와요. 러니메이트에서 로그인하면 코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p>
+    </div>
     <p class="err" id="err"></p>
     <div class="list" id="list"></div>
     <div class="loaded" id="loaded"></div>
@@ -864,7 +872,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   var variant = 0, arpMode = 'major';
   var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'none', back = 'cajon';
   var data = null, score = null;
-  var lists = { strava: [], garmin: [] }, picked = null;
+  var lists = { strava: [], garmin: [], coros: [] }, picked = null, dateOverride = '';
   var actx = null, eng = null, dest = null, t0 = 0, playing = false, timer = 0, cursor = 0, onEnd = null;
 
   function setRecord(rec) {
@@ -1373,7 +1381,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       kp: kk0,
       u: u, p: pu.p, time: now, live: live, fg: fg, bg: th.bg, I: d.I, P: d.P, E: d.E,
       tl: live ? t : now,
-      sub: [(r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ arp: 'ARP', heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join('  ·  '),
+      sub: [(dateOverride || r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ arp: 'ARP', heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join('  ·  '),
       st: { hr: Math.round(live ? pu.hr : d.hr.avg), km: num(r0.km) ? (num(r0.km) * uu).toFixed(2) : '-', pace: d.pace ? fmtPace(d.pace(uu)) : '-', el: d.elev ? Math.round(d.elev(uu)) : '-' },
       ages: function (life) { // 지난 박동들의 경과 시간
         var out = [];
@@ -1404,7 +1412,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.fillStyle = fg(1); g.font = '700 32px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', L, 282);
     g.fillStyle = fg(0.62); g.font = '400 27px RMHelv, Arial, sans-serif';
-    g.fillText([(r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join(' · '), L, 326);
+    g.fillText([(dateOverride || r0.date || ''), num(r0.km) ? num(r0.km).toFixed(2) + ' KM' : '', ({ heart: 'HEART', techno: 'TECH', lofi: 'LO-FI' }[score.style] || score.style.toUpperCase())].filter(Boolean).join(' · '), L, 326);
     g.textAlign = 'right'; g.font = '700 27px RMHelv, Arial, sans-serif'; g.fillText(vis.toUpperCase(), W - L, 282);
     // 심박수
     g.textAlign = 'left'; g.fillStyle = fg(1); g.font = '400 236px RMAnton, Impact, sans-serif';
@@ -1509,9 +1517,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   function renderList() {
     var el = $('list'), arr = lists[src] || [];
     el.innerHTML = '';
-    if (src === 'demo') return;
-    arr.slice(0, 40).forEach(function (w) {
-      var noHr = src === 'garmin' && !(Array.isArray(w.hrProfile) && w.hrProfile.length > 2);
+        arr.slice(0, 40).forEach(function (w) {
+      var noHr = (src === 'garmin' || src === 'coros') && !(Array.isArray(w.hrProfile) && w.hrProfile.length > 2);
       var b = document.createElement('button'); b.type = 'button'; b.className = 'item'; b.disabled = noHr;
       b.setAttribute('aria-pressed', picked === w ? 'true' : 'false');
       var ty = typeOf(w);
@@ -1541,9 +1548,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     document.querySelectorAll('[data-src]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.src === s ? 'true' : 'false'); });
     $('srcStrava').classList.toggle('hidden', s !== 'strava');
     $('srcGarmin').classList.toggle('hidden', s !== 'garmin');
-    $('srcDemo').classList.toggle('hidden', s !== 'demo');
+    $('srcCoros').classList.toggle('hidden', s !== 'coros');
     showErr(''); renderList();
-    if (s === 'demo') { picked = null; setRecord(demoRecord()); }
   }
   document.querySelectorAll('[data-src]').forEach(function (b) { b.addEventListener('click', function () { setSrc(b.dataset.src); }); });
   $('btnStrava').addEventListener('click', function () {
@@ -1576,6 +1582,25 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     } catch (e) { console.error(e); showErr('서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'); }
     finally { btn.disabled = false; btn.textContent = '가민 기록 불러오기'; }
   });
+
+  $('btnCoros').addEventListener('click', async function () {
+    var email = $('cEmail').value.trim(), pw = $('cPw').value;
+    if (!email || !pw) { showErr('이메일과 비밀번호를 입력해주세요.'); return; }
+    var btn = this; btn.disabled = true; btn.textContent = '불러오는 중…'; showErr('');
+    try {
+      var res = await fetch(SERVER + '/api/coros', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pw, includeHike: true }) });
+      var json = await res.json().catch(function () { return {}; });
+      if (!res.ok || !json.success) { showErr('불러오지 못했어요. 이메일·비밀번호를 확인해주세요.'); return; }
+      try { sessionStorage.setItem('runimate_coros_data', JSON.stringify(json.data || [])); } catch (e) {}
+      lists.coros = json.data || []; renderList();
+      if (lists.coros.length && !lists.coros.some(function (w) { return Array.isArray(w.hrProfile) && w.hrProfile.length > 2; })) showErr('코로스 기록에 심박 그래프가 아직 오지 않아요.');
+    } catch (e) { console.error(e); showErr('서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'); }
+    finally { btn.disabled = false; btn.textContent = '코로스 기록 불러오기'; }
+  });
+  // 숨은 기능: 타이틀을 연속 5번 누르면 비주얼 날짜를 고칠 수 있는 칸이 열림
+  var tapN = 0, tapT = 0;
+  $('wbig').addEventListener('click', function () { var now = Date.now(); tapN = now - tapT < 700 ? tapN + 1 : 1; tapT = now; if (tapN >= 5) { tapN = 0; $('dateBox').classList.remove('hidden'); $('dateOv').focus(); } });
+  $('dateOv').addEventListener('input', function () { dateOverride = this.value.trim(); });
 
   // 사운드·화면 설정
   function group(attr, fn) {
@@ -1614,7 +1639,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   cv.addEventListener('click', toggle);
 
   // 시작: 본 앱에서 이미 불러온 기록이 있으면 그대로 씀
-  ['strava', 'garmin'].forEach(function (k) { try { lists[k] = JSON.parse(sessionStorage.getItem('runimate_' + k + '_data') || '[]') || []; } catch (e) {} });
+  ['strava', 'garmin', 'coros'].forEach(function (k) { try { lists[k] = JSON.parse(sessionStorage.getItem('runimate_' + k + '_data') || '[]') || []; } catch (e) {} });
   var code = new URLSearchParams(location.search).get('code');
   rollParts();
   // 타이틀을 한 줄로 좌우 꽉 차게: 글자 폭을 재서 글자 크기를 맞춤 (화면 크기·폰트 로딩 때마다 다시)
@@ -1624,6 +1649,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   if (code) { history.replaceState(null, '', location.pathname); setSrc('strava'); stravaFromCode(code); }
   else if (lists.strava.length) setSrc('strava');
   else if (lists.garmin.length) setSrc('garmin');
+  else if (lists.coros.length) setSrc('coros');
   else setSrc('strava');
   requestAnimationFrame(loop);
 })();
