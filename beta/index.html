@@ -58,7 +58,8 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn:disabled{opacity:.4}
 .stageIn{position:relative;line-height:0}
 .cutMini{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border:0;background:#FC4C02;color:#0B0B0B;font:800 12px RMInter,"Apple SD Gothic Neo",sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.btn.ib{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;overflow:visible}
+.btn.ib{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;overflow:visible;white-space:nowrap;padding:0 8px;font-size:14px;letter-spacing:-0.02em}
+@media (max-width:400px){.btn.ib{font-size:13px}.btn.ib .ico{width:18px;height:18px}}
 .btn.ib .ico{flex:0 0 auto}
 .betaTag{position:absolute;right:-6px;top:-9px;transform:rotate(5deg);background:#FC4C02;color:#111;padding:2px 6px;font:800 9px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.2;pointer-events:none}
 .btn:disabled .betaTag{opacity:1}
