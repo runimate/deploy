@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   });
   (async function stravaReturn() {
     var q = new URLSearchParams(location.search), code = q.get('code');
-    if (!code) { tryCache(); return; }
+    if (!code) { setTimeout(tryCache, 0); return; } // 스크립트 끝까지 다 읽힌 뒤에 그려야 미리보기가 나옴
     history.replaceState(null, '', location.pathname);
     var btn = $('btnStrava'); busy(btn, true); showErr('');
     try {
