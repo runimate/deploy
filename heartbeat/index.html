@@ -151,7 +151,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="seg" role="group" aria-label="데이터 소스">
       <button type="button" data-src="strava" aria-pressed="true">STRAVA</button>
       <button type="button" data-src="garmin" aria-pressed="false">GARMIN</button>
-      <button type="button" data-src="coros" aria-pressed="false">COROS</button>
+      <button type="button" data-src="coros" aria-pressed="false" class="hidden">COROS</button>
     </div>
     <div id="srcStrava"><button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 기록 불러오기</button></div>
     <div id="srcGarmin" class="hidden">
@@ -1648,8 +1648,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   setRecord(demoRecord());
   if (code) { history.replaceState(null, '', location.pathname); setSrc('strava'); stravaFromCode(code); }
   else if (lists.strava.length) setSrc('strava');
-  else if (lists.garmin.length) setSrc('garmin');
-  else if (lists.coros.length) setSrc('coros');
+  else if (lists.garmin.length) setSrc('garmin');  // 코로스 버튼은 아직 숨김 (서버 준비됨, 공개 전)
   else setSrc('strava');
   requestAnimationFrame(loop);
 })();
