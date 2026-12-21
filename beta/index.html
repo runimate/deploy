@@ -2456,7 +2456,7 @@ body.feLock .overlay{z-index:950}
       cutBg(c, f, t);
       var ink = cutInk(), m = c.getTransform(), W = c.canvas.width, H = c.canvas.height;
       if (tkA.width !== W || tkA.height !== H) { tkA.width = tkB.width = W; tkA.height = tkB.height = H; }
-      var fs = Math.round(f.W * 0.225), lh = fs * 0.9, top = f.H * 0.05 + fs * 0.74, x0 = 4;
+      var fs = Math.round(f.W * 0.2), lh = fs * 0.92, top = f.H * 0.06 + fs * 0.74, x0 = 3;
       var rows = ['DISTANCE', v.dist + 'km', 'PACE ' + v.pace, 'TIME ' + v.time];
       var z = 1 + 0.12 * (1 - ease(t / 7000)), cx = f.W / 2, cy = top + lh * 1.2, e = ease(t / 700);
       // A: 선명한 글자
@@ -2481,7 +2481,7 @@ body.feLock .overlay{z-index:950}
       b.globalCompositeOperation = 'destination-in'; b.fillStyle = gB; b.fillRect(0, 0, W, H);
       var gA = a.createLinearGradient(gx0, 0, gx1, 0); gA.addColorStop(0, 'rgba(0,0,0,1)'); gA.addColorStop(1, 'rgba(0,0,0,0)');
       a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'destination-out'; a.fillStyle = gA; a.fillRect(0, 0, W, H);
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= e; c.drawImage(tkB, 0, 0); c.drawImage(tkA, 0, 0); c.restore();
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= e; c.drawImage(tkB, 0, 0); c.drawImage(tkB, 0, 0); c.drawImage(tkA, 0, 0); c.restore(); // 흐린 쪽은 두 번 얹어서 번지는 빛처럼 밝게
     }
   };
 
