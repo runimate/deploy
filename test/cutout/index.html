@@ -134,6 +134,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <div class="seg" role="group" aria-label="고르기 방식">
         <button type="button" data-brush="1" aria-pressed="true">+ 더하기</button>
         <button type="button" data-brush="2" aria-pressed="false">− 빼기</button>
+        <button type="button" id="btnUndo" aria-pressed="false">되돌리기</button>
         <button type="button" id="btnReset" aria-pressed="false">처음부터</button>
       </div>
       <p class="mini" style="margin-top:0">미리보기에서 <b>내 몸을 한 번 누르세요</b>. 덜 잘린 곳은 '+ 더하기'로 누르고, 같이 잘린 다른 사람이나 물건은 '− 빼기'로 누르면 돼요.</p>
@@ -174,18 +175,20 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script type="module">
 // RUNIMATE 테스트: 인물 컷아웃 (사진 → 기록 숫자 → 잘라낸 인물)
 // 인물 인식은 구글 MediaPipe '인터랙티브 세그멘터'를 브라우저 안에서 실행 (사진은 서버로 보내지 않음)
-const MP_VER = '1.4.0';
+// 2026-12-21 수정: 1.4.0 엔진은 아이폰 등에서 GPU로 돌리면 결과가 거의 비어 있었고(인물이 안 잘리던 원인),
+// CPU로 돌리면 한 번 누를 때마다 3초 넘게 걸렸어요. 검증된 0.10.21 엔진 + magic_touch 모델(CPU)로 바꿈 → 한 번에 약 0.1초.
+const MP_VER = '0.10.21';
 const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`;
 const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`;
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task';
-const POSITIVE = 1, NEGATIVE = 2; // BrushMode
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
+const POSITIVE = 1, NEGATIVE = 2;
 const SEG_MAX = 1024;            // 인식할 때 쓰는 사진 크기(긴 변)
 
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const W = 1080, H = 1440;
-const st = { img: null, rect: null, segCanvas: null, seg: null, segReady: null, strokes: [], mask: null, brush: POSITIVE,
-  front: '1', font: 'RMHelv', color: '#FFFFFF' };
+const st = { img: null, rect: null, segCanvas: null, seg: null, segReady: null, parts: [], mask: null, brush: POSITIVE,
+  front: '1', font: 'RMHelv', color: '#FFFFFF', taps: [] };
 
 // ---------- 인물 인식 도구 불러오기 ----------
 function loadSegmenter() {
@@ -195,14 +198,63 @@ function loadSegmenter() {
     if (/[?&]mock\b/.test(location.search)) { st.seg = mockSegmenter(); $('modelState').textContent = '테스트용 가짜 인식기'; return st.seg; }
     const { FilesetResolver, InteractiveSegmenter } = await import(MP_URL);
     const vision = await FilesetResolver.forVisionTasks(MP_WASM);
-    let seg;
-    try { seg = await InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' } }); }
-    catch (e) { console.warn('GPU 실패, CPU로', e); seg = await InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' } }); }
+    const seg = await InteractiveSegmenter.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
+      outputCategoryMask: false, outputConfidenceMasks: true
+    });
     st.seg = seg; $('modelState').textContent = '인물 인식 준비 완료';
     return seg;
   })().catch((e) => { console.error(e); $('modelState').textContent = '인물 인식 도구를 불러오지 못했어요: ' + (e && e.message || e); st.segReady = null; throw e; });
   return st.segReady;
 }
+
+// 누른 한 점으로 잘라낸 결과(0~1 값 배열)
+function segmentAt(nx, ny) {
+  const res = st.seg.segment(st.segCanvas, { keypoint: { x: nx, y: ny } });
+  const m = res.confidenceMasks && res.confidenceMasks[0];
+  if (!m) throw new Error('결과 없음');
+  const a = new Float32Array(m.getAsFloat32Array());
+  const out = { w: m.width, h: m.height, a };
+  if (res.close) res.close();
+  return out;
+}
+
+// 누른 점들을 합쳐서 최종 모양 만들기: 더하기는 합치고, 빼기는 지우고, 누른 곳과 이어지지 않은 작은 조각(낙엽 등)은 버림
+function combineParts() {
+  if (!st.parts.length) return null;
+  const { w, h } = st.parts[0], n = w * h, v = new Float32Array(n);
+  st.parts.forEach((p) => { if (p.b === POSITIVE) for (let i = 0; i < n; i++) if (p.a[i] > v[i]) v[i] = p.a[i]; });
+  st.parts.forEach((p) => { if (p.b === NEGATIVE) for (let i = 0; i < n; i++) v[i] *= 1 - p.a[i]; });
+  // 누른 점에서 이어진 부분만 남기기
+  const keep = new Uint8Array(n), stack = [];
+  st.parts.forEach((p) => {
+    if (p.b !== POSITIVE) return;
+    let i0 = Math.min(h - 1, Math.round(p.ny * h)) * w + Math.min(w - 1, Math.round(p.nx * w));
+    if (v[i0] <= 0.5) { // 누른 점 바로 위가 비었으면 주변에서 가장 가까운 칸 찾기
+      let best = -1, bd = 1e9; const cx = i0 % w, cy = (i0 / w) | 0;
+      for (let y = Math.max(0, cy - 20); y < Math.min(h, cy + 21); y++) for (let x = Math.max(0, cx - 20); x < Math.min(w, cx + 21); x++) {
+        const d = (x - cx) ** 2 + (y - cy) ** 2; if (v[y * w + x] > 0.5 && d < bd) { bd = d; best = y * w + x; }
+      }
+      if (best < 0) return; i0 = best;
+    }
+    if (keep[i0]) return; keep[i0] = 1; stack.push(i0);
+    while (stack.length) {
+      const i = stack.pop(), x = i % w;
+      const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+      for (const j of nb) if (j >= 0 && j < n && !keep[j] && v[j] > 0.5) { keep[j] = 1; stack.push(j); }
+    }
+  });
+  // 남긴 부분 둘레 몇 칸까지는 부드러운 경계를 살림
+  const R = 3, grow = new Uint8Array(n), tmp = new Uint8Array(n);
+  for (let y = 0; y < h; y++) { let last = -1e9; for (let x = 0; x < w; x++) { if (keep[y * w + x]) last = x; if (x - last <= R) tmp[y * w + x] = 1; } last = 1e9; for (let x = w - 1; x >= 0; x--) { if (keep[y * w + x]) last = x; if (last - x <= R) tmp[y * w + x] = 1; } }
+  for (let x = 0; x < w; x++) { let last = -1e9; for (let y = 0; y < h; y++) { if (tmp[y * w + x]) last = y; if (y - last <= R) grow[y * w + x] = 1; } last = 1e9; for (let y = h - 1; y >= 0; y--) { if (tmp[y * w + x]) last = y; if (last - y <= R) grow[y * w + x] = 1; } }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+  for (let i = 0; i < n; i++) { const val = grow[i] ? Math.max(0, Math.min(1, v[i])) : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = val * 255; }
+  x.putImageData(id, 0, 0);
+  return c;
+}
+function refreshMask() { st.mask = combineParts(); softCache = null; if (!st.parts.length) $('tapHint').classList.remove('hidden'); render(); }
 
 // ---------- 사진 ----------
 $('btnPhoto').addEventListener('click', () => $('photoIn').click());
@@ -211,7 +263,7 @@ $('photoIn').addEventListener('change', (e) => {
   e.target.value = '';
   const img = new Image();
   img.onload = async () => {
-    st.img = img; st.strokes = []; st.mask = null;
+    st.img = img; st.parts = []; st.taps = []; st.mask = null;
     // 화면(3:4)에 꽉 차게 놓을 자리
     const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
     st.rect = { x: (W - dw) / 2, y: (H - dh) / 2, w: dw, h: dh };
@@ -221,7 +273,7 @@ $('photoIn').addEventListener('change', (e) => {
     sc.getContext('2d').drawImage(img, 0, 0, sc.width, sc.height); st.segCanvas = sc;
     $('work').classList.remove('hidden'); $('tapHint').classList.remove('hidden');
     render();
-    try { const seg = await loadSegmenter(); seg.setImage(sc); } catch (err) { /* 위에서 안내 */ }
+    loadSegmenter().catch(() => { /* 위에서 안내 */ });
   };
   img.src = URL.createObjectURL(f);
 });
@@ -235,37 +287,25 @@ $('stage').addEventListener('click', async (e) => {
   if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
   $('busy').classList.remove('hidden'); $('tapHint').classList.add('hidden');
   try {
-    const seg = await loadSegmenter();
-    if (!st.strokes.length) seg.setImage(st.segCanvas);
-    st.strokes.push({ brushMode: st.brush, point: [{ x: nx, y: ny }], isCompleted: true });
+    await loadSegmenter();
     await new Promise((r) => setTimeout(r, 30)); // '찾는 중' 표시가 먼저 그려지게
-    const m = seg.segment(st.strokes);
-    st.mask = maskToCanvas(m);
-    if (m.close) m.close();
-    st.taps = (st.taps || []).concat([{ x, y, b: st.brush }]);
+    const t0 = performance.now();
+    const part = segmentAt(nx, ny);
+    st.parts.push(Object.assign(part, { b: st.brush, nx, ny }));
+    st.taps.push({ x, y, b: st.brush });
+    st.mask = combineParts(); softCache = null;
+    $('modelState').textContent = `인물 인식 준비 완료 · ${Math.round(performance.now() - t0)}ms`;
     render();
   } catch (err) {
     console.error(err); alert('인물을 찾지 못했어요. ' + (err && err.message || ''));
   } finally { $('busy').classList.add('hidden'); }
 });
-function maskToCanvas(m) {
-  const w = m.width, h = m.height;
-  let a = m.getAsFloat32Array ? m.getAsFloat32Array() : null;
-  let scale = 1;
-  if (!a) { a = m.getAsUint8Array(); scale = 1 / 255; }
-  let mx = 0; for (let i = 0; i < a.length; i += 97) if (a[i] > mx) mx = a[i];
-  if (mx > 1.5) scale = 1 / 255;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
-  for (let i = 0; i < w * h; i++) { const v = Math.max(0, Math.min(1, a[i] * scale)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = v * 255; }
-  x.putImageData(id, 0, 0);
-  return c;
-}
 document.querySelectorAll('[data-brush]').forEach((b) => b.addEventListener('click', () => {
   st.brush = +b.dataset.brush;
   document.querySelectorAll('[data-brush]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
 }));
-$('btnReset').addEventListener('click', () => { st.strokes = []; st.mask = null; st.taps = []; $('tapHint').classList.remove('hidden'); render(); });
+$('btnReset').addEventListener('click', () => { st.parts = []; st.taps = []; refreshMask(); });
+$('btnUndo').addEventListener('click', () => { st.parts.pop(); st.taps.pop(); refreshMask(); });
 
 // ---------- 옵션 ----------
 const bindSeg = (attr, key) => document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener('click', () => {
@@ -278,10 +318,10 @@ bindSeg('front', 'front'); bindSeg('font', 'font'); bindSeg('color', 'color');
 function fontWeight() { return st.font === 'RMHelv' ? 700 : 400; }
 
 // ---------- 그리기 ----------
-let softCache = null;
+var softCache = null;
 function softMask() {
   // '가장자리' 값만큼 해상도를 낮췄다가 늘려서 경계를 부드럽게
-  const f = +$('rF').value, key = st.mask && (st.mask.width + 'x' + f + ':' + (st.strokes.length));
+  const f = +$('rF').value, key = st.mask && (st.mask.width + 'x' + f + ':' + st.parts.length + ':' + st.taps.length);
   if (softCache && softCache.key === key) return softCache.c;
   const k = 1 / (1 + f * 0.06), sw = Math.max(8, Math.round(st.mask.width * k)), sh = Math.max(8, Math.round(st.mask.height * k));
   const c = document.createElement('canvas'); c.width = sw; c.height = sh;
@@ -346,18 +386,12 @@ $('btnSave').addEventListener('click', () => {
 
 // ---------- 테스트용 가짜 인식기 (?mock) ----------
 function mockSegmenter() {
-  let w = 0, h = 0;
   return {
-    setImage(c) { w = c.width; h = c.height; },
-    segment(strokes) {
-      const a = new Float32Array(w * h);
-      strokes.forEach((s) => s.point.forEach((p) => {
-        const cx = p.x * w, cy = p.y * h, rx = w * 0.16, ry = h * 0.42;
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d < 1) a[y * w + x] = s.brushMode === POSITIVE ? 1 : 0;
-        }
-      }));
-      return { width: w, height: h, getAsFloat32Array: () => a, close() {} };
+    segment(c, roi) {
+      const w = c.width, h = c.height, a = new Float32Array(w * h), p = roi.keypoint;
+      const cx = p.x * w, cy = p.y * h, rx = w * 0.16, ry = h * 0.42;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) a[y * w + x] = 1;
+      return { confidenceMasks: [{ width: w, height: h, getAsFloat32Array: () => a }] };
     }
   };
 }
