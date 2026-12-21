@@ -2416,6 +2416,14 @@ body.feLock .overlay{z-index:950}
       fade(c, e1, (1 - e1) * 14, function () { text(c, v.dist, f.L, y, HELV(40), ink); text(c, 'KILOMETERS', f.L, y + 13, HELV(7), ink); });
       fade(c, e2, (1 - e2) * 14, function () { text(c, v.pace, f.L, y + 46, HELV(22), ink); text(c, 'AVG PACE /KM', f.L, y + 58, HELVR(7), ink); });
       fade(c, e3, (1 - e3) * 14, function () { text(c, v.time, f.L, y + 90, HELV(22), ink); text(c, 'TIME', f.L, y + 102, HELVR(7), ink); });
+      // 기록 묶음 아래: 경로 (GPS 경로가 있을 때)
+      var Rt = routeNow(), ms = Math.min(96, f.T + f.BH - (y + 122));
+      if (Rt && ms > 40) {
+        var e4 = ease((t - 900) / 600);
+        fade(c, e4, (1 - e4) * 10, function () {
+          drawRoute(c, fitRoute(Rt, [f.L, y + 122, ms, ms]), clamp((t - 1100) / 3000, 0, 1), { color: ink, ghost: 'rgba(255,255,255,0.28)', w: 2, shadow: true });
+        });
+      }
     }
   };
 
@@ -2430,7 +2438,7 @@ body.feLock .overlay{z-index:950}
       var ink = cutInk(), B = f.T + f.BH, g = throughGeo(c, f, v, d), e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
       fade(c, e0, 0, function () {
         text(c, 'KM · ' + d.typeLabel, f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
-        text(c, (d.title ? d.title.toUpperCase() + ' ' : '') + (d.ymd || ''), f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
+        text(c, d.ymd || '', f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
       });
       fade(c, eN, (1 - eN) * 22, function () { text(c, v.dist, f.W / 2, g.base, g.fn(g.size), ink, 'center'); });
       fade(c, eS, (1 - eS) * 14, function () { // 거리 바로 아래, 숫자 양 끝에 맞춤
@@ -3361,7 +3369,7 @@ body.feLock .overlay{z-index:950}
     restartAnim();
   }
   // 장소/제목을 결과물에 쓰는 레이아웃 (베타: 나머지 레이아웃에서는 제목 칸을 숨김)
-  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3', 'cBehind', 'cTower', 'cCover', 'cThrough', 'cSide'];
+  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3', 'cBehind', 'cTower', 'cCover', 'cSide'];
   function setLayout(id) {
     st.layout = id; applyClip(id);
     if (BETA && $('titleWrap')) $('titleWrap').classList.toggle('hidden', TITLE_LAYOUTS.indexOf(id) === -1);
