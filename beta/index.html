@@ -2449,13 +2449,13 @@ body.feLock .overlay{z-index:950}
   };
 
   // 05 TICKER — 레퍼런스: Heros 큰 글자 4줄이 좌우로 흐름 (1·3줄 왼쪽→오른쪽, 2·4줄 오른쪽→왼쪽)
-  //   크기·간격은 레퍼런스(3:4) 기준: 글자 높이 ≈ 폭의 15.6%, 줄 간격 ≈ 폭의 23%, 4줄 묶음 가운데 ≈ 높이의 47%
+  //   크기·간격은 레퍼런스(3:4) 기준: 글자 높이 ≈ 폭의 15.6%, 줄 간격 ≈ 폭의 23%, 4줄 묶음은 위아래 가운데
   Lay.cTicker = {
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
       var ink = cutInk(), F = vals(d, 1), cap = f.W * 0.156, fs = cap / 0.72, pitch = f.W * 0.233;
-      var mid = f.H * 0.47, base0 = mid - pitch * 1.5 + cap / 2, gap = fs * 0.3, speed = 0.028; // 디자인 단위/ms
+      var mid = f.H * 0.5, base0 = mid - pitch * 1.5 + cap / 2, gap = fs * 0.3, speed = 0.028; // 디자인 단위/ms
       var rows = [
         { s: 'DISTANCE', fin: 'DISTANCE', dir: 1 },
         { s: v.dist + 'km', fin: F.dist + 'km', dir: -1 },
