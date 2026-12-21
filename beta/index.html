@@ -2369,18 +2369,24 @@ body.feLock .overlay{z-index:950}
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
       var ink = cutInk(), B = f.T + f.BH, parts = v.dist.split('.'), l1 = parts[0], l2 = parts[1] || '00';
-      var size = Math.min(f.H * 0.96 / 1.5, 340);
+      var size = Math.min((f.H - 40) / 1.7, 340);
       size = Math.min(fitSize(c, l1, BIGSH, size, f.W * 0.94), fitSize(c, l2, BIGSH, size, f.W * 0.94));
-      var cap = size * 0.72, gap = size * 0.05, y0 = (f.H - (cap * 2 + gap)) / 2, b1 = y0 + cap, b2 = b1 + gap + cap;
+      var cap = size * 0.8, gap = size * 0.06, y0 = (f.H - (cap * 2 + gap)) / 2, b1 = y0 + cap, b2 = b1 + gap + cap;
       var e1 = ease(t / 1100), e2 = ease((t - 120) / 1100), eS = ease((t - 700) / 600);
       fade(c, e1, -(1 - e1) * 90, function () { text(c, l1, f.W / 2, b1, BIGSH(size), ink, 'center'); });
       fade(c, e2, (1 - e2) * 90, function () { text(c, l2, f.W / 2, b2, BIGSH(size), ink, 'center'); });
       fade(c, eS, (1 - eS) * 14, function () {
+        // 큰 숫자 위에 겹쳐도 읽히게 작은 검정 띠 위에
+        var bw = Math.max(measure(c, v.pace + ' /KM', HCN(15)), measure(c, v.time, HCN(15))) + 16;
+        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.L - 8, B - 40, bw, 48);
+        text(c, v.pace + ' /KM', f.L, B - 20, HCN(15), '#F4F4F0', 'left');
+        text(c, v.time, f.L, B, HCN(15), '#F4F4F0', 'left');
+        var hw = Math.max(measure(c, cutHead(d), HELV(7), 0.6), measure(c, d.ymd || '', HELV(7), 0.6)) + 16;
+        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.W - f.L - hw + 8, B - 26, hw, 34);
+        text(c, cutHead(d), f.W - f.L, B - 12, HELV(7), '#F4F4F0', 'right', 0.6);
+        text(c, d.ymd || '', f.W - f.L, B, HELV(7), '#F4F4F0', 'right', 0.6);
+        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.L - 8, f.T - 6, 34, 22);
         text(c, 'KM', f.L, f.T + 10, HCN(12), '#FC4C02', 'left', 0.4);
-        text(c, v.pace + ' /KM', f.L, B - 20, HCN(19), ink, 'left');
-        text(c, v.time, f.L, B, HCN(19), ink, 'left');
-        text(c, cutHead(d), f.W - f.L, B - 12, HELV(8), ink, 'right', 0.6);
-        text(c, d.ymd || '', f.W - f.L, B, HELV(8), ink, 'right', 0.6);
       });
     }
   };
