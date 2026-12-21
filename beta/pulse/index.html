@@ -1114,10 +1114,12 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       [[0.6, 420, 0.13, 3.1], [0.8, 300, 0.19, 7.7], [1, 190, 0.26, 12.3]].forEach(function (ly) {
         var par = ly[0], hgt = ly[1], seed = ly[3];
         g.beginPath();
-        for (var xs = -20; xs <= 1100; xs += 10) {
-          var a2 = az * par + (xs - 540) / Fc * par, hm = 0;
-          hm += Math.max(0, Math.sin(a2 * 3 + seed)) * 0.55 + Math.sin(a2 * 7 + seed * 2) * 0.22 + Math.abs(Math.sin(a2 * 13 + seed)) * 0.18 + Math.sin(a2 * 29 + seed * 3) * 0.05;
-          var ys = Hh[1] - (0.25 + Math.max(0, hm)) * hgt;
+        // 뾰족한 산: |sin|을 뒤집으면 꼭대기가 날카롭게 꺾임 (큰 봉우리 + 잔 능선 + 바위 결)
+        var rid = function (x) { var r0 = 1 - Math.abs(Math.sin(x)); return r0 * r0; };
+        for (var xs = -20; xs <= 1100; xs += 5) {
+          var a2 = az * par + (xs - 540) / Fc * par;
+          var hm = rid(a2 * 2.3 + seed) * 0.62 + rid(a2 * 5.9 + seed * 1.7) * 0.26 + rid(a2 * 14.3 + seed * 2.3) * 0.1 + rid(a2 * 37 + seed * 3.1) * 0.04;
+          var ys = Hh[1] - (0.08 + hm) * hgt;
           if (xs === -20) g.moveTo(xs, ys); else g.lineTo(xs, ys);
         }
         g.strokeStyle = c.fg(ly[2]); g.lineWidth = 1.4; g.stroke();
