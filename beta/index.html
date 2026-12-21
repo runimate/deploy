@@ -56,6 +56,12 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#0B0B0B}
 .btn.strava{background:#FC5200;border-color:#FC5200;color:#FFFFFF}
 .btn:disabled{opacity:.4}
+.stageIn{position:relative;line-height:0}
+.cutMini{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border:0;background:#FC4C02;color:#0B0B0B;font:800 12px RMInter,"Apple SD Gothic Neo",sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.btn.ib{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;overflow:visible}
+.btn.ib .ico{flex:0 0 auto}
+.betaTag{position:absolute;right:-6px;top:-9px;transform:rotate(5deg);background:#FC4C02;color:#111;padding:2px 6px;font:800 9px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.2;pointer-events:none}
+.btn:disabled .betaTag{opacity:1}
 .btn.on{box-shadow:inset 0 0 0 3px var(--acc,#D7FF3A)}
 .btn.sq{flex:0 0 52px;width:52px;padding:0;display:flex;align-items:center;justify-content:center}
 .card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}
@@ -343,11 +349,11 @@ body.feLock .overlay{z-index:950}
   <p class="small" id="acgNote" style="margin:0 0 10px">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.</p>
   <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
 
-  <div class="stage"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas></div>
+  <div class="stage"><div class="stageIn"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas><button type="button" class="cutMini hidden" id="cutDoneMini">선택 완료</button></div></div>
   <!-- 미리보기 바로 아래: 사진 넣기 · 인물 앞으로 · 초기화 -->
   <div class="row mediaBar" style="margin:10px 0 8px">
-    <button type="button" class="btn primary" id="btnPick">사진/영상 넣기</button>
-    <button type="button" class="btn" id="cutPick" disabled>인물 앞으로</button>
+    <button type="button" class="btn primary ib" id="btnPick"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span class="lbl">사진/영상 넣기</span></button>
+    <button type="button" class="btn ib" id="cutPick" disabled><svg class="ico" width="20" height="20" viewBox="0 0 1200 1200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="60" stroke-linecap="round"><path d="M125 300V225q0-100 100-100h75"/><path d="M900 125h75q100 0 100 100v75"/><path d="M1075 900v75q0 100-100 100h-75"/><path d="M300 1075h-75q-100 0-100-100v-75"/></g><g fill="currentColor"><ellipse cx="600" cy="412" rx="145" ry="162"/><path d="M290 860C340 700 470 625 600 625S860 700 910 860C925 905 895 950 843 950H357C305 950 275 905 290 860Z"/></g></svg><span class="lbl">인물 앞으로</span><span class="betaTag">BETA</span></button>
     <button type="button" class="btn sq" id="btnReset" disabled aria-label="사진 위치 초기화" title="사진 위치 초기화"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
   </div>
   <input type="file" id="file" accept="image/*,video/*" class="hidden">
@@ -2604,7 +2610,8 @@ body.feLock .overlay{z-index:950}
     if (!$('cutPick')) return;
     var img = !!media && media.type === 'image';
     $('cutPick').disabled = !img;
-    $('cutPick').textContent = cut.mask ? '인물 다시 고르기' : '인물 앞으로';
+    $('cutPick').querySelector('.lbl').textContent = cut.mask ? '인물 다시 고르기' : '인물 앞으로';
+    $('cutDoneMini').classList.toggle('hidden', !cut.sel);
     $('cutPick').classList.toggle('on', cut.sel);
     $('cutPanel').classList.toggle('hidden', !cut.sel);
     $('cutVideoNote').classList.toggle('hidden', !media || img);
@@ -2621,7 +2628,7 @@ body.feLock .overlay{z-index:950}
       if (!cutPrep()) return;
       cut.sel = true; cut.brush = 1; cutUI(); cutLoad().catch(function () {});
     });
-    $('cutDone').addEventListener('click', cutFinish);
+    $('cutDone').addEventListener('click', cutFinish); $('cutDoneMini').addEventListener('click', cutFinish);
     document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.addEventListener('click', function () { cut.brush = +b.dataset.cutbrush; cutUI(); }); });
     $('cutUndo').addEventListener('click', function () { cut.parts.pop(); cut.mask = cutCombine(); cutUI(); });
     $('cutClear').addEventListener('click', function () { cut.parts = []; cut.mask = null; cutUI(); });
@@ -3511,7 +3518,7 @@ body.feLock .overlay{z-index:950}
   }
   function afterLoad() {
     cutReset();
-    $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').textContent = '사진/영상 바꾸기';
+    $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').querySelector('.lbl').textContent = '사진/영상 바꾸기';
     $('hint').textContent = '사진을 드래그해서 위치를, 두 손가락으로 크기를 맞춰보세요.';
     if (freeOpen) freeRenderPanel();
     restartAnim();
