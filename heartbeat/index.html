@@ -1108,6 +1108,21 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var pr = function (q) { var v = sub(q, C), z = dot(v, fw); if (z < 1.5) return null; return [cx + dot(v, rt) * Fc / z, cy - dot(v, up) * Fc / z, z]; };
     var line = function (a, b, col, w) { var A = pr(a), B = pr(b); if (!A || !B) return; var z = Math.min(A[2], B[2]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.strokeStyle = col(z); g.lineWidth = typeof w === 'function' ? w(z) : w; g.stroke(); };
     var Hh = pr([C[0] + fw[0] * 5000, C[1], C[2] + fw[2] * 5000]); if (Hh) { g.fillStyle = c.fg(0.25); g.fillRect(0, Hh[1], 1080, 1.5); }
+    // 저 멀리 산맥: 지평선 위에 흐린 선으로 3겹. 바라보는 방향에 따라 돌아가며(먼 산일수록 천천히), 고개를 들고 숙이는 만큼 오르내림
+    if (Hh) {
+      var az = Math.atan2(fw[2], fw[0]);
+      [[0.6, 420, 0.13, 3.1], [0.8, 300, 0.19, 7.7], [1, 190, 0.26, 12.3]].forEach(function (ly) {
+        var par = ly[0], hgt = ly[1], seed = ly[3];
+        g.beginPath();
+        for (var xs = -20; xs <= 1100; xs += 10) {
+          var a2 = az * par + (xs - 540) / Fc * par, hm = 0;
+          hm += Math.max(0, Math.sin(a2 * 3 + seed)) * 0.55 + Math.sin(a2 * 7 + seed * 2) * 0.22 + Math.abs(Math.sin(a2 * 13 + seed)) * 0.18 + Math.sin(a2 * 29 + seed * 3) * 0.05;
+          var ys = Hh[1] - (0.25 + Math.max(0, hm)) * hgt;
+          if (xs === -20) g.moveTo(xs, ys); else g.lineTo(xs, ys);
+        }
+        g.strokeStyle = c.fg(ly[2]); g.lineWidth = 1.4; g.stroke();
+      });
+    }
     var gcol = function (z) { return c.fg(Math.min(0.12, 60 / z)); };
     for (var gx = -1600; gx <= 1600; gx += 120) line([gx, 0, -1400], [gx, 0, 1400], gcol, 1);
     for (var gz = -1400; gz <= 1400; gz += 120) line([-1600, 0, gz], [1600, 0, gz], gcol, 1);
