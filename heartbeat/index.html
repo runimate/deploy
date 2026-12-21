@@ -1298,26 +1298,27 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   VIS.lines3 = function (c) {
     var u = c.u, cx = 540, cy = 860, live = c.live, tt = live ? c.tl : 0;
     var zin = live ? smooth01(tt / 3.5) : 0; // 재생 후 3.5초 동안 멀리서 다가옴
-    var ry = -0.55 + Math.sin(c.time * 0.22) * 0.5, rx = 0.32 + Math.sin(c.time * 0.17) * 0.1, S = (0.55 + 0.4 * zin) + 0.1 * zin * Math.sin(c.time * 0.13);
+    var ry = -0.5 + Math.sin(c.time * 0.22) * 0.38, rx = 0.32 + Math.sin(c.time * 0.17) * 0.1, S = (0.7 + 0.6 * zin) + 0.08 * zin * Math.sin(c.time * 0.13);
     var MONO = '"JetBrains Mono", "Space Mono", monospace';
-    var LAY = [['HEART RATE', c.I, 180], ['PACE', c.P, 0], ['ELEVATION', c.E, -180]];
-    var X = function (uu) { return (uu - 0.5) * 720; }, H = 300, P = function (x, y, z) { return proj(x, y, z, ry, rx, cx, cy, S); };
+    var LAY = [['HEART RATE', c.I, 180, [255, 79, 163]], ['PACE', c.P, 0, [252, 76, 2]], ['ELEVATION', c.E, -180, [63, 169, 255]]]; // 심박 핑크 · 페이스 오렌지 · 고도 블루
+    var rgba = function (q, a) { return 'rgba(' + q[0] + ',' + q[1] + ',' + q[2] + ',' + a + ')'; };
+    var X = function (uu) { return (uu - 0.5) * 700; }, H = 340, P = function (x, y, z) { return proj(x, y, z, ry, rx, cx, cy, S); };
     for (var gx = -360; gx <= 360; gx += 72) { var a = P(gx, 160, -260), b = P(gx, 160, 260); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.07); g.lineWidth = 1; g.stroke(); }
     for (var gz = -260; gz <= 260; gz += 65) { var a2 = P(-360, 160, gz), b2 = P(360, 160, gz); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.strokeStyle = c.fg(0.07); g.stroke(); }
     LAY.slice().reverse().forEach(function (ly) {
-      var z = ly[2], f = ly[1], Yv = function (uu) { return 160 - f(uu) * H; }, done = live ? u : 0;
-      for (var i = 0; i <= 120 * done; i += 2) { var uu = i / 120, t1 = P(X(uu), Yv(uu), z), t2 = P(X(uu), 160, z); g.beginPath(); g.moveTo(t1[0], t1[1]); g.lineTo(t2[0], t2[1]); g.strokeStyle = 'rgba(252,76,2,0.16)'; g.lineWidth = 1; g.stroke(); }
+      var z = ly[2], f = ly[1], col = ly[3], Yv = function (uu) { return 160 - f(uu) * H; }, done = live ? u : 0;
+      for (var i = 0; i <= 120 * done; i += 2) { var uu = i / 120, t1 = P(X(uu), Yv(uu), z), t2 = P(X(uu), 160, z); g.beginPath(); g.moveTo(t1[0], t1[1]); g.lineTo(t2[0], t2[1]); g.strokeStyle = rgba(col, 0.16); g.lineWidth = 1; g.stroke(); }
       g.beginPath(); for (var j = 0; j <= 300; j++) { var u2 = j / 300, q = P(X(u2), Yv(u2), z); if (j) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.22); g.lineWidth = 1.5; g.stroke();
-      if (done > 0) { g.beginPath(); for (var j2 = 0; j2 <= 300 * done; j2++) { var u3 = j2 / 300, q2 = P(X(u3), Yv(u3), z); if (j2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); } g.strokeStyle = ACC; g.lineWidth = z > 0 ? 3 + 1.5 * c.kp : 2; g.stroke(); }
-      var hd = P(X(done), Yv(done), z); g.fillStyle = ACC; g.beginPath(); g.arc(hd[0], hd[1], z > 0 ? 8 + 5 * c.kp : 6, 0, Math.PI * 2); g.fill();
-      var lb = P(X(0) - 16, Yv(0), z); g.textAlign = 'right'; g.fillStyle = c.fg(0.55); g.font = '500 18px ' + MONO; g.fillText(ly[0], lb[0], lb[1] - 8);
+      if (done > 0) { g.beginPath(); for (var j2 = 0; j2 <= 300 * done; j2++) { var u3 = j2 / 300, q2 = P(X(u3), Yv(u3), z); if (j2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); } g.strokeStyle = rgba(col, 1); g.lineWidth = z > 0 ? 3 + 1.5 * c.kp : 2.5; g.stroke(); }
+      var hd = P(X(done), Yv(done), z); g.fillStyle = rgba(col, 1); g.beginPath(); g.arc(hd[0], hd[1], z > 0 ? 8 + 5 * c.kp : 7, 0, Math.PI * 2); g.fill();
+      var lb = P(X(0) - 16, Yv(0), z); g.textAlign = 'right'; g.fillStyle = rgba(col, 0.9); g.font = '500 18px ' + MONO; g.fillText(ly[0], lb[0], lb[1] - 8);
     });
     var up = live ? u : 0, p1 = P(X(up), 160, -200), p2 = P(X(up), 160, 200), p3 = P(X(up), -160, 200), p4 = P(X(up), -160, -200);
     g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.lineTo(p4[0], p4[1]); g.closePath(); g.fillStyle = c.fg(0.04); g.fill(); g.strokeStyle = c.fg(0.35); g.lineWidth = 1; g.stroke();
     g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 44px RMHelv, Arial, sans-serif'; g.fillText('Pulse to beat', 72, 262);
     g.fillStyle = c.fg(0.55); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 302);
-    [[72, 'left', String(c.st.hr), 'BPM', true], [540, 'center', c.st.pace, '/KM', false], [1008, 'right', String(c.st.el), 'M', false]].forEach(function (v) {
-      g.textAlign = v[1]; g.fillStyle = v[4] ? ACC : c.fg(1); g.font = '500 64px ' + MONO; g.fillText(v[2], v[0], 1560);
+    [[72, 'left', String(c.st.hr), 'BPM', LAY[0][3]], [540, 'center', c.st.pace, '/KM', LAY[1][3]], [1008, 'right', String(c.st.el), 'M', LAY[2][3]]].forEach(function (v) {
+      g.textAlign = v[1]; g.fillStyle = rgba(v[4], 1); g.font = '500 64px ' + MONO; g.fillText(v[2], v[0], 1560);
       g.fillStyle = c.fg(0.55); g.font = '500 20px ' + MONO; g.fillText(v[3], v[0], 1594);
     });
   };
