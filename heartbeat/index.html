@@ -168,7 +168,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="loaded" id="loaded"></div>
   </div>
 
-  <h2 class="step"><span class="n">02</span>사운드 · 화면</h2>
+  <h2 class="step"><span class="n">02</span>사운드</h2>
   <div class="card">
     <div class="opts" role="group" aria-label="사운드 스타일">
       <button type="button" data-style="heart" aria-pressed="true">HEART</button>
@@ -181,16 +181,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <button type="button" class="btn" id="btnReroll"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2.4"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>랜덤 다시 생성</button>
     <button type="button" class="btn primary" id="btnPlay2"><span class="spin" aria-hidden="true"></span>음악 만드는 중</button>
     </div>
-    <p class="lab">길이</p>
-    <div class="opts" role="group" aria-label="길이">
-      <button type="button" data-len="15" aria-pressed="false">15초</button>
-      <button type="button" data-len="30" aria-pressed="true">30초</button>
-      <button type="button" data-len="60" aria-pressed="false">60초</button>
-    </div>
-    <div class="map" id="map"></div>
+    <div class="map hidden" id="map"></div>
   </div>
 
-  <h2 class="step"><span class="n">03</span>듣기 · 저장</h2>
+  <h2 class="step"><span class="n">03</span>비주얼 · 저장</h2>
   <div class="stage" id="stage"><canvas id="view" width="1080" height="1920"></canvas></div>
   <div class="tbar">
     <button type="button" class="btn primary" id="btnPlay"><span class="spin" aria-hidden="true"></span>음악 만드는 중</button>
