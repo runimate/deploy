@@ -200,7 +200,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-vis="coaster" aria-pressed="false">COASTER</button>
       <button type="button" data-vis="rain" aria-pressed="false">RAIN</button>
       <button type="button" data-vis="routedraw" aria-pressed="false">ROUTE</button>
-      <button type="button" data-vis="routewall" aria-pressed="false">ROUTE WALL</button>
+      <button type="button" data-vis="routewall" aria-pressed="false">WALL</button>
+      <button type="button" data-vis="deck" aria-pressed="false">DECK</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -998,8 +999,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var ry = 0.5 * Math.sin(c.time * 0.21) + 0.15, rx = 0.38, s = 1.08 + 0.035 * c.p;
       var series = [{ f: c.E, z: -40 }, { f: c.P, z: 0 }, { f: c.I, z: 40 }];
       // 심박이 센 구간에서는 재생 위치로 다가가 크게
-      var hz = hotZoom(c, u), Zs = 1 + 0.9 * hz, fp = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s);
-      camZoom(Zs, lerp(cx, fp[0], hz), lerp(cy, fp[1], hz), cx, cy);
+      var Zs = 1; g.save();
       g.lineWidth = 1.5 / Math.sqrt(Zs);
       series.forEach(function (S, k) {
         for (var j = 0; j < M; j++) {
@@ -1207,8 +1207,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     // 바닥 = 코스, 세로선 높이 = 그 지점 심박. 지나온 구간만 벽이 서고, 지금 위치는 킥마다 솟음
     var Pg = function (s, h) { var r = rt(clamp(s, 0, 1)); return proj(r[0] * S, -h, r[1] * S, ry, rx, 540, 930, 1); };
     // 심박이 센 구간에서는 벽 끝(지금 위치)으로 다가가 크게, 지나가면 다시 물러남
-    var hz = hotZoom(c, u), Zw = 1.1 + 1.0 * hz, fh = Pg(u, 40 + c.I(u) * 320);
-    camZoom(Zw, lerp(540, fh[0], hz), lerp(900, fh[1], hz), 540, 900);
+    // 부드러운 카메라: 시간에 따라 천천히 다가갔다 물러남(약 24초 주기), 지금 위치 쪽으로 살짝만 따라감
+    var Zw = 1.22 + 0.16 * Math.sin(c.time * 0.26), fh = Pg(u, 40 + c.I(u) * 160), fol = 0.28;
+    camZoom(Zw, lerp(540, fh[0], fol), lerp(900, fh[1], fol), 540, 900);
     g.beginPath(); for (var i = 0; i <= 300; i++) { var q = Pg(i / 300, 0); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.3); g.lineWidth = 1.5 / Zw; g.stroke();
     var top = [];
     for (var j = 0; j <= 260 * u; j++) { var s2 = j / 260, h = 40 + c.I(s2) * 320 + (Math.abs(s2 - u) < 0.012 ? 70 * c.kp : 0), a = Pg(s2, 0), b = Pg(s2, h); top.push(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.12 + 0.5 * c.I(s2)); g.lineWidth = 1 / Zw; g.stroke(); }
@@ -1221,6 +1222,52 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = c.fg(1); g.font = '200 150px ' + MONO; halo(String(c.st.hr), 540, 1590, c.bg, 12); g.fillStyle = ACC; g.font = '500 24px ' + MONO; g.fillText((c.live ? 'BPM · ' : 'AVG BPM · ') + c.st.km + ' KM', 540, 1636);
   };
   VIS.routewall.own = true;
+  // ----- DECK: DJ 플레이어 (상단 화면 정보 + 돌아가는 레코드) -----
+  VIS.deck = function (c) {
+    var u = c.u, sc = score, t = c.live ? c.tl : (c.time % (sc ? sc.D : 30)), D2 = sc ? sc.D : 30, bpm = sc ? sc.bpm : 120, K = sc ? kicksOf(sc) : [];
+    var MONO = '"JetBrains Mono", "Space Mono", monospace', L = 60, R = 1020;
+    var ki = -1; for (var lo = 0, hi = K.length - 1; lo <= hi;) { var m = (lo + hi) >> 1; if (K[m].t <= t) { ki = m; lo = m + 1; } else hi = m - 1; }
+    // 상단 화면
+    var sy = 200, sh = 520; g.strokeStyle = c.fg(0.5); g.lineWidth = 2; g.strokeRect(L, sy, R - L, sh);
+    g.fillStyle = c.fg(0.06); g.fillRect(L, sy, R - L, 64);
+    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '700 30px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', L + 24, sy + 43);
+    g.fillStyle = c.fg(0.6); g.font = '500 20px ' + MONO; g.fillText(c.sub.toUpperCase(), L + 330, sy + 41);
+    var fmt = function (x) { x = Math.max(0, x); return String(Math.floor(x / 60)) + ':' + String(Math.floor(x % 60)).padStart(2, '0') + '.' + String(Math.floor((x % 1) * 10)); };
+    // 정보 칸: 남은 시간 · 템포 · 심박 · 키
+    var cells = [['REMAIN', '-' + fmt(D2 - t)], ['TEMPO', bpm.toFixed(1)], ['HEART', String(c.st.hr)], ['KEY', sc ? sc.key.split(' ')[0] + (/minor/.test(sc.key) ? 'm' : '') : '-']];
+    cells.forEach(function (cl, i) { var x = L + 24 + i * 240; g.fillStyle = c.fg(0.5); g.font = '500 18px ' + MONO; g.fillText(cl[0], x, sy + 104); g.fillStyle = i === 2 ? ACC : c.fg(1); g.font = '400 46px ' + MONO; g.fillText(cl[1], x, sy + 158); });
+    // 확대 파형: 지금 위치 가운데 고정, 킥마다 솟은 막대 + 박자 격자
+    var wy = sy + 290, wh = 90, span = 6;
+    g.save(); g.beginPath(); g.rect(L + 2, wy - wh - 10, R - L - 4, wh * 2 + 20); g.clip();
+    for (var bx = 0; bx < 240; bx++) { var tt = t + (bx / 240 - 0.5) * span; if (tt < 0 || tt > D2) continue; var a = 0.18 + 0.5 * c.I(clamp(tt / D2, 0, 1)); for (var k = Math.max(0, ki - 30); k < Math.min(K.length, ki + 30); k++) { var dk = tt - K[k].t; if (dk >= 0 && dk < 0.25) a += K[k].v * (1 - dk / 0.25) * 0.9; } var hgt = Math.min(1, a) * wh, x0 = L + 2 + bx * (R - L - 4) / 240; g.fillStyle = tt <= t ? 'rgba(252,76,2,0.85)' : c.fg(0.55); g.fillRect(x0, wy - hgt, (R - L) / 240 - 1, hgt * 2); }
+    var beat = 60 / bpm; for (var gb = Math.ceil((t - span / 2) / beat); gb * beat < t + span / 2; gb++) { var gx = L + (gb * beat - t + span / 2) / span * (R - L); g.fillStyle = c.fg(gb % 4 === 0 ? 0.35 : 0.12); g.fillRect(gx, wy - wh - 8, 1.5, gb % 4 === 0 ? 14 : 8); }
+    g.restore(); g.fillStyle = c.fg(1); g.fillRect(540 - 1, wy - wh - 10, 2, wh * 2 + 20);
+    // 전체 파형 (심박), 지나온 곳은 오렌지
+    var oy = sy + 470, oh = 34;
+    for (var ob = 0; ob < 200; ob++) { var uu = ob / 200, hh = (0.25 + 0.75 * c.I(uu)) * oh, x1 = L + 24 + ob * (R - L - 48) / 200; g.fillStyle = uu <= u ? ACC : c.fg(0.35); g.fillRect(x1, oy - hh, (R - L - 48) / 200 - 1.5, hh); }
+    g.fillStyle = c.fg(1); g.fillRect(L + 24 + u * (R - L - 48) - 1, oy - oh - 6, 2, oh + 12);
+    // 핫큐 패드 8개: 킥마다 다음 패드가 켜짐
+    var py = 770; for (var pd = 0; pd < 8; pd++) { var x2 = L + pd * 120 + 6, on = ki >= 0 && ki % 8 === pd, age = on ? t - K[ki].t : 9; g.strokeStyle = c.fg(0.4); g.lineWidth = 1.5; g.strokeRect(x2, py, 108, 44); if (on && age < 0.4) { g.fillStyle = 'rgba(252,76,2,' + (0.9 * (1 - age / 0.4) * K[ki].v + 0.1).toFixed(3) + ')'; g.fillRect(x2 + 3, py + 3, 102, 38); } g.fillStyle = c.fg(0.5); g.font = '500 16px ' + MONO; g.textAlign = 'center'; g.fillText('ABCDEFGH'[pd], x2 + 54, py + 28); }
+    // 조그 휠: 레코드가 33⅓rpm처럼 돌고, 바깥 링 = 진행
+    var jx = 520, jy = 1170, jr = 330, ang = t * Math.PI * 2 * (33.3 / 60) * (bpm / 120), kp = c.kp;
+    g.beginPath(); g.arc(jx, jy, jr + 28, 0, Math.PI * 2); g.strokeStyle = c.fg(0.25); g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.arc(jx, jy, jr + 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u); g.strokeStyle = ACC; g.lineWidth = 6; g.stroke();
+    for (var tk = 0; tk < 120; tk++) { var a2 = ang + tk / 120 * Math.PI * 2, r1 = jr - (tk % 10 ? 10 : 22); g.beginPath(); g.moveTo(jx + Math.cos(a2) * r1, jy + Math.sin(a2) * r1); g.lineTo(jx + Math.cos(a2) * jr, jy + Math.sin(a2) * jr); g.strokeStyle = c.fg(tk % 10 ? 0.25 : 0.7); g.lineWidth = 1.5; g.stroke(); }
+    for (var gr = 140; gr < jr - 30; gr += 9) { g.beginPath(); g.arc(jx, jy, gr, 0, Math.PI * 2); g.strokeStyle = c.fg(0.06 + (gr % 27 === 0 ? 0.05 : 0)); g.lineWidth = 1; g.stroke(); }
+    // 레코드 위 반사광 (돌지 않음) + 박동마다 커지는 가운데 라벨
+    g.beginPath(); g.arc(jx, jy, jr - 40, -2.4, -1.6); g.strokeStyle = c.fg(0.18); g.lineWidth = 18; g.stroke();
+    var lr = 120 * (1 + 0.04 * kp); g.beginPath(); g.arc(jx, jy, lr, 0, Math.PI * 2); g.fillStyle = ACC; g.fill();
+    g.save(); g.translate(jx, jy); g.rotate(ang);
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '400 64px RMAnton, Impact, sans-serif'; g.fillText(c.st.km, 0, 4); g.font = '700 18px RMHelv, Arial, sans-serif'; g.fillText('KM · ' + c.st.pace + ' /KM', 0, 36);
+    g.fillRect(-2, -lr + 8, 4, 26); g.restore();
+    g.beginPath(); g.arc(jx, jy, 8, 0, Math.PI * 2); g.fillStyle = c.bg; g.fill();
+    // 템포 페이더: 손잡이 위치 = 페이스
+    var fx = 975, fy0 = 880, fy1 = 1470; g.fillStyle = c.fg(0.25); g.fillRect(fx - 1, fy0, 2, fy1 - fy0);
+    for (var fm = 0; fm <= 10; fm++) g.fillRect(fx - (fm % 5 ? 8 : 16), fy0 + fm * (fy1 - fy0) / 10, fm % 5 ? 16 : 32, 1.5);
+    var fyk = lerp(fy1 - 30, fy0 + 30, c.P(u)); g.fillStyle = c.fg(1); g.fillRect(fx - 30, fyk - 14, 60, 28); g.fillStyle = ACC; g.fillRect(fx - 30, fyk - 1.5, 60, 3);
+    g.fillStyle = c.fg(0.5); g.font = '500 16px ' + MONO; g.textAlign = 'center'; g.fillText('PACE', fx, fy1 + 34);
+  };
+  VIS.deck.own = true;
   // 악보에서 '들리는 킥'만 뽑음 (스타일마다 킥 악기가 다름). 세기는 0–1로 맞추고, 그 순간의 심박 강도를 함께 둠
   function kicksOf(sc) {
     if (sc._kicks) return sc._kicks;
