@@ -390,6 +390,26 @@ body.feLock .overlay{z-index:950}
       <input type="range" id="dim" min="0" max="0.6" step="0.01" value="0.12" aria-label="사진 어둡게">
     </div>
   </div>
+  <div class="card hidden" id="cutCard">
+    <h3>인물 앞으로 <span class="small" style="font-weight:700;color:var(--acc,#D7FF3A)">BETA</span></h3>
+    <p class="small hidden" id="cutVideoNote" style="margin:0">인물 앞으로는 지금은 사진에서만 쓸 수 있어요.</p>
+    <div id="cutBody">
+      <p class="small" style="margin:0 0 10px">사진에서 내 몸을 누르면 사람만 잘라서 기록 글자 앞으로 꺼내요. 사진은 이 기기 안에서만 처리돼요.</p>
+      <p class="small hidden" id="cutLayHint" style="margin:0 0 10px;font-weight:700">이 레이아웃은 인물을 고르면 숫자가 사람 뒤로 들어가요.</p>
+      <div class="row" style="margin:0 0 8px"><button type="button" class="btn" id="cutPick">인물 고르기</button></div>
+      <div id="cutTools" class="hidden">
+        <div class="seg" style="margin:0 0 8px" role="group" aria-label="고르기 방식">
+          <button type="button" data-cutbrush="1" aria-pressed="true">+ 더하기</button>
+          <button type="button" data-cutbrush="2" aria-pressed="false">− 빼기</button>
+          <button type="button" id="cutUndo">되돌리기</button>
+          <button type="button" id="cutClear">처음부터</button>
+        </div>
+        <p class="small" style="margin:0">미리보기에서 내 몸을 누르세요. 덜 잘린 곳은 '+ 더하기', 같이 잘린 다른 사람이나 물건은 '− 빼기'로 누르면 돼요. 다 고르면 '완료'.</p>
+      </div>
+      <label class="check hidden" id="cutOnWrap" style="margin-top:4px"><input type="checkbox" id="cutOn" checked>인물 앞으로 켜기</label>
+      <p class="small hidden" id="cutState" style="margin:8px 0 0"></p>
+    </div>
+  </div>
   <div class="card hidden" id="videoCard">
     <h3 id="trimTitle">영상 구간 (10초)</h3>
     <input type="range" id="trim" min="0" max="0" step="0.1" value="0" aria-label="영상 시작 지점">
@@ -541,7 +561,14 @@ body.feLock .overlay{z-index:950}
     { id: 'scrap', name: 'SCRAP' },
     { id: 'nkN3', name: 'NIKE RUN 3', beta: true, run: true },
     { id: 'acg2', name: 'ACG', acg: true },
-    { id: 'acg3', name: 'ACG GRID', acg: true }
+    { id: 'acg3', name: 'ACG GRID', acg: true },
+    // 인물 컷아웃 레이아웃 (베타 테스트)
+    { id: 'cBehind', name: 'BEHIND', cut: true },
+    { id: 'cTower', name: 'TOWER', cut: true },
+    { id: 'cCover', name: 'COVER', cut: true },
+    { id: 'cThrough', name: 'THROUGH', cut: true },
+    { id: 'cTicker', name: 'TICKER', cut: true },
+    { id: 'cSide', name: 'SIDE', cut: true }
   ];
   var TYPE_LABEL = { run: 'RUN', trail: 'TRAIL RUN', hike: 'HIKE' };
   var TYPE_KO = { run: '러닝', trail: '트레일러닝', hike: '하이킹' };
@@ -726,6 +753,7 @@ body.feLock .overlay{z-index:950}
     var g = coverGeom(r, media.type === 'image' ? extra : 1);
     c.drawImage(exportSrc || media.el, g.x, g.y, g.w, g.h);
     if (dim && st.dim > 0) { c.fillStyle = 'rgba(0,0,0,' + st.dim + ')'; c.fillRect(r.x, r.y, r.w, r.h); }
+    if (c === ctx) cutLastMG = { g: g, r: { x: r.x, y: r.y, w: r.w, h: r.h }, m: c.getTransform(), dim: dim ? st.dim : 0 }; // 인물 앞으로: 사진 자리 기억
   }
   var BETA = document.documentElement.classList.contains('rm-beta');
   // 베타: 크고 잘 보이는 '사진/영상 추가' 버튼 (solid=true면 뒤를 어둡게 채워서 경로 위에서도 잘 보이게)
@@ -2293,6 +2321,293 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 렌더 루프
   // =========================================================
+  // =========================================================
+  // 인물 컷아웃 레이아웃 (2026-12-21 베타) — 사진 → 기록 글자 → 잘라낸 인물 순서로 겹침
+  // 글자는 사람 뒤, 사람은 맨 앞. 인물 고르기는 '사진 / 영상' 칸의 '인물 앞으로'에서.
+  // =========================================================
+  var EXF = function (s) { return s + 'px RMEX, RMHelv, Arial, sans-serif'; };
+  var GOTH = function (s) { return s + 'px RMGothic, RMHelv, Arial, sans-serif'; };
+  var BIGSH = function (s) { return s + 'px RMBigSh, RMAnton, Impact, sans-serif'; };
+  var BEBAS = function (s) { return s + 'px RMBebas, RMAnton, Impact, sans-serif'; };
+  var TEKO = function (s) { return '600 ' + s + 'px RMTeko, RMAnton, Impact, sans-serif'; };
+  var HELVR = function (s) { return '400 ' + s + 'px RMHelv, Arial, "Apple SD Gothic Neo", sans-serif'; };
+  var CUT_FONTS = ['40px RMEX', '40px RMGothic', '40px RMBigSh', '40px RMBebas', '600 40px RMTeko', '700 40px RMHerosCn', '700 40px RMHelv', '400 40px RMHelv'];
+  function loadCutFonts() { if (!document.fonts) return; CUT_FONTS.forEach(function (f) { try { document.fonts.load(f, '0123456789.:\'"KMILOETRSHUNAP —'); } catch (e) {} }); }
+  // 폭에 맞춰 글자 크기 줄이기
+  function fitSize(c, s, fontFn, size, maxW, ls) { var w = measure(c, s, fontFn(size), ls || 0); return w > maxW ? size * maxW / w : size; }
+  function cutHead(d) { return (d.title || (d.typeLabel + ' · ' + d.mmdd)).toUpperCase(); }
+  function cutBg(c, f, t) { c.fillStyle = '#3A3A3A'; c.fillRect(0, 0, f.W, f.H); drawMedia(c, full(f), kenburns(t), true); }
+  function cutInk() { return st.numColor || '#FFFFFF'; }
+
+  // 01 BEHIND — EX 폰트 거리 숫자를 가로 끝까지, 가슴 높이에
+  Lay.cBehind = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
+      fade(c, e0, 0, function () {
+        text(c, cutHead(d), f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
+        text(c, d.ymd || '', f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
+      });
+      var size = fitSize(c, v.dist, EXF, 96, f.W - 16, -1), base = f.T + f.BH * 0.36;
+      fade(c, eN, (1 - eN) * 26, function () {
+        text(c, 'KILOMETERS', f.L, base - size * 0.78 - 10, HELV(9), ink, 'left', 2.4);
+        text(c, v.dist, f.W / 2, base, EXF(size), ink, 'center', -1);
+      });
+      fade(c, eS, (1 - eS) * 16, function () {
+        text(c, 'AVG PACE', f.L, B - 22, HELVR(7), ink, 'left', 0.8);
+        text(c, v.pace, f.L, B, EXF(15), ink, 'left');
+        text(c, 'TIME', f.W - f.L, B - 22, HELVR(7), ink, 'right', 0.8);
+        text(c, v.time, f.W - f.L, B, EXF(15), ink, 'right');
+      });
+    }
+  };
+
+  // 02 TOWER — 좁고 굵은 BIGSH로 21 / 10을 위아래 꽉. 몸이 두 줄을 세로로 가름
+  Lay.cTower = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, parts = v.dist.split('.'), l1 = parts[0], l2 = parts[1] || '00';
+      var size = Math.min(f.H * 0.96 / 1.5, 340);
+      size = Math.min(fitSize(c, l1, BIGSH, size, f.W * 0.94), fitSize(c, l2, BIGSH, size, f.W * 0.94));
+      var cap = size * 0.72, gap = size * 0.05, y0 = (f.H - (cap * 2 + gap)) / 2, b1 = y0 + cap, b2 = b1 + gap + cap;
+      var e1 = ease(t / 1100), e2 = ease((t - 120) / 1100), eS = ease((t - 700) / 600);
+      fade(c, e1, -(1 - e1) * 90, function () { text(c, l1, f.W / 2, b1, BIGSH(size), ink, 'center'); });
+      fade(c, e2, (1 - e2) * 90, function () { text(c, l2, f.W / 2, b2, BIGSH(size), ink, 'center'); });
+      fade(c, eS, (1 - eS) * 14, function () {
+        text(c, 'KM', f.L, f.T + 10, HCN(12), '#FC4C02', 'left', 0.4);
+        text(c, v.pace + ' /KM', f.L, B - 20, HCN(19), ink, 'left');
+        text(c, v.time, f.L, B, HCN(19), ink, 'left');
+        text(c, cutHead(d), f.W - f.L, B - 12, HELV(8), ink, 'right', 0.6);
+        text(c, d.ymd || '', f.W - f.L, B, HELV(8), ink, 'right', 0.6);
+      });
+    }
+  };
+
+  // 03 COVER — 잡지 표지. 맨 위 제호(장소/제목)를 머리가 덮음, 기록은 왼쪽 표지 문구
+  Lay.cCover = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, mast = (d.title || d.typeLabel).toUpperCase();
+      var e0 = ease(t / 600), eM = ease((t - 100) / 900), e1 = ease((t - 400) / 700), e2 = ease((t - 550) / 700), e3 = ease((t - 700) / 700);
+      fade(c, e0, 0, function () {
+        text(c, 'RUNIMATE', 14, f.T - 2, HELV(7), ink, 'left', 0.8);
+        text(c, 'ISSUE ' + (d.ymd || ''), f.W / 2, f.T - 2, HELV(7), ink, 'center', 0.8);
+        text(c, d.typeLabel, f.W - 14, f.T - 2, HELV(7), ink, 'right', 0.8);
+      });
+      var ms = fitSize(c, mast, HELV, 124, f.W - 20, -6), mls = -ms * 0.06;
+      fade(c, eM, -(1 - eM) * 20, function () { text(c, mast, f.W / 2, f.T + 10 + ms * 0.74, HELV(ms), ink, 'center', mls); });
+      var y = f.T + f.BH * 0.42;
+      fade(c, e1, (1 - e1) * 14, function () { text(c, v.dist, f.L, y, HCN(46), ink); text(c, 'KILOMETERS', f.L, y + 13, HELV(7), ink, 'left', 0.8); });
+      fade(c, e2, (1 - e2) * 14, function () { text(c, v.pace, f.L, y + 50, HCN(26), ink); text(c, 'AVG PACE /KM', f.L, y + 62, HELVR(7), ink, 'left', 0.4); });
+      fade(c, e3, (1 - e3) * 14, function () { text(c, v.time, f.L, y + 98, HCN(26), ink); text(c, 'TIME', f.L, y + 110, HELVR(7), ink, 'left', 0.4); });
+    }
+  };
+
+  // 04 THROUGH — 몸 뒤엔 채운 숫자, 몸 위엔 같은 숫자를 선으로 한 번 더 (over: 인물 위에 그림)
+  function throughGeo(c, f, v) { var size = fitSize(c, v.dist, GOTH, 110, f.W * 0.88); return { size: size, base: f.T + f.BH * 0.66 }; }
+  Lay.cThrough = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, g = throughGeo(c, f, v), e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
+      fade(c, e0, 0, function () {
+        text(c, 'KM · ' + d.typeLabel, f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
+        text(c, (d.title ? d.title.toUpperCase() + ' ' : '') + (d.ymd || ''), f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
+      });
+      fade(c, eN, (1 - eN) * 22, function () { text(c, v.dist, f.W / 2, g.base, GOTH(g.size), ink, 'center'); });
+      fade(c, eS, (1 - eS) * 14, function () {
+        text(c, v.pace, f.L, B, GOTH(20), ink, 'left');
+        text(c, v.time, f.W - f.L, B, GOTH(20), ink, 'right');
+      });
+    },
+    over: function (c, f, t, v) {
+      var g = throughGeo(c, f, v), eO = ease((t - 900) / 1200);
+      if (eO <= 0) return;
+      c.save(); c.globalAlpha *= eO;
+      setFont(c, GOTH(g.size)); setLS(c, 0); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.lineWidth = 0.6; c.strokeStyle = cutInk(); c.strokeText(v.dist, f.W / 2, g.base);
+      c.restore();
+    }
+  };
+
+  // 05 TICKER — 기록 한 줄을 반복한 띠가 배경 전체를 채우고 줄마다 반대 방향으로 흐름
+  Lay.cTicker = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), hi = ink.toUpperCase() === '#FC4C02' ? '#D7FF3A' : '#FC4C02';
+      var unit = v.dist + ' KM — ' + v.pace + ' — ' + v.time + ' — ', fs = 40, rowH = 33, rows = Math.ceil(f.H / rowH) + 1, mid = Math.floor(rows / 2);
+      for (var i = 0; i < rows; i++) {
+        var font = i % 2 ? TEKO(fs) : BEBAS(fs), uw = measure(c, unit, font, 0) || 200, e = ease((t - i * 60) / 700);
+        if (e <= 0) continue;
+        var off = ((t * 0.022) % uw), x = i % 2 ? -uw + off : -off, y = i * rowH + fs * 0.78 - 4;
+        c.save(); c.globalAlpha *= e;
+        setFont(c, font); setLS(c, 0); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        var s = unitize(unit + unit + unit + unit);
+        if (i === mid) { c.fillStyle = hi; c.fillText(s, x, y); }
+        else if (i % 2) { c.lineWidth = 0.6; c.strokeStyle = ink; c.strokeText(s, x, y); }
+        else { c.fillStyle = ink; c.fillText(s, x, y); }
+        c.restore();
+      }
+    }
+  };
+
+  // 06 SIDE — 거리를 세로로 눕혀 왼쪽 끝에. 사람은 오른쪽에 두면 숫자 일부만 가림
+  Lay.cSide = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, m = 8;
+      var size = Math.min(fitSize(c, v.dist, HCN, 260, f.H - m * 2, -6), f.W * 0.52 / 0.72);
+      var cap = size * 0.72, eN = ease((t - 100) / 1100), e0 = ease(t / 500), eS = ease((t - 600) / 600);
+      c.save(); c.globalAlpha *= eN;
+      c.translate(m + cap, f.H - m + (1 - eN) * 60); c.rotate(-Math.PI / 2);
+      text(c, v.dist, 0, 0, HCN(size), ink, 'left', -size * 0.03);
+      c.restore();
+      fade(c, e0, 0, function () {
+        text(c, 'KM', f.W - f.L, f.T + 16, HELV(20), '#FC4C02', 'right');
+        text(c, d.typeLabel, f.W - f.L, f.T + 30, HELVR(8), ink, 'right', 0.6);
+      });
+      fade(c, eS, (1 - eS) * 14, function () {
+        text(c, 'PACE', f.W - f.L, B - 76, HELVR(7), ink, 'right', 0.8);
+        text(c, v.pace, f.W - f.L, B - 56, HCN(22), ink, 'right');
+        text(c, 'TIME', f.W - f.L, B - 40, HELVR(7), ink, 'right', 0.8);
+        text(c, v.time, f.W - f.L, B - 20, HCN(22), ink, 'right');
+        text(c, cutHead(d), f.W - f.L, B, HELV(7), ink, 'right', 0.6);
+      });
+    }
+  };
+
+  // =========================================================
+  // 인물 앞으로 (컷아웃, 베타) — 사진에서 사람을 눌러 잘라내고, 레이아웃 글자 위에 다시 얹음
+  // 인물 인식: 구글 MediaPipe 인터랙티브 세그멘터(magic touch)를 폰 안에서 실행. 사진은 서버로 보내지 않음.
+  // 1.4.0 엔진은 GPU에서 빈 결과가 나와서 0.10.21 + CPU (한 번 누르는 데 약 0.1~0.3초)
+  // =========================================================
+  var CUT_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+  var CUT_MODEL = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
+  var cut = { on: false, sel: false, brush: 1, parts: [], mask: null, img: null, segC: null, seg: null, ready: null, busy: false, lay: document.createElement('canvas') };
+  var cutLastMG = null; // 레이아웃이 그린 마지막 사진 자리 {g, r, m(변환), dim}
+  function cutLoad() {
+    if (cut.ready) return cut.ready;
+    cutState('인물 인식 도구 불러오는 중… (처음 한 번, 몇 초 걸려요)');
+    cut.ready = (async function () {
+      var mp = await import(CUT_MP + '/vision_bundle.mjs');
+      var vision = await mp.FilesetResolver.forVisionTasks(CUT_MP + '/wasm');
+      cut.seg = await mp.InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: CUT_MODEL, delegate: 'CPU' }, outputCategoryMask: false, outputConfidenceMasks: true });
+      cutState(''); return cut.seg;
+    })().catch(function (e) { console.error(e); cut.ready = null; cutState('인물 인식 도구를 불러오지 못했어요. 잠시 후 다시 눌러주세요.'); throw e; });
+    return cut.ready;
+  }
+  function cutState(s) { var el = $('cutState'); if (el) { el.textContent = s; el.classList.toggle('hidden', !s); } }
+  // 인식용 작은 사본 (긴 변 1024)
+  function cutPrep() {
+    if (!media || media.type !== 'image') return false;
+    if (cut.img === media.el && cut.segC) return true;
+    var k = Math.min(1, 1024 / Math.max(media.w, media.h)), sc = document.createElement('canvas');
+    sc.width = Math.round(media.w * k); sc.height = Math.round(media.h * k); sc.getContext('2d').drawImage(media.el, 0, 0, sc.width, sc.height);
+    cut.img = media.el; cut.segC = sc; cut.parts = []; cut.mask = null; return true;
+  }
+  function cutReset() { cut.parts = []; cut.mask = null; cut.img = null; cut.segC = null; cut.on = false; cut.sel = false; cutUI(); }
+  // 화면 좌표(디자인 단위) → 사진 안의 0~1 좌표
+  function cutToImage(p) {
+    if (!cutLastMG) return null;
+    var m = cutLastMG.m, inv = m.inverse(), q = inv.transformPoint(new DOMPoint(p.x * S, p.y * S)), g = cutLastMG.g, r = cutLastMG.r;
+    if (q.x < r.x || q.x > r.x + r.w || q.y < r.y || q.y > r.y + r.h) return null;
+    return { x: (q.x - g.x) / g.w, y: (q.y - g.y) / g.h };
+  }
+  async function cutTap(p) {
+    if (cut.busy || !cutPrep()) return;
+    var u = cutToImage(p); if (!u || u.x < 0 || u.x > 1 || u.y < 0 || u.y > 1) return;
+    cut.busy = true; cutState('인물 찾는 중…');
+    try {
+      var seg = await cutLoad();
+      await new Promise(function (r) { setTimeout(r, 20); });
+      var res = seg.segment(cut.segC, { keypoint: { x: u.x, y: u.y } }), mk = res.confidenceMasks[0];
+      cut.parts.push({ b: cut.brush, nx: u.x, ny: u.y, w: mk.width, h: mk.height, a: new Float32Array(mk.getAsFloat32Array()) });
+      if (res.close) res.close();
+      cut.mask = cutCombine(); cut.on = !!cut.mask; cutState('');
+    } catch (e) { console.error(e); cutState('인물을 찾지 못했어요. 다른 곳을 눌러보세요.'); }
+    cut.busy = false; cutUI();
+  }
+  // 누른 점들 합치기: 더하기는 합침, 빼기는 지움, 누른 곳과 이어지지 않은 조각은 버림
+  function cutCombine() {
+    if (!cut.parts.length) return null;
+    var w = cut.parts[0].w, h = cut.parts[0].h, n = w * h, v = new Float32Array(n);
+    cut.parts.forEach(function (p) { if (p.b === 1) for (var i = 0; i < n; i++) if (p.a[i] > v[i]) v[i] = p.a[i]; });
+    cut.parts.forEach(function (p) { if (p.b === 2) for (var i = 0; i < n; i++) v[i] *= 1 - p.a[i]; });
+    var keep = new Uint8Array(n), stack = [];
+    cut.parts.forEach(function (p) {
+      if (p.b !== 1) return;
+      var cx = Math.min(w - 1, Math.round(p.nx * w)), cy = Math.min(h - 1, Math.round(p.ny * h)), i0 = cy * w + cx;
+      if (v[i0] <= 0.5) { var best = -1, bd = 1e9; for (var y = Math.max(0, cy - 20); y < Math.min(h, cy + 21); y++) for (var x = Math.max(0, cx - 20); x < Math.min(w, cx + 21); x++) { var dd = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (v[y * w + x] > 0.5 && dd < bd) { bd = dd; best = y * w + x; } } if (best < 0) return; i0 = best; }
+      if (keep[i0]) return; keep[i0] = 1; stack.push(i0);
+      while (stack.length) { var i = stack.pop(), xx = i % w, nb = [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, i - w, i + w]; for (var j = 0; j < 4; j++) { var q = nb[j]; if (q >= 0 && q < n && !keep[q] && v[q] > 0.5) { keep[q] = 1; stack.push(q); } } }
+    });
+    var R = 3, tmp = new Uint8Array(n), grow = new Uint8Array(n), any = false;
+    for (var y2 = 0; y2 < h; y2++) { var last = -1e9; for (var x2 = 0; x2 < w; x2++) { if (keep[y2 * w + x2]) last = x2; if (x2 - last <= R) tmp[y2 * w + x2] = 1; } last = 1e9; for (x2 = w - 1; x2 >= 0; x2--) { if (keep[y2 * w + x2]) last = x2; if (last - x2 <= R) tmp[y2 * w + x2] = 1; } }
+    for (var x3 = 0; x3 < w; x3++) { var l2 = -1e9; for (var y3 = 0; y3 < h; y3++) { if (tmp[y3 * w + x3]) l2 = y3; if (y3 - l2 <= R) grow[y3 * w + x3] = 1; } l2 = 1e9; for (y3 = h - 1; y3 >= 0; y3--) { if (tmp[y3 * w + x3]) l2 = y3; if (l2 - y3 <= R) grow[y3 * w + x3] = 1; } }
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'), id = x.createImageData(w, h), dt = id.data;
+    for (var k = 0; k < n; k++) { var a = grow[k] ? Math.max(0, Math.min(1, v[k])) : 0; if (a > 0.02) any = true; dt[k * 4] = dt[k * 4 + 1] = dt[k * 4 + 2] = 255; dt[k * 4 + 3] = a * 255; }
+    x.putImageData(id, 0, 0);
+    return any ? c : null;
+  }
+  // 레이아웃을 다 그린 뒤 사람만 다시 얹음 (사진과 같은 자리·변환·어둡게)
+  function cutDraw(c, f) {
+    var M = cutLastMG;
+    if (!M || !cut.mask || !media || media.type !== 'image' || cut.img !== media.el) return;
+    if (!cut.on && !cut.sel) return;
+    var L = cut.lay, W = f.W * S, H = f.H * S;
+    if (L.width !== W || L.height !== H) { L.width = W; L.height = H; }
+    var x = L.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
+    x.setTransform(M.m); x.save(); x.beginPath(); x.rect(M.r.x, M.r.y, M.r.w, M.r.h); x.clip();
+    x.drawImage(media.el, M.g.x, M.g.y, M.g.w, M.g.h);
+    if (M.dim > 0) { x.fillStyle = 'rgba(0,0,0,' + M.dim + ')'; x.fillRect(M.r.x, M.r.y, M.r.w, M.r.h); }
+    x.globalCompositeOperation = 'destination-in'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(cut.mask, M.g.x, M.g.y, M.g.w, M.g.h);
+    if (cut.sel && !exporting) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(252,76,2,0.35)'; x.fillRect(M.r.x, M.r.y, M.r.w, M.r.h); }
+    x.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(L, 0, 0); c.restore();
+  }
+  function cutSelHint(c, f) {
+    if (!cut.sel || exporting) return;
+    c.save(); c.fillStyle = 'rgba(11,11,11,0.82)'; rr(c, f.W / 2 - 92, f.H - 58, 184, 30, 15); c.fill();
+    text(c, cut.busy ? '인물 찾는 중…' : (cut.brush === 2 ? '빼고 싶은 곳을 눌러주세요' : (cut.parts.length ? '덜 잘린 곳을 더 눌러보세요' : '내 몸을 눌러주세요')), f.W / 2, f.H - 38, '700 12px RMInter, "Apple SD Gothic Neo", sans-serif', '#F4F4F0', 'center');
+    c.restore();
+  }
+  function cutUI() {
+    var card = $('cutCard'); if (!card) return;
+    var img = !!media && media.type === 'image';
+    card.classList.toggle('hidden', !media);
+    $('cutVideoNote').classList.toggle('hidden', img);
+    $('cutBody').classList.toggle('hidden', !img);
+    $('cutTools').classList.toggle('hidden', !cut.sel);
+    $('cutPick').textContent = cut.sel ? '완료' : (cut.mask ? '인물 다시 고르기' : '인물 고르기');
+    $('cutPick').classList.toggle('primary', cut.sel);
+    $('cutOnWrap').classList.toggle('hidden', !cut.mask || cut.sel);
+    $('cutOn').checked = cut.on;
+    document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.cutbrush === cut.brush ? 'true' : 'false'); });
+    $('cutUndo').disabled = !cut.parts.length; $('cutClear').disabled = !cut.parts.length;
+  }
+  function initCutUI() {
+    if (!$('cutCard')) return;
+    $('cutPick').addEventListener('click', function () {
+      if (cut.sel) { cut.sel = false; cut.on = !!cut.mask; cutUI(); return; }
+      if (!cutPrep()) return;
+      cut.sel = true; cut.brush = 1; cutUI(); cutLoad().catch(function () {});
+      var stg = canvas.closest('.stage'); if (stg && stg.scrollIntoView) stg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.addEventListener('click', function () { cut.brush = +b.dataset.cutbrush; cutUI(); }); });
+    $('cutUndo').addEventListener('click', function () { cut.parts.pop(); cut.mask = cutCombine(); cutUI(); });
+    $('cutClear').addEventListener('click', function () { cut.parts = []; cut.mask = null; cutUI(); });
+    $('cutOn').addEventListener('change', function (e) { cut.on = e.target.checked; });
+    cutUI();
+  }
+
   function palette() {
     var dark = st.dark;
     return { dark: dark, accent: st.accent, bg: dark ? '#0B0B0B' : '#F4F4F0', fg: dark ? '#F4F4F0' : '#0B0B0B', card: dark ? '#161616' : '#E4E4DE', line: dark ? '#333333' : '#CFCFC8' };
@@ -2302,9 +2617,12 @@ body.feLock .overlay{z-index:950}
     // 영수증은 시작은 같고(0.7초) 카운트업을 길게(4.5초) 늘려서 출력 애니메이션과 덜 겹치게
     if (mode === 'monthly' && st.layout === 'mreceipt') k = ease((t - HOLD) / 4500);
     ctx.setTransform(S, 0, 0, S, 0, 0);
-    ctx.clearRect(0, 0, f.W, f.H); ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, f.W, f.H); ctx.globalAlpha = 1; cutLastMG = null;
     if (mode === 'monthly') Lay[st.layout].draw(ctx, f, t, monthAgg(monthTypes(), k), palette());
     else Lay[st.layout].draw(ctx, f, t, vals(d, k), d, palette());
+    if (st.layout !== 'free') cutDraw(ctx, f); // 인물 앞으로: 잘라낸 사람을 맨 위에
+    if (mode !== 'monthly' && Lay[st.layout].over) { ctx.setTransform(S, 0, 0, S, 0, 0); Lay[st.layout].over(ctx, f, t, vals(d, k), d); }
+    cutSelHint(ctx, f);
     // 베타: 사진이 없으면 어느 레이아웃이든 화면 가운데에 큰 '사진/영상 추가' 버튼
     if (BETA && !media && !exporting && st.layout !== 'free') {
       var lb = mode !== 'monthly' && Lay[st.layout].btn ? Lay[st.layout].btn(f) : null;
@@ -3026,7 +3344,7 @@ body.feLock .overlay{z-index:950}
     restartAnim();
   }
   // 장소/제목을 결과물에 쓰는 레이아웃 (베타: 나머지 레이아웃에서는 제목 칸을 숨김)
-  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3'];
+  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3', 'cBehind', 'cTower', 'cCover', 'cThrough', 'cSide'];
   function setLayout(id) {
     st.layout = id; applyClip(id);
     if (BETA && $('titleWrap')) $('titleWrap').classList.toggle('hidden', TITLE_LAYOUTS.indexOf(id) === -1);
@@ -3040,7 +3358,9 @@ body.feLock .overlay{z-index:950}
     $('accentWrap').classList.toggle('hidden', !useAccent && id !== 'nkN1');
     $('nkComboWrap').classList.toggle('hidden', !nkCombo);
     $('nkMapWrap').classList.toggle('hidden', id !== 'nkC2');
-    $('numColorWrap').classList.toggle('hidden', id !== 'big' && id !== 'mbold' && id !== 'mmag');
+    var isCut = /^c[A-Z]/.test(id); if (isCut) loadCutFonts();
+    $('numColorWrap').classList.toggle('hidden', id !== 'big' && id !== 'mbold' && id !== 'mmag' && !isCut);
+    if ($('cutLayHint')) $('cutLayHint').classList.toggle('hidden', !isCut);
     $('themeWrap').classList.toggle('hidden', id !== 'bento');
     $('acgInkWrap').classList.toggle('hidden', !isAcg());
     // 화면 포인트 컬러: 기본은 네온, ACG 레이아웃에서만 오렌지
@@ -3167,6 +3487,7 @@ body.feLock .overlay{z-index:950}
     }
   }
   function afterLoad() {
+    cutReset();
     $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').textContent = '사진/영상 바꾸기';
     $('hint').textContent = '사진을 드래그해서 위치를, 두 손가락으로 크기를 맞춰보세요.';
     if (freeOpen) freeRenderPanel();
@@ -3204,6 +3525,7 @@ body.feLock .overlay{z-index:950}
     if (!pointers.has(e.pointerId)) return;
     var prev = pointers.get(e.pointerId), p = toDesign(e); pointers.set(e.pointerId, p);
     if (freeMove(p)) return;
+    if (cut.sel) { if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 8) tapCandidate = null; return; } // 인물 고르는 중: 사진 이동 안 함
     if (!media) return;
     if (pointers.size === 1) { pan(p.x - prev.x, p.y - prev.y); if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 4) tapCandidate = null; }
     else if (pointers.size === 2 && pinchStart) {
@@ -3215,6 +3537,7 @@ body.feLock .overlay{z-index:950}
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (pointers.size === 0) freeUp();
+    if (pointers.size === 0 && cut.sel && tapCandidate && performance.now() - tapCandidate.time < 600) { var tp = tapCandidate; tapCandidate = null; cutTap(tp); return; }
     // FREE: 편집 화면이 닫혀 있을 때 미리보기를 누르면 편집 화면 열기
     if (pointers.size === 0 && tapCandidate && st.layout === 'free' && !freeOpen && performance.now() - tapCandidate.time < 500) { tapCandidate = null; openFree(); return; }
     if (pointers.size === 0 && tapCandidate && !media && !freeActive() && performance.now() - tapCandidate.time < 500) fileInput.click();
@@ -3589,6 +3912,7 @@ body.feLock .overlay{z-index:950}
     if (code) { history.replaceState({}, document.title, location.pathname); setSrc('strava'); stravaFromCode(code); }
     else setSrc(workouts.garmin.length && !workouts.strava.length ? 'garmin' : 'strava');
   })();
+  initCutUI();
   setLayout('nkN1'); // 기본 NIKE RUN 1
   updateAcgAvailability();
   Promise.all([
