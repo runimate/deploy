@@ -2378,13 +2378,14 @@ body.feLock .overlay{z-index:950}
       fade(c, e1, -(1 - e1) * 90, function () { text(c, l1, f.W / 2, b1, BIGSH(size), ink, 'center'); });
       fade(c, e2, (1 - e2) * 90, function () { text(c, l2, f.W / 2, b2, BIGSH(size), ink, 'center'); });
       fade(c, eS, (1 - eS) * 14, function () {
-        // 오른쪽 위에 세로로: KM · 페이스 · 시간 · 제목 · 날짜
-        var x = f.W - f.L, y = f.T + 10;
-        text(c, 'KM', x, y, HCN(14), '#FC4C02', 'right', 0.4);
-        text(c, v.pace + ' /KM', x, y + 22, HCN(15), ink, 'right');
-        text(c, v.time, x, y + 40, HCN(15), ink, 'right');
-        text(c, cutHead(d), x, y + 58, HELV(7), ink, 'right', 0.6);
-        text(c, d.ymd || '', x, y + 70, HELV(7), ink, 'right', 0.6);
+        // 오른쪽 위, 세로로 눕혀서 (숫자 옆 여백에): KM · 페이스 · 시간 · 제목 · 날짜
+        c.save(); c.translate(f.W - 12 - 11, f.T - 4); c.rotate(Math.PI / 2);
+        var x = 0;
+        text(c, 'KM', x, 0, HCN(14), '#FC4C02', 'left', 0.4); x += measure(c, 'KM', HCN(14), 0.4) + 10;
+        text(c, v.pace + ' /KM', x, 0, HCN(14), ink, 'left'); x += measure(c, vals(d, 1).pace + ' /KM', HCN(14)) + 10;
+        text(c, v.time, x, 0, HCN(14), ink, 'left'); x += measure(c, vals(d, 1).time, HCN(14)) + 12;
+        text(c, cutHead(d) + ' · ' + (d.ymd || ''), x, 0, HELV(7), ink, 'left', 0.6);
+        c.restore();
       });
     }
   };
