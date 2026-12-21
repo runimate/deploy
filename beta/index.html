@@ -2349,10 +2349,11 @@ body.feLock .overlay{z-index:950}
         text(c, cutHead(d), f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
         text(c, d.ymd || '', f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
       });
-      var size = fitSize(c, v.dist, EXF, 96, f.W - 16, -1), base = f.T + f.BH * 0.36;
+      var fin = vals(d, 1).dist, size = fitSize(c, fin, EXF, 96, f.W - 16, -1), base = f.T + f.BH * 0.36; // 크기는 최종 거리 기준으로 고정
+      var right = Math.min(f.W - 8, f.W / 2 + measure(c, fin, EXF(size), -1) / 2);
       fade(c, eN, (1 - eN) * 26, function () {
-        text(c, 'KILOMETERS', f.L, base - size * 0.78 - 10, HELV(9), ink, 'left', 2.4);
         text(c, v.dist, f.W / 2, base, EXF(size), ink, 'center', -1);
+        text(c, 'KILOMETERS', right, base + 16, HELV(9), ink, 'right', 2.4);
       });
       fade(c, eS, (1 - eS) * 16, function () {
         text(c, 'AVG PACE', f.L, B - 22, HELVR(7), ink, 'left', 0.8);
@@ -2368,25 +2369,22 @@ body.feLock .overlay{z-index:950}
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
-      var ink = cutInk(), B = f.T + f.BH, parts = v.dist.split('.'), l1 = parts[0], l2 = parts[1] || '00';
+      var ink = cutInk(), parts = v.dist.split('.'), l1 = parts[0].padStart(2, '0'), l2 = parts[1] || '00';
+      var fp = vals(d, 1).dist.split('.'), f1 = fp[0].padStart(2, '0'), f2 = fp[1] || '00';
       var size = Math.min((f.H - 40) / 1.7, 340);
-      size = Math.min(fitSize(c, l1, BIGSH, size, f.W * 0.94), fitSize(c, l2, BIGSH, size, f.W * 0.94));
+      size = Math.min(fitSize(c, f1, BIGSH, size, f.W * 0.94), fitSize(c, f2, BIGSH, size, f.W * 0.94)) * 0.8; // 최종 값 기준, 80%
       var cap = size * 0.8, gap = size * 0.06, y0 = (f.H - (cap * 2 + gap)) / 2, b1 = y0 + cap, b2 = b1 + gap + cap;
       var e1 = ease(t / 1100), e2 = ease((t - 120) / 1100), eS = ease((t - 700) / 600);
       fade(c, e1, -(1 - e1) * 90, function () { text(c, l1, f.W / 2, b1, BIGSH(size), ink, 'center'); });
       fade(c, e2, (1 - e2) * 90, function () { text(c, l2, f.W / 2, b2, BIGSH(size), ink, 'center'); });
       fade(c, eS, (1 - eS) * 14, function () {
-        // 큰 숫자 위에 겹쳐도 읽히게 작은 검정 띠 위에
-        var bw = Math.max(measure(c, v.pace + ' /KM', HCN(15)), measure(c, v.time, HCN(15))) + 16;
-        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.L - 8, B - 40, bw, 48);
-        text(c, v.pace + ' /KM', f.L, B - 20, HCN(15), '#F4F4F0', 'left');
-        text(c, v.time, f.L, B, HCN(15), '#F4F4F0', 'left');
-        var hw = Math.max(measure(c, cutHead(d), HELV(7), 0.6), measure(c, d.ymd || '', HELV(7), 0.6)) + 16;
-        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.W - f.L - hw + 8, B - 26, hw, 34);
-        text(c, cutHead(d), f.W - f.L, B - 12, HELV(7), '#F4F4F0', 'right', 0.6);
-        text(c, d.ymd || '', f.W - f.L, B, HELV(7), '#F4F4F0', 'right', 0.6);
-        c.fillStyle = 'rgba(11,11,11,0.85)'; c.fillRect(f.L - 8, f.T - 6, 34, 22);
-        text(c, 'KM', f.L, f.T + 10, HCN(12), '#FC4C02', 'left', 0.4);
+        // 오른쪽 위에 세로로: KM · 페이스 · 시간 · 제목 · 날짜
+        var x = f.W - f.L, y = f.T + 10;
+        text(c, 'KM', x, y, HCN(14), '#FC4C02', 'right', 0.4);
+        text(c, v.pace + ' /KM', x, y + 22, HCN(15), ink, 'right');
+        text(c, v.time, x, y + 40, HCN(15), ink, 'right');
+        text(c, cutHead(d), x, y + 58, HELV(7), ink, 'right', 0.6);
+        text(c, d.ymd || '', x, y + 70, HELV(7), ink, 'right', 0.6);
       });
     }
   };
@@ -2406,31 +2404,31 @@ body.feLock .overlay{z-index:950}
       var ms = fitSize(c, mast, HELV, 124, f.W - 20, -6), mls = -ms * 0.06;
       fade(c, eM, -(1 - eM) * 20, function () { text(c, mast, f.W / 2, f.T + 10 + ms * 0.74, HELV(ms), ink, 'center', mls); });
       var y = f.T + f.BH * 0.42;
-      fade(c, e1, (1 - e1) * 14, function () { text(c, v.dist, f.L, y, HCN(46), ink); text(c, 'KILOMETERS', f.L, y + 13, HELV(7), ink, 'left', 0.8); });
-      fade(c, e2, (1 - e2) * 14, function () { text(c, v.pace, f.L, y + 50, HCN(26), ink); text(c, 'AVG PACE /KM', f.L, y + 62, HELVR(7), ink, 'left', 0.4); });
-      fade(c, e3, (1 - e3) * 14, function () { text(c, v.time, f.L, y + 98, HCN(26), ink); text(c, 'TIME', f.L, y + 110, HELVR(7), ink, 'left', 0.4); });
+      fade(c, e1, (1 - e1) * 14, function () { text(c, v.dist, f.L, y, HELV(40), ink); text(c, 'KILOMETERS', f.L, y + 13, HELV(7), ink); });
+      fade(c, e2, (1 - e2) * 14, function () { text(c, v.pace, f.L, y + 46, HELV(22), ink); text(c, 'AVG PACE /KM', f.L, y + 58, HELVR(7), ink); });
+      fade(c, e3, (1 - e3) * 14, function () { text(c, v.time, f.L, y + 90, HELV(22), ink); text(c, 'TIME', f.L, y + 102, HELVR(7), ink); });
     }
   };
 
   // 04 THROUGH — 몸 뒤엔 채운 숫자, 몸 위엔 같은 숫자를 선으로 한 번 더 (over: 인물 위에 그림)
-  function throughGeo(c, f, v) { var size = fitSize(c, v.dist, GOTH, 110, f.W * 0.88); return { size: size, base: f.T + f.BH * 0.66 }; }
+  function throughGeo(c, f, v, d) { var fin = vals(d, 1).dist, size = fitSize(c, fin, GOTH, 110, f.W * 0.88); return { size: size, base: f.T + f.BH * 0.6, w: measure(c, fin, GOTH(size)) }; }
   Lay.cThrough = {
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
-      var ink = cutInk(), B = f.T + f.BH, g = throughGeo(c, f, v), e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
+      var ink = cutInk(), B = f.T + f.BH, g = throughGeo(c, f, v, d), e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
       fade(c, e0, 0, function () {
         text(c, 'KM · ' + d.typeLabel, f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
         text(c, (d.title ? d.title.toUpperCase() + ' ' : '') + (d.ymd || ''), f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
       });
       fade(c, eN, (1 - eN) * 22, function () { text(c, v.dist, f.W / 2, g.base, GOTH(g.size), ink, 'center'); });
-      fade(c, eS, (1 - eS) * 14, function () {
-        text(c, v.pace, f.L, B, GOTH(20), ink, 'left');
-        text(c, v.time, f.W - f.L, B, GOTH(20), ink, 'right');
+      fade(c, eS, (1 - eS) * 14, function () { // 거리 바로 아래, 숫자 양 끝에 맞춤
+        text(c, v.pace, f.W / 2 - g.w / 2 + 2, g.base + 30, GOTH(20), ink, 'left');
+        text(c, v.time, f.W / 2 + g.w / 2 - 2, g.base + 30, GOTH(20), ink, 'right');
       });
     },
-    over: function (c, f, t, v) {
-      var g = throughGeo(c, f, v), eO = ease((t - 900) / 1200);
+    over: function (c, f, t, v, d) {
+      var g = throughGeo(c, f, v, d), eO = ease((t - 900) / 1200);
       if (eO <= 0) return;
       c.save(); c.globalAlpha *= eO;
       setFont(c, GOTH(g.size)); setLS(c, 0); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -2445,16 +2443,16 @@ body.feLock .overlay{z-index:950}
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
       var ink = cutInk(), hi = ink.toUpperCase() === '#FC4C02' ? '#D7FF3A' : '#FC4C02';
-      var unit = v.dist + ' KM — ' + v.pace + ' — ' + v.time + ' — ', fs = 40, rowH = 33, rows = Math.ceil(f.H / rowH) + 1, mid = Math.floor(rows / 2);
+      var unit = v.dist + ' KM — ' + v.pace + ' — ' + v.time + ' — ', fs = 80, rowH = 66, rows = Math.ceil(f.H / rowH) + 1, mid = Math.floor(rows / 2);
       for (var i = 0; i < rows; i++) {
         var font = i % 2 ? TEKO(fs) : BEBAS(fs), uw = measure(c, unit, font, 0) || 200, e = ease((t - i * 60) / 700);
         if (e <= 0) continue;
-        var off = ((t * 0.022) % uw), x = i % 2 ? -uw + off : -off, y = i * rowH + fs * 0.78 - 4;
+        var off = ((t * 0.035) % uw), x = i % 2 ? -uw + off : -off, y = i * rowH + fs * 0.78 - 4;
         c.save(); c.globalAlpha *= e;
         setFont(c, font); setLS(c, 0); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-        var s = unitize(unit + unit + unit + unit);
+        var s = unitize(unit + unit + unit);
         if (i === mid) { c.fillStyle = hi; c.fillText(s, x, y); }
-        else if (i % 2) { c.lineWidth = 0.6; c.strokeStyle = ink; c.strokeText(s, x, y); }
+        else if (i % 2) { c.globalAlpha *= 0.32; c.fillStyle = ink; c.fillText(s, x, y); }
         else { c.fillStyle = ink; c.fillText(s, x, y); }
         c.restore();
       }
@@ -2467,15 +2465,14 @@ body.feLock .overlay{z-index:950}
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
       var ink = cutInk(), B = f.T + f.BH, m = 8;
-      var size = Math.min(fitSize(c, v.dist, HCN, 260, f.H - m * 2, -6), f.W * 0.52 / 0.72);
+      var size = Math.min(fitSize(c, vals(d, 1).dist, EXF, 200, f.H - m * 2), f.W * 0.5 / 0.72); // 최종 값 기준 고정
       var cap = size * 0.72, eN = ease((t - 100) / 1100), e0 = ease(t / 500), eS = ease((t - 600) / 600);
       c.save(); c.globalAlpha *= eN;
       c.translate(m + cap, f.H - m + (1 - eN) * 60); c.rotate(-Math.PI / 2);
-      text(c, v.dist, 0, 0, HCN(size), ink, 'left', -size * 0.03);
+      text(c, v.dist, 0, 0, EXF(size), ink, 'left');
       c.restore();
       fade(c, e0, 0, function () {
-        text(c, 'KM', f.W - f.L, f.T + 16, HELV(20), '#FC4C02', 'right');
-        text(c, d.typeLabel, f.W - f.L, f.T + 30, HELVR(8), ink, 'right', 0.6);
+        text(c, d.typeLabel, f.W - f.L, f.T + 10, HELVR(8), ink, 'right', 0.6);
       });
       fade(c, eS, (1 - eS) * 14, function () {
         text(c, 'PACE', f.W - f.L, B - 76, HELVR(7), ink, 'right', 0.8);
