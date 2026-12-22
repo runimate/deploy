@@ -291,11 +291,20 @@ body.feLock .overlay{z-index:950}
       <button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 기록 불러오기</button>
     </div>
 
-    <div id="srcGarmin" class="hidden stack">
-      <label class="fld">가민 커넥트 이메일<input type="email" id="gEmail" autocomplete="username"></label>
-      <label class="fld">비밀번호<input type="password" id="gPw" autocomplete="current-password"></label>
-      <button type="button" class="btn primary" id="btnGarmin">가민 기록 불러오기</button>
-      <p class="small" style="margin:0">가민 커넥트에서 2단계 인증(2FA)을 켜둔 계정은 기록을 불러올 수 없어요.</p>
+    <div id="srcGarmin" class="hidden">
+      <div id="gLogin" class="stack">
+        <label class="fld">가민 커넥트 이메일<input type="email" id="gEmail" autocomplete="username"></label>
+        <label class="fld">비밀번호<input type="password" id="gPw" autocomplete="current-password"></label>
+        <p class="small hidden" id="gKeep" style="margin:0">가민 로그인이 유지되고 있어요. 비밀번호 없이 바로 불러올 수 있어요.</p>
+        <button type="button" class="btn primary" id="btnGarmin">가민 기록 불러오기</button>
+        <p class="small" style="margin:0">2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요.</p>
+      </div>
+      <div id="gMfa" class="stack hidden">
+        <p class="small" style="margin:0">가민이 이메일이나 문자로 보낸 인증번호를 10분 안에 입력해주세요.</p>
+        <label class="fld">인증번호<input type="text" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label>
+        <button type="button" class="btn primary" id="btnMfa">인증하고 불러오기</button>
+        <button type="button" class="btn" id="btnMfaBack">다시 로그인</button>
+      </div>
     </div>
 
     <div id="srcCoros" class="hidden stack">
@@ -464,7 +473,7 @@ body.feLock .overlay{z-index:950}
     <section><h3><b>01</b> 기록 불러오기</h3>
       <p><b>DAILY</b>는 기록 하나, <b>MONTHLY</b>는 한 달 기록을 합쳐서 보여줘요.</p>
       <p>스트라바는 연결 버튼, 가민·코로스는 아이디·비밀번호로 불러와요. 목록에서 기록을 고르면 바로 미리보기에 반영돼요.</p>
-      <p class="note">가민 커넥트에서 2단계 인증(2FA)을 켜둔 계정은 기록을 불러올 수 없어요. 코로스는 불러올 때 코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p></section>
+      <p class="note">2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요. 코로스는 불러올 때 코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p></section>
     <section><h3><b>02</b> 비율과 레이아웃</h3>
       <p><b>피드 3:4</b>, <b>스토리 9:16</b>, <b>릴스 9:16</b> 중에서 고르고, 썸네일을 눌러 레이아웃을 골라요. 옆으로 넘기면 더 있어요.</p>
       <p class="note">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만, POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p></section>
@@ -548,6 +557,7 @@ body.feLock .overlay{z-index:950}
   document.getElementById('inappResult').classList.remove('hidden');
 })();
 </script>
+<script src="/garmin-mfa.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2846,18 +2856,11 @@ body.feLock .overlay{z-index:950}
     renderList(); onRecordChanged();
     showErr(workouts[kind].length ? '' : '불러온 기록이 없어요.');
   }
-  $('btnGarmin').addEventListener('click', async function () {
-    var email = $('gEmail').value.trim(), pw = $('gPw').value;
-    if (!email || !pw) { showErr('이메일과 비밀번호를 입력해주세요.'); return; }
-    var btn = $('btnGarmin'); btn.disabled = true; btn.textContent = '불러오는 중…'; showErr('');
-    try {
-      var res = await fetch(SERVER + '/api/garmin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pw, includeHike: true }) });
-      if (!res.ok) throw new Error('server ' + res.status);
-      var json = await res.json();
-      if (!json.success) { showErr('로그인에 실패했어요. 이메일·비밀번호를 확인해주세요.'); return; }
-      setWorkouts('garmin', json.data, json.units);
-    } catch (e) { console.error(e); showErr('서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'); }
-    finally { btn.disabled = false; btn.textContent = '가민 기록 불러오기'; }
+  window.RM_GARMIN({ // 로그인·인증번호 단계는 garmin-mfa.js
+    url: SERVER + '/api/garmin', err: showErr,
+    body: function () { return { includeHike: true }; },
+    busy: function (btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btn.id === 'btnMfa' ? '인증하고 불러오기' : '가민 기록 불러오기'; },
+    done: function (json) { setWorkouts('garmin', json.data, json.units); }
   });
   $('btnCoros').addEventListener('click', async function () {
     var email = $('cEmail').value.trim(), pw = $('cPw').value;
