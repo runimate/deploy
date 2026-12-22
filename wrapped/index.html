@@ -151,7 +151,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <div class="rm-row">
       <h1 style="margin:0;flex:1;min-width:0;display:flex"><a class="logo" href="/" style="text-decoration:none"><span>RUNIMATE</span></a></h1>
       <nav class="rm-ver" aria-label="버전 선택">
-        <a class="rm-v" href="/">V3.5.1</a>
+        <a class="rm-v" href="/">V3.5.2</a>
         <a class="rm-v on" href="/wrapped/" aria-current="page">2026</a>
       </nav>
     </div>
@@ -169,7 +169,17 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" data-src="garmin" aria-pressed="false">GARMIN</button>
       <button type="button" data-src="coros" aria-pressed="false">COROS</button>
     </div>
-    <div id="srcStrava"><button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 1년 기록 불러오기</button></div>
+    <div id="srcStrava">
+      <div id="sLogin"><button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 1년 기록 불러오기</button></div>
+      <div id="sDone" class="stack hidden">
+        <div role="status" style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style="flex:0 0 auto"><circle cx="14" cy="14" r="14" fill="var(--acc)"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0B0B0B" stroke-width="2.5"/></svg>
+          <div style="min-width:0"><b style="display:block;font-size:15px">스트라바 로그인 완료</b><span class="small" id="sWho" style="display:block;margin:0;overflow-wrap:anywhere"></span></div>
+        </div>
+        <button type="button" class="btn" id="btnStravaRe">스트라바 1년 기록 불러오기</button>
+        <button type="button" class="btn" id="btnStravaOut">다른 계정으로 로그인</button>
+      </div>
+    </div>
     <div id="srcGarmin" class="hidden">
       <div id="gLogin" class="stack">
         <label class="fld">가민 커넥트 이메일<input type="email" id="gEmail" autocomplete="username"></label>
@@ -192,10 +202,20 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" class="btn" id="btnMfaBack">다시 로그인</button>
       </div>
     </div>
-    <div id="srcCoros" class="hidden stack">
-      <label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label>
-      <label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label>
-      <button type="button" class="btn primary" id="btnCoros">코로스 1년 기록 불러오기</button>
+    <div id="srcCoros" class="hidden">
+      <div id="cLogin" class="stack">
+        <label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label>
+        <label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label>
+        <button type="button" class="btn primary" id="btnCoros">코로스 1년 기록 불러오기</button>
+      </div>
+      <div id="cDone" class="stack hidden">
+        <div role="status" style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style="flex:0 0 auto"><circle cx="14" cy="14" r="14" fill="var(--acc)"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0B0B0B" stroke-width="2.5"/></svg>
+          <div style="min-width:0"><b style="display:block;font-size:15px">코로스 로그인 완료</b><span class="small" id="cWho" style="display:block;margin:0;overflow-wrap:anywhere"></span></div>
+        </div>
+        <button type="button" class="btn" id="btnCorosRe">코로스 1년 기록 불러오기</button>
+        <button type="button" class="btn" id="btnCorosOut">다른 계정으로 로그인</button>
+      </div>
     </div>
     <p class="small" id="loadHint" style="margin-top:8px">1년 치라서 불러오는 데 10~40초쯤 걸릴 수 있어요.</p>
     <p class="err hidden" id="err"></p>
@@ -253,7 +273,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
-<script src="/garmin-mfa.js"></script>
+<script src="/login.js"></script>
 <script>
 (function () {
   'use strict';
@@ -312,56 +332,28 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     } catch (e) {}
     return false;
   }
-  async function post(body) {
-    var res = await fetch(SERVER + '/api/year', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    var json = await res.json().catch(function () { return {}; });
-    if (!res.ok || !json.success) { var er = new Error(json.message || ('server ' + res.status)); er.status = res.status; throw er; }
-    return json;
-  }
   function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : label; }
 
-  window.RM_GARMIN({ // 로그인·인증번호 단계는 garmin-mfa.js
-    url: SERVER + '/api/year', err: showErr, t: K,
-    body: function () { return { source: 'garmin', year: state.year }; },
-    busy: function (btn, on) { busy(btn, on, btn.id === 'btnMfa' ? K('인증하고 불러오기', 'Verify and load') : K('가민 1년 기록 불러오기', 'Load a year from Garmin')); },
-    done: function (json) { setRecords(json, true); }
-  });
-  $('btnCoros').addEventListener('click', async function () {
-    var email = $('cEmail').value.trim(), pw = $('cPw').value, btn = this;
-    if (!email || !pw) { showErr(K('이메일과 비밀번호를 입력해주세요.', 'Enter your email and password.')); return; }
-    busy(btn, true); showErr('');
-    try { setRecords(await post({ source: 'coros', email: email, password: pw, year: state.year }), true); }
-    catch (e) { console.error(e);  showErr(K('불러오지 못했어요. 이메일·비밀번호를 확인해주세요.', 'Could not load. Check your email and password.') + (e.message ? ' (' + e.message + ')' : '')); }
-    finally { busy(btn, false, K('코로스 1년 기록 불러오기', 'Load a year from COROS')); }
-  });
-  function stravaToken() {
-    try { var o = JSON.parse(sessionStorage.getItem('runimate_strava_token') || 'null'); if (o && o.t && (!o.exp || o.exp * 1000 > Date.now() + 60000)) return o.t; } catch (e) {}
-    return null;
+  // 로그인·인증번호·완료 표시는 login.js (세 소스가 같은 화면을 씀)
+  var btnText = { btnMfa: ['인증하고 불러오기', 'Verify and load'], btnGarmin: ['가민 1년 기록 불러오기', 'Load a year from Garmin'], btnCoros: ['코로스 1년 기록 불러오기', 'Load a year from COROS'],
+    btnStrava: ['스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year'], btnStravaRe: ['스트라바 1년 기록 불러오기', 'Load a year from Strava'] };
+  btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
+  function loginOpt(source, more) {
+    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year }; },
+      busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id])); }, done: function (json) { setRecords(json, true); } }, more);
   }
-  function stravaAuth() {
+  window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin' }));
+  window.RM_LOGIN(loginOpt('coros', { id: 'c', btn: 'Coros' }));
+  var strava = window.RM_STRAVA(loginOpt('strava', { auth: function () {
     var redirect = location.origin + location.pathname;
     location.href = 'https://www.strava.com/oauth/authorize?client_id=' + STRAVA_CLIENT_ID + '&response_type=code&redirect_uri=' + encodeURIComponent(redirect) +
       '&approval_prompt=auto&scope=activity:read_all,profile:read_all&state=' + state.year;
-  }
-  $('btnStrava').addEventListener('click', async function () {
-    var tk = stravaToken(), btn = this;
-    if (!tk) { stravaAuth(); return; }
-    busy(btn, true); showErr('');
-    try { setRecords(await post({ source: 'strava', token: tk, year: state.year }), true); }
-    catch (e) { if (e.status === 401) { stravaAuth(); return; } console.error(e); showErr(K('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.')); }
-    finally { busy(btn, false, K('스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year')); }
-  });
-  (async function stravaReturn() {
-    var q = new URLSearchParams(location.search), code = q.get('code');
+  } }));
+  (function stravaReturn() {
+    var code = new URLSearchParams(location.search).get('code');
     if (!code) { setTimeout(tryCache, 0); return; } // 스크립트 끝까지 다 읽힌 뒤에 그려야 미리보기가 나옴
     history.replaceState(null, '', location.pathname);
-    var btn = $('btnStrava'); busy(btn, true); showErr('');
-    try {
-      var json = await post({ source: 'strava', code: code, year: state.year });
-      try { if (json.token) sessionStorage.setItem('runimate_strava_token', JSON.stringify({ t: json.token, exp: json.tokenExpiresAt || 0 })); } catch (e) {}
-      setRecords(json, true);
-    } catch (e) { console.error(e); showErr(K('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.')); }
-    finally { busy(btn, false, K('스트라바 다시 불러오기', 'Reload from Strava')); }
+    strava.code(code);
   })();
 
   function setRecords(json, fresh) {
@@ -1505,7 +1497,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '1년 치 기록을 불러와 연말 결산 이미지를 만들어요. 기록은 이 기기 안에서만 계산하고 저장하지 않아요.': 'Load a full year of activities and turn it into a year-end recap. Everything is calculated on this device and nothing is stored.',
     '기록 불러오기': 'Load activities', '결산할 해': 'Year',
     '스트라바 연결하고 1년 기록 불러오기': 'Connect Strava and load a year', '가민 커넥트 이메일': 'Garmin Connect email', '비밀번호': 'Password',
-    '가민 1년 기록 불러오기': 'Load a year from Garmin', '2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요.': 'If your account uses two-step verification (2FA), you\'ll enter a code after signing in.', '가민 로그인 완료': 'Signed in to Garmin', '다른 계정으로 로그인': 'Use another account', '가민이 이메일이나 문자로 보낸 인증번호를 10분 안에 입력해주세요.': 'Enter the code Garmin sent by email or text within 10 minutes.', '인증번호': 'Verification code', '인증하고 불러오기': 'Verify and load', '다시 로그인': 'Sign in again',
+    '가민 1년 기록 불러오기': 'Load a year from Garmin', '2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요.': 'If your account uses two-step verification (2FA), you\'ll enter a code after signing in.', '가민 로그인 완료': 'Signed in to Garmin', '코로스 로그인 완료': 'Signed in to COROS', '스트라바 로그인 완료': 'Signed in to Strava', '스트라바 1년 기록 불러오기': 'Load a year from Strava', '다른 계정으로 로그인': 'Use another account', '가민이 이메일이나 문자로 보낸 인증번호를 10분 안에 입력해주세요.': 'Enter the code Garmin sent by email or text within 10 minutes.', '인증번호': 'Verification code', '인증하고 불러오기': 'Verify and load', '다시 로그인': 'Sign in again',
     '코로스 계정 이메일': 'COROS account email', '코로스 1년 기록 불러오기': 'Load a year from COROS', '1년 치라서 불러오는 데 10~40초쯤 걸릴 수 있어요.': 'A full year can take 10–40 seconds to load.',
     '결산 고르기': 'Customize', 'ACG 결산은 트레일러닝·하이킹 기록만 모아요.': 'The ACG report only uses trail runs and hikes.', '메인 숫자 폰트': 'Number font',
     '표지에 넣을 이름': 'Name on the cover', '표지 사진·영상 고르기': 'Pick a cover photo or video', '빼기': 'Remove', '미리보기 · 저장': 'Preview · Save',
