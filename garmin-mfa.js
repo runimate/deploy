@@ -13,13 +13,12 @@ window.RM_GARMIN = function (opt) {
   function keep(s, email) {
     try { if (s) sessionStorage.setItem(KEY, JSON.stringify({ s: s, email: email, exp: Date.now() + KEEP })); else sessionStorage.removeItem(KEY); } catch (e) {}
   }
-  function step(code) { // 로그인 칸 ↔ 인증번호 칸
-    $('gLogin').classList.toggle('hidden', code);
-    $('gMfa').classList.toggle('hidden', !code);
-    var o = saved();
-    $('gKeep').classList.toggle('hidden', code || !o);
-    if (o && !$('gEmail').value) $('gEmail').value = o.email;
-    if (code) { $('gCode').value = ''; $('gCode').focus(); }
+  function step(name) { // login = 로그인 칸, mfa = 인증번호 칸, done = 로그인 완료 표시
+    $('gLogin').classList.toggle('hidden', name !== 'login');
+    $('gMfa').classList.toggle('hidden', name !== 'mfa');
+    $('gDone').classList.toggle('hidden', name !== 'done');
+    if (name === 'mfa') { $('gCode').value = ''; $('gCode').focus(); }
+    if (name === 'done') { $('gPw').value = ''; $('gWho').textContent = who; }
   }
   function message(code) {
     if (code === 'mfa_invalid') return t('인증번호가 맞지 않아요. 다시 확인해주세요.', 'That code didn\'t work. Please check it and try again.');
@@ -35,21 +34,20 @@ window.RM_GARMIN = function (opt) {
       var body = Object.assign({ mfa: true }, opt.body(), login);
       var res = await fetch(opt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       var json = await res.json().catch(function () { return {}; });
-      if (json.needsMfa) { ticket = json.ticket; keep(null); $('gPw').value = ''; step(true); return; }
+      if (json.needsMfa) { ticket = json.ticket; keep(null); $('gPw').value = ''; step('mfa'); return; }
       if (!res.ok || !json.success) {
-        if (json.code === 'session_expired') { keep(null); step(false); }
-        if (json.code === 'mfa_expired') { ticket = null; step(false); }
+        if (json.code === 'session_expired') { keep(null); step('login'); }
+        if (json.code === 'mfa_expired') { ticket = null; step('login'); }
         opt.err(message(json.code)); return;
       }
-      ticket = null; keep(json.session, who); step(false);
+      ticket = null; keep(json.session, who); step('done');
       delete json.session;
       opt.done(json);
     } catch (e) { console.error(e); opt.err(message()); }
     finally { opt.busy(btn, false); }
   }
   $('btnGarmin').addEventListener('click', function () {
-    var email = $('gEmail').value.trim(), pw = $('gPw').value, o = saved();
-    if (o && !pw && (!email || email === o.email)) { who = o.email; send(this, { session: o.s }); return; }
+    var email = $('gEmail').value.trim(), pw = $('gPw').value;
     if (!email || !pw) { opt.err(t('이메일과 비밀번호를 입력해주세요.', 'Enter your email and password.')); return; }
     who = email; send(this, { email: email, password: pw });
   });
@@ -59,6 +57,13 @@ window.RM_GARMIN = function (opt) {
     send(this, { ticket: ticket, code: code });
   });
   $('gCode').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('btnMfa').disabled) $('btnMfa').click(); });
-  $('btnMfaBack').addEventListener('click', function () { ticket = null; opt.err(''); step(false); });
-  step(false);
+  $('btnMfaBack').addEventListener('click', function () { ticket = null; opt.err(''); step('login'); });
+  $('btnGarminRe').addEventListener('click', function () {
+    var o = saved();
+    if (!o) { keep(null); step('login'); opt.err(message('session_expired')); return; }
+    who = o.email; send(this, { session: o.s });
+  });
+  $('btnGarminOut').addEventListener('click', function () { keep(null); who = ''; $('gEmail').value = ''; opt.err(''); step('login'); $('gEmail').focus(); });
+  var first = saved(); // 새로고침하거나 런말정산으로 넘어와도 로그인 상태를 그대로 보여줌
+  if (first) { who = first.email; step('done'); } else step('login');
 };

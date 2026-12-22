@@ -295,9 +295,16 @@ body.feLock .overlay{z-index:950}
       <div id="gLogin" class="stack">
         <label class="fld">가민 커넥트 이메일<input type="email" id="gEmail" autocomplete="username"></label>
         <label class="fld">비밀번호<input type="password" id="gPw" autocomplete="current-password"></label>
-        <p class="small hidden" id="gKeep" style="margin:0">가민 로그인이 유지되고 있어요. 비밀번호 없이 바로 불러올 수 있어요.</p>
         <button type="button" class="btn primary" id="btnGarmin">가민 기록 불러오기</button>
         <p class="small" style="margin:0">2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요.</p>
+      </div>
+      <div id="gDone" class="stack hidden">
+        <div role="status" style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style="flex:0 0 auto"><circle cx="14" cy="14" r="14" fill="var(--acc)"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0B0B0B" stroke-width="2.5"/></svg>
+          <div style="min-width:0"><b style="display:block;font-size:15px">가민 로그인 완료</b><span class="small" id="gWho" style="display:block;margin:0;overflow-wrap:anywhere"></span></div>
+        </div>
+        <button type="button" class="btn" id="btnGarminRe">가민 기록 다시 불러오기</button>
+        <button type="button" class="btn" id="btnGarminOut">다른 계정으로 로그인</button>
       </div>
       <div id="gMfa" class="stack hidden">
         <p class="small" style="margin:0">가민이 이메일이나 문자로 보낸 인증번호를 10분 안에 입력해주세요.</p>
@@ -2859,7 +2866,7 @@ body.feLock .overlay{z-index:950}
   window.RM_GARMIN({ // 로그인·인증번호 단계는 garmin-mfa.js
     url: SERVER + '/api/garmin', err: showErr,
     body: function () { return { includeHike: true }; },
-    busy: function (btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btn.id === 'btnMfa' ? '인증하고 불러오기' : '가민 기록 불러오기'; },
+    busy: function (btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btn.id === 'btnMfa' ? '인증하고 불러오기' : btn.id === 'btnGarminRe' ? '가민 기록 다시 불러오기' : '가민 기록 불러오기'; },
     done: function (json) { setWorkouts('garmin', json.data, json.units); }
   });
   $('btnCoros').addEventListener('click', async function () {
