@@ -288,7 +288,15 @@ body.feLock .overlay{z-index:950}
     </div>
 
     <div id="srcStrava">
-      <button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 기록 불러오기</button>
+      <div id="sLogin"><button type="button" class="btn strava" id="btnStrava" style="width:100%">스트라바 연결하고 기록 불러오기</button></div>
+      <div id="sDone" class="stack hidden">
+        <div role="status" style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style="flex:0 0 auto"><circle cx="14" cy="14" r="14" fill="var(--acc)"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0B0B0B" stroke-width="2.5"/></svg>
+          <div style="min-width:0"><b style="display:block;font-size:15px">스트라바 로그인 완료</b><span class="small" id="sWho" style="display:block;margin:0;overflow-wrap:anywhere"></span></div>
+        </div>
+        <button type="button" class="btn" id="btnStravaRe">스트라바 기록 다시 불러오기</button>
+        <button type="button" class="btn" id="btnStravaOut">다른 계정으로 로그인</button>
+      </div>
     </div>
 
     <div id="srcGarmin" class="hidden">
@@ -314,11 +322,21 @@ body.feLock .overlay{z-index:950}
       </div>
     </div>
 
-    <div id="srcCoros" class="hidden stack">
-      <label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label>
-      <label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label>
-      <button type="button" class="btn primary" id="btnCoros">코로스 기록 불러오기</button>
-      <p class="small" style="margin:0;word-break:keep-all">러니메이트에서 코로스에 로그인하면<br>코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p>
+    <div id="srcCoros" class="hidden">
+      <div id="cLogin" class="stack">
+        <label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label>
+        <label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label>
+        <button type="button" class="btn primary" id="btnCoros">코로스 기록 불러오기</button>
+        <p class="small" style="margin:0;word-break:keep-all">러니메이트에서 코로스에 로그인하면<br>코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p>
+      </div>
+      <div id="cDone" class="stack hidden">
+        <div role="status" style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style="flex:0 0 auto"><circle cx="14" cy="14" r="14" fill="var(--acc)"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0B0B0B" stroke-width="2.5"/></svg>
+          <div style="min-width:0"><b style="display:block;font-size:15px">코로스 로그인 완료</b><span class="small" id="cWho" style="display:block;margin:0;overflow-wrap:anywhere"></span></div>
+        </div>
+        <button type="button" class="btn" id="btnCorosRe">코로스 기록 다시 불러오기</button>
+        <button type="button" class="btn" id="btnCorosOut">다른 계정으로 로그인</button>
+      </div>
     </div>
 
     <div id="srcManual" class="hidden stack">
@@ -564,7 +582,7 @@ body.feLock .overlay{z-index:950}
   document.getElementById('inappResult').classList.remove('hidden');
 })();
 </script>
-<script src="/garmin-mfa.js"></script>
+<script src="/login.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2561,7 +2579,7 @@ body.feLock .overlay{z-index:950}
       var vision = await mp.FilesetResolver.forVisionTasks(CUT_MP + '/wasm');
       cut.seg = await mp.InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: CUT_MODEL, delegate: 'CPU' }, outputCategoryMask: false, outputConfidenceMasks: true });
       cutState(''); return cut.seg;
-    })().catch(function (e) { console.error(e); cut.ready = null; cutState('인물 인식 도구를 불러오지 못했어요. 잠시 후 다시 눌러주세요.'); throw e; });
+    })().catch(function (e) { console.error(e); cut.ready = null; throw { load: true, e: e }; });
     return cut.ready;
   }
   function cutState(s) { var el = $('cutState'); if (el) { el.textContent = s; el.classList.toggle('hidden', !s); } }
@@ -2591,8 +2609,12 @@ body.feLock .overlay{z-index:950}
       var res = seg.segment(cut.segC, { keypoint: { x: u.x, y: u.y } }), mk = res.confidenceMasks[0];
       cut.parts.push({ b: cut.brush, nx: u.x, ny: u.y, w: mk.width, h: mk.height, a: new Float32Array(mk.getAsFloat32Array()) });
       if (res.close) res.close();
-      cut.mask = cutCombine(); cut.on = !!cut.mask; cutState('');
-    } catch (e) { console.error(e); cutState('인물을 찾지 못했어요. 다른 곳을 눌러보세요.'); }
+      cut.mask = cutCombine(); cut.on = !!cut.mask; cutState(cut.mask || cut.brush === 2 ? '' : '인물을 찾지 못했어요. 다른 곳을 눌러보세요.');
+    } catch (x) { // 도구를 못 받은 것과 인식 중 오류를 나눠서 안내하고, 제보용 오류 내용을 뒤에 붙임
+      var er = x && x.load ? x.e : x; console.error(er);
+      var why = String(er && (er.message || er.type) || er || 'unknown').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      cutState((x && x.load ? '인물 인식 도구를 불러오지 못했어요. 잠시 후 다시 눌러주세요.' : '인물 인식 중 오류가 났어요. 새로고침한 뒤 다시 해주세요.') + ' · ' + why);
+    }
     cut.busy = false; cutUI();
   }
   // 누른 점들 합치기: 더하기는 합침, 빼기는 지움, 누른 곳과 이어지지 않은 조각은 버림
@@ -2835,10 +2857,7 @@ body.feLock .overlay{z-index:950}
   }
   // 스트라바: 기록을 고를 때 그 기록의 고도 데이터만 받아옴 (가민은 목록에 같이 옴)
   var elevTried = {};
-  function stravaToken() {
-    try { var o = JSON.parse(sessionStorage.getItem('runimate_strava_token') || 'null'); if (o && o.t && (!o.exp || o.exp * 1000 > Date.now() + 60000)) return o.t; } catch (e) {}
-    return null;
-  }
+  function stravaToken() { return strava.token(); }
   async function ensureElev() {
     var w = record;
     if (mode === 'monthly' || src !== 'strava' || !w || w.elevProfile || !w.activityId || elevTried[w.activityId]) return;
@@ -2863,40 +2882,20 @@ body.feLock .overlay{z-index:950}
     renderList(); onRecordChanged();
     showErr(workouts[kind].length ? '' : '불러온 기록이 없어요.');
   }
-  window.RM_GARMIN({ // 로그인·인증번호 단계는 garmin-mfa.js
-    url: SERVER + '/api/garmin', err: showErr,
-    body: function () { return { includeHike: true }; },
-    busy: function (btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btn.id === 'btnMfa' ? '인증하고 불러오기' : btn.id === 'btnGarminRe' ? '가민 기록 다시 불러오기' : '가민 기록 불러오기'; },
-    done: function (json) { setWorkouts('garmin', json.data, json.units); }
-  });
-  $('btnCoros').addEventListener('click', async function () {
-    var email = $('cEmail').value.trim(), pw = $('cPw').value;
-    if (!email || !pw) { showErr('이메일과 비밀번호를 입력해주세요.'); return; }
-    var btn = $('btnCoros'); btn.disabled = true; btn.textContent = '불러오는 중…'; showErr('');
-    try {
-      var res = await fetch(SERVER + '/api/coros', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pw, includeHike: true }) });
-      var json = await res.json().catch(function () { return {}; });
-      if (!res.ok || !json.success) { showErr('불러오지 못했어요. 이메일·비밀번호를 확인해주세요.' + (json.message ? ' (' + json.message + ')' : '')); return; }
-      setWorkouts('coros', json.data);
-    } catch (e) { console.error(e); showErr('서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'); }
-    finally { btn.disabled = false; btn.textContent = '코로스 기록 불러오기'; }
-  });
-  $('btnStrava').addEventListener('click', function () {
-    var redirect = location.origin + location.pathname;
-    location.href = 'https://www.strava.com/oauth/authorize?client_id=' + STRAVA_CLIENT_ID + '&response_type=code&redirect_uri=' + encodeURIComponent(redirect) + '&approval_prompt=force&scope=activity:read_all,profile:read_all'; // profile:read_all = 단위 설정(km/마일) 확인용
-  });
-  async function stravaFromCode(code) {
-    var btn = $('btnStrava'); btn.disabled = true; btn.textContent = '스트라바 기록 불러오는 중…';
-    try {
-      var res = await fetch(SERVER + '/api/strava', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, includeHike: true, returnToken: true }) });
-      var json = await res.json();
-      if (!json.success) throw new Error(json.msg || json.message || 'server');
-      // 고도표용 토큰은 이 탭에서만 잠깐 보관 (6시간 후 만료)
-      try { if (json.token) sessionStorage.setItem('runimate_strava_token', JSON.stringify({ t: json.token, exp: json.tokenExpiresAt || 0 })); } catch (e) {}
-      setWorkouts('strava', json.data, json.units);
-    } catch (e) { console.error(e); showErr('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.'); }
-    finally { btn.disabled = false; btn.textContent = '스트라바 다시 연결하기'; }
-  }
+  // 로그인·인증번호·완료 표시는 login.js (세 소스가 같은 화면을 씀)
+  function loginBusy(btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btnKo[btn.id]; }
+  var btnKo = { btnGarmin: '가민 기록 불러오기', btnGarminRe: '가민 기록 다시 불러오기', btnMfa: '인증하고 불러오기', btnCoros: '코로스 기록 불러오기', btnCorosRe: '코로스 기록 다시 불러오기',
+    btnStrava: '스트라바 연결하고 기록 불러오기', btnStravaRe: '스트라바 기록 다시 불러오기' };
+  window.RM_LOGIN({ id: 'g', btn: 'Garmin', url: SERVER + '/api/garmin', err: showErr, busy: loginBusy,
+    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('garmin', json.data, json.units); } });
+  window.RM_LOGIN({ id: 'c', btn: 'Coros', url: SERVER + '/api/coros', err: showErr, busy: loginBusy,
+    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('coros', json.data); } });
+  var strava = window.RM_STRAVA({ url: SERVER + '/api/strava', err: showErr, busy: loginBusy,
+    body: function () { return { includeHike: true, returnToken: true }; }, done: function (json) { setWorkouts('strava', json.data, json.units); },
+    auth: function () {
+      var redirect = location.origin + location.pathname;
+      location.href = 'https://www.strava.com/oauth/authorize?client_id=' + STRAVA_CLIENT_ID + '&response_type=code&redirect_uri=' + encodeURIComponent(redirect) + '&approval_prompt=force&scope=activity:read_all,profile:read_all'; // profile:read_all = 단위 설정(km/마일) 확인용
+    } });
 
   // 데일리 / 먼쓸리
   function updateMonthUI() {
@@ -4002,7 +4001,7 @@ body.feLock .overlay{z-index:950}
     ['strava', 'garmin', 'coros'].forEach(function (k) {
       try { var s = JSON.parse(sessionStorage.getItem('runimate_' + k + '_data') || '[]'); NORM_UNIT = unitsBy[k] || 'km'; if (s.length) workouts[k] = s.map(normalize).filter(function (w) { return w.type !== 'other'; }); } catch (e) {}
     });
-    if (code) { history.replaceState({}, document.title, location.pathname); setSrc('strava'); stravaFromCode(code); }
+    if (code) { history.replaceState({}, document.title, location.pathname); setSrc('strava'); strava.code(code); }
     else setSrc(workouts.garmin.length && !workouts.strava.length ? 'garmin' : 'strava');
   })();
   initCutUI();
