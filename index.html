@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>RUNIMATE v3.4</title>
+<title>RUNIMATE v3.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
-@font-face{font-family:'RMAnton';src:url('./fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMMarker';src:url('./fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMHelv';src:url('./fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
-@font-face{font-family:'RMHelv';src:url('./fonts/heros-regular.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMHerosCn';src:url('./fonts/heroscn-bold.woff2') format('woff2');font-weight:700;font-display:block}
-@font-face{font-family:'RMOpera';src:url('./fonts/Opera.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMMegan';src:url('./fonts/megan.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMImprint';src:url('./fonts/imprint.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMEX';src:url('./fonts/EX.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMGothic';src:url('./fonts/Gothic.woff2') format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'RMInter';src:url('./fonts/Inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'RMAnton';src:url('fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMarker';src:url('fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHelv';src:url('fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMHelv';src:url('fonts/heros-regular.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMHerosCn';src:url('fonts/heroscn-bold.woff2') format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:'RMOpera';src:url('fonts/Opera.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMMegan';src:url('fonts/megan.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMImprint';src:url('fonts/imprint.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMEX';src:url('fonts/EX.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMGothic';src:url('fonts/Gothic.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMInter';src:url('fonts/Inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root{--rm-fg:#F4F4F0;--rm-bg:#0B0B0B;--rm-mute:#A8A8A2;--bg:#0B0B0B;--panel:#161616;--line:#2A2A2A;--fg:#F4F4F0;--mute:#A8A8A2;--acc:#D7FF3A}
 *{box-sizing:border-box}
 html,body,button,a,input,label,canvas{touch-action:manipulation}
@@ -56,6 +56,17 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#0B0B0B}
 .btn.strava{background:#FC5200;border-color:#FC5200;color:#FFFFFF}
 .btn:disabled{opacity:.4}
+.stageIn{position:relative;line-height:0}
+.chips button{position:relative}
+.cutTag{position:absolute;left:7px;top:7px;background:#FC4C02;color:#111;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.1;pointer-events:none}
+.cutMini{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border:0;background:#FC4C02;color:#0B0B0B;font:800 12px RMInter,"Apple SD Gothic Neo",sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.btn.ib{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;overflow:visible;white-space:nowrap;padding:0 8px;font-size:14px;letter-spacing:-0.02em}
+@media (max-width:400px){.btn.ib{font-size:13px}.btn.ib .ico{width:18px;height:18px}}
+.btn.ib .ico{flex:0 0 auto}
+.betaTag{position:absolute;right:-6px;top:-9px;transform:rotate(5deg);background:#FC4C02;color:#111;padding:2px 6px;font:800 9px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.2;pointer-events:none}
+.btn:disabled .betaTag{opacity:1}
+.btn.on{box-shadow:inset 0 0 0 3px var(--acc,#D7FF3A)}
+.btn.sq{flex:0 0 52px;width:52px;padding:0;display:flex;align-items:center;justify-content:center}
 .card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}
 .card h3{font:700 11px "Space Mono",monospace;letter-spacing:.12em;color:var(--mute);margin:0 0 10px}
 label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
@@ -104,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .seg button.soon{color:#B9B3A6}
 .seg button.soon .soonTag{position:absolute;right:-4px;top:-6px;transform:rotate(5deg);white-space:nowrap;background:#FC4C02;color:#111;padding:2px 6px;font:800 8px RMInter,-apple-system,sans-serif;letter-spacing:.08em;border:1.5px solid #111}
 </style>
-<link rel="stylesheet" href="./theme.css">
+<link rel="stylesheet" href="theme.css">
 <style>
 .authorRow{display:flex;justify-content:space-between;align-items:center;border-bottom:var(--bw) solid var(--line);padding-bottom:8px}
 .authorRow .rm-author{border:0;padding:0;margin:0}
@@ -139,14 +150,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <meta name="theme-color" content="#EFEBE3">
 <meta name="color-scheme" content="light only">
 <style>
-@font-face{font-family:'RMBebas';src:url('./fonts/n-bebas.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMOswald';src:url('./fonts/n-oswald.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMBigSh';src:url('./fonts/n-bigsh.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMTeko';src:url('./fonts/n-teko.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMSaira';src:url('./fonts/n-saira.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMArchivo';src:url('./fonts/n-archivo.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMRusso';src:url('./fonts/n-russo.woff2') format('woff2');font-display:block}
-@font-face{font-family:'RMDots';src:url('./fonts/Dots.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMBebas';src:url('fonts/n-bebas.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMOswald';src:url('fonts/n-oswald.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMBigSh';src:url('fonts/n-bigsh.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMTeko';src:url('fonts/n-teko.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMSaira';src:url('fonts/n-saira.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMArchivo';src:url('fonts/n-archivo.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMRusso';src:url('fonts/n-russo.woff2') format('woff2');font-display:block}
+@font-face{font-family:'RMDots';src:url('fonts/Dots.woff2') format('woff2');font-display:block}
 /* FREE 편집 화면 (테스트 버전) */
 .freeEd{position:fixed;inset:0;z-index:900;background:var(--bg,#EFEBE3);color:var(--fg,#111);display:flex;flex-direction:column}
 .freeEd.hidden{display:none}
@@ -179,6 +190,9 @@ body.feLock .overlay{z-index:950}
 .feP .feAlign button{min-height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center}.feP .feAlign{gap:4px}.feRow input[type=range]{flex:1}
 .feL{font-size:12px;font-weight:700;min-width:44px}.feV{font-size:12px;font-weight:700;min-width:40px;text-align:right}
 .feP .feSw{width:30px;min-height:30px;height:30px;padding:0;border:1.5px solid #111}.feP .feSw[aria-pressed="true"]{outline:3px solid var(--pri,#FC4C02);outline-offset:1px}
+.feCut{margin-top:8px}
+.feP .feCutBtn{position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;overflow:visible;min-height:44px}
+.feP .feCutBtn.on{box-shadow:inset 0 0 0 3px var(--acc,#D7FF3A)}
 .feP .fePri,.feSheet .fePri{background:var(--pri,#FC4C02);color:#111}
 .feF-heros{font-family:RMHelv,Arial,sans-serif}.feF-anton{font-family:RMAnton,Impact,sans-serif;font-weight:400!important}.feF-mono{font-family:"Space Mono",monospace}.feF-serif{font-family:Georgia,serif}
 .feNote{margin:0;font-size:11px;color:var(--mute,#6B665C);line-height:1.5}
@@ -212,7 +226,7 @@ body.feLock .overlay{z-index:950}
     <div class="rm-row">
       <h1 style="margin:0;flex:1;min-width:0;display:flex"><button type="button" class="logo" id="logoBtn"><span id="logoText">RUNIMATE</span></button></h1>
       <nav class="rm-ver" aria-label="버전 선택">
-        <a class="rm-v on" href="/" aria-current="page">V3.4</a>
+        <a class="rm-v on" href="/" aria-current="page">V3.5</a>
         <a class="rm-v" href="/v25.html">V2.5</a>
       </nav>
     </div>
@@ -229,8 +243,35 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
 
-  <!-- 연말 결산 -->
-  <a href="/wrapped/" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 0;padding:12px 14px;background:#FC4C02;color:#111;border:1.5px solid #111;text-decoration:none;font:800 14px RMInter,-apple-system,sans-serif"><span>2026 연말 결산 만들기 <span style="font:700 11px RMHelv,Arial,sans-serif;letter-spacing:.04em">· RUNIMATE WRAPPED</span></span><span aria-hidden="true">→</span></a>
+  <!-- 메뉴: 연말 결산 / PULSE TO BEAT (베타) -->
+  <div class="hubs">
+    <a class="hub hub-w" href="/wrapped/">
+      <span class="hub-k">RUNIMATE<br>WRAPPED</span>
+      <span class="hub-t">2026<br>연말 결산<br>만들기</span>
+      <span class="hub-a" aria-hidden="true">→</span>
+    </a>
+    <!-- PULSE TO BEAT: 화면 정리 전까지 잠시 비활성 (원래 링크 /beta/pulse/) -->
+    <div class="hub hub-p hub-off" aria-disabled="true">
+      <span class="hub-k">PULSE<br>TO BEAT</span>
+      <span class="hub-t">러닝기록으로<br>만드는 비트</span>
+      <span class="hub-soon">COMING SOON</span>
+    </div>
+  </div>
+  <style>
+  .hubs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+  .hub{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.08;padding:14px 14px 16px;border:1.5px solid #111;text-decoration:none;overflow:hidden}
+  .hub-w{background:#FC4C02;color:#111}
+  .hub-p{background:#111;color:#EFEBE3}
+  .hub-k{font:700 11px/1.15 RMHelv,Arial,sans-serif;letter-spacing:.05em}
+  .hub-p .hub-k{color:#FC4C02}
+  .hub-t{font:800 clamp(17px,5.2vw,24px)/1.18 RMInter,-apple-system,sans-serif;letter-spacing:-.02em}
+  .hub-a{position:absolute;right:12px;top:10px;font:800 20px RMInter,sans-serif}
+  .hub:active{transform:translateY(1px)}
+  .hub-off{cursor:not-allowed}
+  .hub-off .hub-k,.hub-off .hub-t{opacity:.4}
+  .hub-off:active{transform:none}
+  .hub-soon{position:absolute;right:-6px;top:10px;transform:rotate(5deg);background:#FC4C02;color:#111;padding:3px 8px;font:800 10px RMInter,-apple-system,sans-serif;letter-spacing:.04em}
+  </style>
 
   <!-- 1. 기록 불러오기 -->
   <h2 class="step"><span class="n">01</span>기록 불러오기</h2>
@@ -313,13 +354,34 @@ body.feLock .overlay{z-index:950}
     <button type="button" data-fmt="S" aria-pressed="false">스토리 9:16</button>
     <button type="button" data-fmt="R" aria-pressed="false">릴스 9:16</button>
   </div>
+  <div class="guideRow" style="margin:0 0 12px"><label class="check"><input type="checkbox" id="safe" checked>인스타그램 UI 가이드 보기</label><button type="button" class="helpBtn" data-help="guide">사용 매뉴얼</button></div>
+  <p class="hint hidden" id="guideNote"></p>
   <div class="chips" role="group" aria-label="레이아웃" id="layoutChips"></div>
   <p class="small" id="acgNote" style="margin:0 0 10px">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.</p>
-  <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER · ROUTE + ELEV는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
+  <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
 
-  <div class="stage"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas></div>
-  <div class="guideRow"><label class="check"><input type="checkbox" id="safe" checked>인스타그램 UI 가이드 보기</label><button type="button" class="helpBtn" data-help="guide">사용 매뉴얼</button></div>
-  <p class="hint hidden" id="guideNote"></p>
+  <div class="stage"><div class="stageIn"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas><button type="button" class="cutMini hidden" id="cutDoneMini">선택 완료</button></div></div>
+  <!-- 미리보기 바로 아래: 사진 넣기 · 컷아웃 · 초기화 -->
+  <div class="row mediaBar" style="margin:10px 0 8px">
+    <button type="button" class="btn primary ib" id="btnPick"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span class="lbl">사진/영상 넣기</span></button>
+    <button type="button" class="btn ib" id="cutPick" disabled><svg class="ico" width="20" height="20" viewBox="0 0 1200 1200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="60" stroke-linecap="round"><path d="M125 300V225q0-100 100-100h75"/><path d="M900 125h75q100 0 100 100v75"/><path d="M1075 900v75q0 100-100 100h-75"/><path d="M300 1075h-75q-100 0-100-100v-75"/></g><g fill="currentColor"><ellipse cx="600" cy="412" rx="145" ry="162"/><path d="M290 860C340 700 470 625 600 625S860 700 910 860C925 905 895 950 843 950H357C305 950 275 905 290 860Z"/></g></svg><span class="lbl">컷아웃</span><span class="betaTag">BETA</span></button>
+    <button type="button" class="btn sq" id="btnReset" disabled aria-label="사진 위치 초기화" title="사진 위치 초기화"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+  </div>
+  <input type="file" id="file" accept="image/*,video/*" class="hidden">
+  <div id="cutPanel" class="hidden" style="margin:0 0 12px">
+    <div class="seg" style="margin:0 0 8px" role="group" aria-label="인물 고르기 방식">
+      <button type="button" data-cutbrush="1" aria-pressed="true">+ 더하기</button>
+      <button type="button" data-cutbrush="2" aria-pressed="false">− 빼기</button>
+      <button type="button" id="cutUndo">되돌리기</button>
+      <button type="button" id="cutClear">처음부터</button>
+    </div>
+    <button type="button" class="btn primary" id="cutDone" style="width:100%">선택 완료</button>
+    <p class="small" style="margin:8px 0 0">미리보기에서 내 몸을 누르세요. 덜 잘린 곳은 '+ 더하기', 같이 잘린 다른 사람이나 물건은 '− 빼기'로 눌러요. 사진은 이 기기 안에서만 처리돼요.</p>
+  </div>
+  <label class="check hidden" id="cutOnWrap" style="margin:0 0 10px"><input type="checkbox" id="cutOn" checked>컷아웃 켜기</label>
+  <p class="small hidden" id="cutVideoNote" style="margin:0 0 10px">컷아웃은 지금은 사진에서만 쓸 수 있어요.</p>
+  <p class="small hidden" id="cutLayHint" style="margin:0 0 10px;font-weight:700">이 레이아웃은 '컷아웃'으로 사람을 고르면 숫자가 사람 뒤로 들어가요.</p>
+  <p class="small hidden" id="cutState" style="margin:0 0 10px"></p>
   <p class="hint hidden" id="hint"></p>
 
 
@@ -335,6 +397,22 @@ body.feLock .overlay{z-index:950}
       <h3>컬러 조합</h3>
       <div class="sw" id="nkCombos" role="group" aria-label="RUN 컬러 조합"></div>
       <label class="check hidden" id="nkMapWrap" style="margin-top:12px"><input type="checkbox" id="nkMap" checked>러닝 코스맵</label>
+    </div>
+    <div id="thFontWrap" class="hidden" style="margin-bottom:14px">
+      <h3>숫자 폰트</h3>
+      <div class="seg" style="margin:0" role="group" aria-label="THROUGH 숫자 폰트">
+        <button type="button" data-thfont="anton" aria-pressed="true">ANTON</button>
+        <button type="button" data-thfont="ex" aria-pressed="false">EX</button>
+        <button type="button" data-thfont="gothic" aria-pressed="false">GOTHIC</button>
+        <button type="button" data-thfont="heros" aria-pressed="false">HEROS</button>
+      </div>
+    </div>
+    <div id="coFontWrap" class="hidden" style="margin-bottom:14px">
+      <h3>폰트</h3>
+      <div class="seg" style="margin:0" role="group" aria-label="COVER 폰트">
+        <button type="button" data-cofont="heros" aria-pressed="true">HEROS</button>
+        <button type="button" data-cofont="anton" aria-pressed="false">ANTON</button>
+      </div>
     </div>
     <div id="numColorWrap" class="hidden" style="margin-bottom:14px">
       <h3>거리 숫자 컬러</h3>
@@ -353,13 +431,6 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
 
-  <!-- 3. 사진·영상 -->
-  <h2 class="step"><span class="n">04</span>사진 / 영상</h2>
-  <div class="row">
-    <button type="button" class="btn primary" id="btnPick">사진/영상 넣기</button>
-    <button type="button" class="btn" id="btnReset" disabled>위치 초기화</button>
-  </div>
-  <input type="file" id="file" accept="image/*,video/*" class="hidden">
   <div class="card">
     <h3 class="hidden">크기</h3>
     <input type="range" class="hidden" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 확대">
@@ -396,7 +467,7 @@ body.feLock .overlay{z-index:950}
       <p class="note">가민 커넥트에서 2단계 인증(2FA)을 켜둔 계정은 기록을 불러올 수 없어요. 코로스는 불러올 때 코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p></section>
     <section><h3><b>02</b> 비율과 레이아웃</h3>
       <p><b>피드 3:4</b>, <b>스토리 9:16</b>, <b>릴스 9:16</b> 중에서 고르고, 썸네일을 눌러 레이아웃을 골라요. 옆으로 넘기면 더 있어요.</p>
-      <p class="note">ACG · ACG GRID · ROUTE는 트레일러닝·하이킹 기록에서만, POSTER · ROUTE는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p></section>
+      <p class="note">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만, POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p></section>
     <section id="helpGuide"><h3>인스타그램 UI 가이드</h3>
       <p>미리보기 위에만 보이고, 저장한 결과물에는 나오지 않아요.</p>
       <ul><li><i class="g red"></i><span><b>빨간 영역</b> 릴스·스토리 화면에서 버튼·캡션·메시지 창이 덮는 곳</span></li>
@@ -406,7 +477,7 @@ body.feLock .overlay{z-index:950}
     <section><h3><b>03</b> 스타일</h3>
       <p><b>장소/제목</b>은 제목을 쓰는 레이아웃에서만 보여요. 비워두면 그 자리에 기록한 날짜가 들어가요.</p>
       <p>포인트 컬러는 추천 5색 또는 맨 끝 버튼으로 원하는 색을 고를 수 있어요. 일부 레이아웃은 숫자 컬러, 다크/라이트를 따로 고를 수 있어요.</p>
-      <p class="note">BENTO · PANEL · STICKER · SCRAP에는 운동한 시간·장소의 날씨와 기온이 자동으로 들어가요. 시작 위치(GPS)가 없는 기록이나 직접 입력한 기록에는 표시되지 않아요.</p></section>
+      <p class="note">STICKER · SCRAP에는 운동한 시간·장소의 날씨와 기온이 자동으로 들어가요. 시작 위치(GPS)가 없는 기록이나 직접 입력한 기록에는 표시되지 않아요.</p></section>
     <section><h3><b>04</b> 사진 / 영상</h3>
       <p><b>미리보기를 누르거나</b> 사진/영상 넣기 버튼으로 배경을 넣어요.</p>
       <p>미리보기에서 <b>드래그하면 위치</b>, <b>두 손가락으로 벌리면 크기</b>가 바뀌어요. 위치 초기화로 처음 상태로 돌아가요.</p>
@@ -502,20 +573,29 @@ body.feLock .overlay{z-index:950}
   var ACCENTS = ['#D7FF3A', '#FC4C02', '#7FB2FF', '#E8352B', '#F4F4F0'];
   var ACG_ACCENTS = ['#FC4C02', '#1F5BFF', '#6B3FD1', '#E0262B', '#FF1692'];
   var NUM_COLORS = ['#FFFFFF', '#0B0B0B', '#D7FF3A', '#FC4C02', '#7FB2FF'];
+  // 2026-12-21 정리: 사용량 순서 NIKE RUN 1 → POSTER → BOLD → STICKER → POLAROID → SCRAP → ACG.
+  // 목록에서 뺀 레이아웃(그리는 코드는 그대로 둠, 되살리려면 아래 줄을 목록으로 옮기면 됨. 전체 백업: beta/index-backup-1221-layouts.html)
+  //   { id: 'nkN2', name: 'NIKE RUN 2', beta: true, run: true },
+  //   { id: 'nkN4', name: 'NIKE RUN 4', beta: true, run: true },
+  //   { id: 'nkC2', name: 'NIKE RUN 5', beta: true, run: true },
+  //   { id: 'bento', name: 'BENTO' },
+  //   { id: 'panel', name: 'PANEL' },
+  //   { id: 'routeelev', name: 'ROUTE', map: true, trailOnly: true },
   var LAYOUTS = [
+    // 컷아웃 레이아웃 (베타 테스트) — 맨 앞
+    { id: 'cTicker', name: 'TICKER', cut: true },
+    { id: 'cBehind', name: 'EXTENDED', cut: true },
+    { id: 'cCover', name: 'COVER', cut: true },
+    { id: 'cTower', name: 'TOWER', cut: true },
+    { id: 'cThrough', name: 'THROUGH', cut: true },
+    { id: 'cSide', name: 'SIDE', cut: true },
     { id: 'nkN1', name: 'NIKE RUN 1', beta: true, run: true },
-    { id: 'nkN2', name: 'NIKE RUN 2', beta: true, run: true },
-    { id: 'nkN3', name: 'NIKE RUN 3', beta: true, run: true },
-    { id: 'nkN4', name: 'NIKE RUN 4', beta: true, run: true },
-    { id: 'nkC2', name: 'NIKE RUN 5', beta: true, run: true },
-    { id: 'bento', name: 'BENTO' },
-    { id: 'panel', name: 'PANEL' },
+    { id: 'poster', name: 'POSTER', map: true },
+    { id: 'big', name: 'BOLD', cut: true },
     { id: 'tags', name: 'STICKER' },
-    { id: 'big', name: 'BOLD' },
     { id: 'polaroid', name: 'POLAROID' },
     { id: 'scrap', name: 'SCRAP' },
-    { id: 'poster', name: 'POSTER', map: true },
-    { id: 'routeelev', name: 'ROUTE', map: true, trailOnly: true },
+    { id: 'nkN3', name: 'NIKE RUN 3', beta: true, run: true },
     { id: 'acg2', name: 'ACG', acg: true },
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
@@ -529,7 +609,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { fmt: FMT.F, layout: 'bento', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -702,6 +782,7 @@ body.feLock .overlay{z-index:950}
     var g = coverGeom(r, media.type === 'image' ? extra : 1);
     c.drawImage(exportSrc || media.el, g.x, g.y, g.w, g.h);
     if (dim && st.dim > 0) { c.fillStyle = 'rgba(0,0,0,' + st.dim + ')'; c.fillRect(r.x, r.y, r.w, r.h); }
+    if (c === ctx) cutLastMG = { g: g, r: { x: r.x, y: r.y, w: r.w, h: r.h }, m: c.getTransform(), dim: dim ? st.dim : 0 }; // 인물 앞으로: 사진 자리 기억
   }
   var BETA = document.documentElement.classList.contains('rm-beta');
   // 베타: 크고 잘 보이는 '사진/영상 추가' 버튼 (solid=true면 뒤를 어둡게 채워서 경로 위에서도 잘 보이게)
@@ -2269,6 +2350,319 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 렌더 루프
   // =========================================================
+  // =========================================================
+  // 인물 컷아웃 레이아웃 (2026-12-21 베타) — 사진 → 기록 글자 → 잘라낸 인물 순서로 겹침
+  // 글자는 사람 뒤, 사람은 맨 앞. 인물 고르기는 '사진 / 영상' 칸의 '인물 앞으로'에서.
+  // =========================================================
+  var EXF = function (s) { return s + 'px RMEX, RMHelv, Arial, sans-serif'; };
+  var GOTH = function (s) { return s + 'px RMGothic, RMHelv, Arial, sans-serif'; };
+  var BIGSH = function (s) { return s + 'px RMBigSh, RMAnton, Impact, sans-serif'; };
+  var BEBAS = function (s) { return s + 'px RMBebas, RMAnton, Impact, sans-serif'; };
+  var TEKO = function (s) { return '600 ' + s + 'px RMTeko, RMAnton, Impact, sans-serif'; };
+  var HELVR = function (s) { return '400 ' + s + 'px RMHelv, Arial, "Apple SD Gothic Neo", sans-serif'; };
+  var CUT_FONTS = ['40px RMAnton', '40px RMEX', '40px RMGothic', '40px RMBigSh', '40px RMBebas', '600 40px RMTeko', '700 40px RMHerosCn', '700 40px RMHelv', '400 40px RMHelv'];
+  function loadCutFonts() { if (!document.fonts) return; CUT_FONTS.forEach(function (f) { try { document.fonts.load(f, '0123456789.:\'"KMILOETRSHUNAP —'); } catch (e) {} }); }
+  // 폭에 맞춰 글자 크기 줄이기
+  function fitSize(c, s, fontFn, size, maxW, ls) { var w = measure(c, s, fontFn(size), ls || 0); return w > maxW ? size * maxW / w : size; }
+  function cutHead(d) { return (d.title || (d.typeLabel + ' · ' + d.mmdd)).toUpperCase(); }
+  function cutBg(c, f, t) { c.fillStyle = '#3A3A3A'; c.fillRect(0, 0, f.W, f.H); drawMedia(c, full(f), kenburns(t), true); }
+  function cutInk() { return st.numColor || '#FFFFFF'; }
+
+  // 01 BEHIND — EX 폰트 거리 숫자를 가로 끝까지, 가슴 높이에
+  Lay.cBehind = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
+      fade(c, e0, 0, function () {
+        text(c, cutHead(d), f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
+        text(c, d.ymd || '', f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
+      });
+      var fin = vals(d, 1).dist, size = fitSize(c, fin, EXF, 96, f.W - 16, -1), base = f.T + f.BH * 0.36; // 크기는 최종 거리 기준으로 고정
+      var right = Math.min(f.W - 8, f.W / 2 + measure(c, fin, EXF(size), -1) / 2);
+      fade(c, eN, (1 - eN) * 26, function () {
+        text(c, v.dist, f.W / 2, base, EXF(size), ink, 'center', -1);
+        text(c, 'KILOMETERS', right, base + 16, HELV(9), ink, 'right', 2.4);
+      });
+      fade(c, eS, (1 - eS) * 16, function () {
+        text(c, 'AVG PACE', f.L, B - 22, HELVR(7), ink, 'left', 0.8);
+        text(c, v.pace, f.L, B, EXF(15), ink, 'left');
+        text(c, 'TIME', f.W - f.L, B - 22, HELVR(7), ink, 'right', 0.8);
+        text(c, v.time, f.W - f.L, B, EXF(15), ink, 'right');
+      });
+    }
+  };
+
+  // 02 TOWER — 좁고 굵은 BIGSH로 21 / 10을 위아래 꽉. 몸이 두 줄을 세로로 가름
+  Lay.cTower = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), parts = v.dist.split('.'), l1 = parts[0].padStart(2, '0'), l2 = parts[1] || '00';
+      var fp = vals(d, 1).dist.split('.'), f1 = fp[0].padStart(2, '0'), f2 = fp[1] || '00';
+      var size = Math.min((f.H - 40) / 1.7, 340);
+      size = Math.min(fitSize(c, f1, BIGSH, size, f.W * 0.94), fitSize(c, f2, BIGSH, size, f.W * 0.94)) * 0.8; // 최종 값 기준, 80%
+      var cap = size * 0.8, gap = size * 0.06, y0 = (f.H - (cap * 2 + gap)) / 2, b1 = y0 + cap, b2 = b1 + gap + cap;
+      var e1 = ease(t / 1100), e2 = ease((t - 120) / 1100), eS = ease((t - 700) / 600);
+      fade(c, e1, -(1 - e1) * 90, function () { text(c, l1, f.W / 2, b1, BIGSH(size), ink, 'center'); });
+      fade(c, e2, (1 - e2) * 90, function () { text(c, l2, f.W / 2, b2, BIGSH(size), ink, 'center'); });
+      fade(c, eS, (1 - eS) * 14, function () {
+        // 오른쪽 위, 세로로 눕혀서 (숫자 옆 여백에): 페이스 · 시간 · 제목 · 날짜
+        c.save(); c.translate(f.W - 12 - 11, f.T - 4); c.rotate(Math.PI / 2);
+        var x = 0;
+        text(c, v.pace + ' /KM', x, 0, HCN(14), ink, 'left'); x += measure(c, vals(d, 1).pace + ' /KM', HCN(14)) + 10;
+        text(c, v.time, x, 0, HCN(14), ink, 'left'); x += measure(c, vals(d, 1).time, HCN(14)) + 12;
+        text(c, cutHead(d) + ' · ' + (d.ymd || ''), x, 0, HELV(7), ink, 'left', 0.6);
+        c.restore();
+      });
+    }
+  };
+
+  // 03 COVER — 잡지 표지. 맨 위 제호(장소/제목)를 머리가 덮음, 기록은 왼쪽 표지 문구
+  Lay.cCover = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, mast = (d.title || d.typeLabel).toUpperCase();
+      var CF = st.coFont === 'anton' ? ANTON : HELV, isA = st.coFont === 'anton';
+      var e0 = ease(t / 600), eM = ease((t - 100) / 900), e1 = ease((t - 400) / 700), e2 = ease((t - 550) / 700), e3 = ease((t - 700) / 700);
+      fade(c, e0, 0, function () {
+        text(c, 'RUNIMATE', 14, f.T - 2, HELV(7), ink, 'left', 0.8);
+        text(c, 'ISSUE ' + (d.ymd || ''), f.W / 2, f.T - 2, HELV(7), ink, 'center', 0.8);
+        text(c, d.typeLabel, f.W - 14, f.T - 2, HELV(7), ink, 'right', 0.8);
+      });
+      var mls0 = isA ? 0 : -6, ms = fitSize(c, mast, CF, isA ? 150 : 124, f.W - 20, mls0), mls = isA ? 0 : -ms * 0.06;
+      fade(c, eM, -(1 - eM) * 20, function () { text(c, mast, f.W / 2, f.T + 10 + ms * (isA ? 0.8 : 0.74), CF(ms), ink, 'center', mls); });
+      var y = f.T + f.BH * 0.42;
+      fade(c, e1, (1 - e1) * 14, function () { text(c, v.dist, f.L, y, CF(40), ink); text(c, 'KILOMETERS', f.L, y + 13, HELV(7), ink); });
+      fade(c, e2, (1 - e2) * 14, function () { text(c, v.pace, f.L, y + 46, CF(22), ink); text(c, 'AVG PACE /KM', f.L, y + 58, HELVR(7), ink); });
+      fade(c, e3, (1 - e3) * 14, function () { text(c, v.time, f.L, y + 90, CF(22), ink); text(c, 'TIME', f.L, y + 102, HELVR(7), ink); });
+      // 기록 묶음 아래: 경로 (GPS 경로가 있을 때)
+      var Rt = routeNow(), ms = Math.min(96, f.T + f.BH - (y + 122));
+      if (Rt && ms > 40) {
+        var e4 = ease((t - 900) / 600);
+        fade(c, e4, (1 - e4) * 10, function () {
+          drawRoute(c, fitRoute(Rt, [f.L, y + 122, ms, ms]), clamp((t - 1100) / 3000, 0, 1), { color: ink, ghost: 'rgba(255,255,255,0.28)', w: 2, shadow: true });
+        });
+      }
+    }
+  };
+
+  // 04 THROUGH — 몸 뒤엔 채운 숫자, 몸 위엔 같은 숫자를 선으로 한 번 더 (over: 인물 위에 그림)
+  var TH_FONTS = { anton: { fn: ANTON, max: 170, sub: 26 }, ex: { fn: EXF, max: 110, sub: 18 }, gothic: { fn: GOTH, max: 110, sub: 20 }, heros: { fn: HELV, max: 120, sub: 20 } };
+  function thFont() { return TH_FONTS[st.thFont] || TH_FONTS.anton; }
+  function throughGeo(c, f, v, d) { var F = thFont(), fin = vals(d, 1).dist, size = fitSize(c, fin, F.fn, F.max, f.W * 0.88); return { size: size, base: f.T + f.BH * 0.6, w: measure(c, fin, F.fn(size)), fn: F.fn, sub: F.sub }; }
+  Lay.cThrough = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, g = throughGeo(c, f, v, d), e0 = ease(t / 500), eN = ease((t - 150) / 900), eS = ease((t - 600) / 600);
+      fade(c, e0, 0, function () {
+        text(c, 'KM · ' + d.typeLabel, f.L, f.T + 8, HELV(8), ink, 'left', 0.8);
+        text(c, d.ymd || '', f.W - f.L, f.T + 8, HELV(8), ink, 'right', 0.8);
+      });
+      fade(c, eN, (1 - eN) * 22, function () { text(c, v.dist, f.W / 2, g.base, g.fn(g.size), ink, 'center'); });
+      fade(c, eS, (1 - eS) * 14, function () { // 거리 바로 아래, 숫자 양 끝에 맞춤
+        text(c, v.pace, f.W / 2 - g.w / 2 + 2, g.base + 10 + g.sub, g.fn(g.sub), ink, 'left');
+        text(c, v.time, f.W / 2 + g.w / 2 - 2, g.base + 10 + g.sub, g.fn(g.sub), ink, 'right');
+      });
+    },
+    over: function (c, f, t, v, d) {
+      var g = throughGeo(c, f, v, d), eO = ease((t - 900) / 1200);
+      if (eO <= 0) return;
+      c.save(); c.globalAlpha *= eO;
+      setFont(c, g.fn(g.size)); setLS(c, 0); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.lineWidth = 0.6; c.strokeStyle = cutInk(); c.strokeText(v.dist, f.W / 2, g.base);
+      c.restore();
+    }
+  };
+
+  // 05 TICKER — 레퍼런스: Heros 큰 글자 4줄이 좌우로 흐름 (1·3줄 왼쪽→오른쪽, 2·4줄 오른쪽→왼쪽)
+  //   크기·간격은 레퍼런스(3:4) 기준: 글자 높이 ≈ 폭의 15.6%, 줄 간격 ≈ 폭의 23%, 4줄 묶음은 위아래 가운데
+  Lay.cTicker = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), F = vals(d, 1), cap = f.W * 0.156, fs = cap / 0.72, pitch = f.W * 0.233;
+      var mid = f.H * 0.5, base0 = mid - pitch * 1.5 + cap / 2, gap = fs * 0.3, speed = 0.028; // 디자인 단위/ms
+      var rows = [
+        { s: 'DISTANCE', fin: 'DISTANCE', dir: 1 },
+        { s: v.dist + 'km', fin: F.dist + 'km', dir: -1 },
+        { s: 'PACE ' + v.pace, fin: 'PACE ' + F.pace, dir: 1 },
+        { s: 'TIME ' + v.time, fin: 'TIME ' + F.time, dir: -1 }
+      ];
+      rows.forEach(function (r, i) {
+        var e = ease((t - i * 90) / 700); if (e <= 0) return;
+        var slot = measure(c, r.fin, HELV(fs), -fs * 0.02) + gap, off = (t * speed) % slot;
+        var x = r.dir > 0 ? -slot + off : -off, y = base0 + i * pitch;
+        c.save(); c.globalAlpha *= e;
+        for (; x < f.W; x += slot) text(c, r.s, x, y, HELV(fs), ink, 'left', -fs * 0.02);
+        c.restore();
+      });
+    }
+  };
+
+  // 06 SIDE — 거리를 세로로 눕혀 왼쪽 끝에. 사람은 오른쪽에 두면 숫자 일부만 가림
+  Lay.cSide = {
+    rect: full,
+    draw: function (c, f, t, v, d) {
+      cutBg(c, f, t);
+      var ink = cutInk(), B = f.T + f.BH, m = 8;
+      var size = Math.min(fitSize(c, vals(d, 1).dist, EXF, 200, f.H - m * 2), f.W * 0.5 / 0.72); // 최종 값 기준 고정
+      var cap = size * 0.72, eN = ease((t - 100) / 1100), e0 = ease(t / 500), eS = ease((t - 600) / 600);
+      c.save(); c.globalAlpha *= eN;
+      c.translate(m + cap, f.H - m + (1 - eN) * 60); c.rotate(-Math.PI / 2);
+      text(c, v.dist, 0, 0, EXF(size), ink, 'left');
+      c.restore();
+      fade(c, e0, 0, function () {
+        text(c, d.typeLabel, f.W - f.L, f.T + 10, HELVR(8), ink, 'right', 0.6);
+      });
+      fade(c, eS, (1 - eS) * 14, function () {
+        text(c, 'PACE', f.W - f.L, B - 76, HELVR(7), ink, 'right', 0.8);
+        text(c, v.pace, f.W - f.L, B - 56, HCN(22), ink, 'right');
+        text(c, 'TIME', f.W - f.L, B - 40, HELVR(7), ink, 'right', 0.8);
+        text(c, v.time, f.W - f.L, B - 20, HCN(22), ink, 'right');
+        text(c, cutHead(d), f.W - f.L, B, HELV(7), ink, 'right', 0.6);
+      });
+    }
+  };
+
+  // =========================================================
+  // 인물 앞으로 (컷아웃, 베타) — 사진에서 사람을 눌러 잘라내고, 레이아웃 글자 위에 다시 얹음
+  // 인물 인식: 구글 MediaPipe 인터랙티브 세그멘터(magic touch)를 폰 안에서 실행. 사진은 서버로 보내지 않음.
+  // 1.4.0 엔진은 GPU에서 빈 결과가 나와서 0.10.21 + CPU (한 번 누르는 데 약 0.1~0.3초)
+  // =========================================================
+  var CUT_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+  var CUT_MODEL = 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
+  var cut = { on: false, sel: false, brush: 1, parts: [], mask: null, img: null, segC: null, seg: null, ready: null, busy: false, lay: document.createElement('canvas') };
+  var cutLastMG = null; // 레이아웃이 그린 마지막 사진 자리 {g, r, m(변환), dim}
+  function cutLoad() {
+    if (cut.ready) return cut.ready;
+    cutState('인물 인식 도구 불러오는 중… (처음 한 번, 몇 초 걸려요)');
+    cut.ready = (async function () {
+      var mp = await import(CUT_MP + '/vision_bundle.mjs');
+      var vision = await mp.FilesetResolver.forVisionTasks(CUT_MP + '/wasm');
+      cut.seg = await mp.InteractiveSegmenter.createFromOptions(vision, { baseOptions: { modelAssetPath: CUT_MODEL, delegate: 'CPU' }, outputCategoryMask: false, outputConfidenceMasks: true });
+      cutState(''); return cut.seg;
+    })().catch(function (e) { console.error(e); cut.ready = null; cutState('인물 인식 도구를 불러오지 못했어요. 잠시 후 다시 눌러주세요.'); throw e; });
+    return cut.ready;
+  }
+  function cutState(s) { var el = $('cutState'); if (el) { el.textContent = s; el.classList.toggle('hidden', !s); } }
+  // 인식용 작은 사본 (긴 변 1024)
+  function cutPrep() {
+    if (!media || media.type !== 'image') return false;
+    if (cut.img === media.el && cut.segC) return true;
+    var k = Math.min(1, 1024 / Math.max(media.w, media.h)), sc = document.createElement('canvas');
+    sc.width = Math.round(media.w * k); sc.height = Math.round(media.h * k); sc.getContext('2d').drawImage(media.el, 0, 0, sc.width, sc.height);
+    cut.img = media.el; cut.segC = sc; cut.parts = []; cut.mask = null; return true;
+  }
+  function cutReset() { cut.parts = []; cut.mask = null; cut.img = null; cut.segC = null; cut.on = false; cut.sel = false; cutUI(); }
+  // 화면 좌표(디자인 단위) → 사진 안의 0~1 좌표
+  function cutToImage(p) {
+    if (!cutLastMG) return null;
+    var m = cutLastMG.m, inv = m.inverse(), q = inv.transformPoint(new DOMPoint(p.x * S, p.y * S)), g = cutLastMG.g, r = cutLastMG.r;
+    if (q.x < r.x || q.x > r.x + r.w || q.y < r.y || q.y > r.y + r.h) return null;
+    return { x: (q.x - g.x) / g.w, y: (q.y - g.y) / g.h };
+  }
+  async function cutTap(p) {
+    if (cut.busy || !cutPrep()) return;
+    var u = cutToImage(p); if (!u || u.x < 0 || u.x > 1 || u.y < 0 || u.y > 1) return;
+    cut.busy = true; cutState('인물 찾는 중…');
+    try {
+      var seg = await cutLoad();
+      await new Promise(function (r) { setTimeout(r, 20); });
+      var res = seg.segment(cut.segC, { keypoint: { x: u.x, y: u.y } }), mk = res.confidenceMasks[0];
+      cut.parts.push({ b: cut.brush, nx: u.x, ny: u.y, w: mk.width, h: mk.height, a: new Float32Array(mk.getAsFloat32Array()) });
+      if (res.close) res.close();
+      cut.mask = cutCombine(); cut.on = !!cut.mask; cutState('');
+    } catch (e) { console.error(e); cutState('인물을 찾지 못했어요. 다른 곳을 눌러보세요.'); }
+    cut.busy = false; cutUI();
+  }
+  // 누른 점들 합치기: 더하기는 합침, 빼기는 지움, 누른 곳과 이어지지 않은 조각은 버림
+  function cutCombine() {
+    if (!cut.parts.length) return null;
+    var w = cut.parts[0].w, h = cut.parts[0].h, n = w * h, v = new Float32Array(n);
+    cut.parts.forEach(function (p) { if (p.b === 1) for (var i = 0; i < n; i++) if (p.a[i] > v[i]) v[i] = p.a[i]; });
+    cut.parts.forEach(function (p) { if (p.b === 2) for (var i = 0; i < n; i++) v[i] *= 1 - p.a[i]; });
+    var keep = new Uint8Array(n), stack = [];
+    cut.parts.forEach(function (p) {
+      if (p.b !== 1) return;
+      var cx = Math.min(w - 1, Math.round(p.nx * w)), cy = Math.min(h - 1, Math.round(p.ny * h)), i0 = cy * w + cx;
+      if (v[i0] <= 0.5) { var best = -1, bd = 1e9; for (var y = Math.max(0, cy - 20); y < Math.min(h, cy + 21); y++) for (var x = Math.max(0, cx - 20); x < Math.min(w, cx + 21); x++) { var dd = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (v[y * w + x] > 0.5 && dd < bd) { bd = dd; best = y * w + x; } } if (best < 0) return; i0 = best; }
+      if (keep[i0]) return; keep[i0] = 1; stack.push(i0);
+      while (stack.length) { var i = stack.pop(), xx = i % w, nb = [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, i - w, i + w]; for (var j = 0; j < 4; j++) { var q = nb[j]; if (q >= 0 && q < n && !keep[q] && v[q] > 0.5) { keep[q] = 1; stack.push(q); } } }
+    });
+    var R = 3, tmp = new Uint8Array(n), grow = new Uint8Array(n), any = false;
+    for (var y2 = 0; y2 < h; y2++) { var last = -1e9; for (var x2 = 0; x2 < w; x2++) { if (keep[y2 * w + x2]) last = x2; if (x2 - last <= R) tmp[y2 * w + x2] = 1; } last = 1e9; for (x2 = w - 1; x2 >= 0; x2--) { if (keep[y2 * w + x2]) last = x2; if (last - x2 <= R) tmp[y2 * w + x2] = 1; } }
+    for (var x3 = 0; x3 < w; x3++) { var l2 = -1e9; for (var y3 = 0; y3 < h; y3++) { if (tmp[y3 * w + x3]) l2 = y3; if (y3 - l2 <= R) grow[y3 * w + x3] = 1; } l2 = 1e9; for (y3 = h - 1; y3 >= 0; y3--) { if (tmp[y3 * w + x3]) l2 = y3; if (l2 - y3 <= R) grow[y3 * w + x3] = 1; } }
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'), id = x.createImageData(w, h), dt = id.data;
+    for (var k = 0; k < n; k++) { var a = grow[k] ? Math.max(0, Math.min(1, v[k])) : 0; if (a > 0.02) any = true; dt[k * 4] = dt[k * 4 + 1] = dt[k * 4 + 2] = 255; dt[k * 4 + 3] = a * 255; }
+    x.putImageData(id, 0, 0);
+    return any ? c : null;
+  }
+  // 레이아웃을 다 그린 뒤 사람만 다시 얹음 (사진과 같은 자리·변환·어둡게)
+  function cutDraw(c, f) {
+    var M = cutLastMG;
+    if (!M || !cut.mask || !media || media.type !== 'image' || cut.img !== media.el || !cutOK()) return;
+    if (!cut.on && !cut.sel) return;
+    var L = cut.lay, W = f.W * S, H = f.H * S;
+    if (L.width !== W || L.height !== H) { L.width = W; L.height = H; }
+    var x = L.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
+    x.setTransform(M.m); x.save(); x.beginPath(); x.rect(M.r.x, M.r.y, M.r.w, M.r.h); x.clip();
+    x.drawImage(media.el, M.g.x, M.g.y, M.g.w, M.g.h);
+    if (M.dim > 0) { x.fillStyle = 'rgba(0,0,0,' + M.dim + ')'; x.fillRect(M.r.x, M.r.y, M.r.w, M.r.h); }
+    x.globalCompositeOperation = 'destination-in'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(cut.mask, M.g.x, M.g.y, M.g.w, M.g.h);
+    if (cut.sel && !exporting) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(252,76,2,0.35)'; x.fillRect(M.r.x, M.r.y, M.r.w, M.r.h); }
+    x.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(L, 0, 0); c.restore();
+  }
+  function cutSelHint(c, f) {
+    if (!cut.sel || exporting || !cutOK()) return;
+    c.save(); c.fillStyle = 'rgba(11,11,11,0.82)'; rr(c, f.W / 2 - 92, f.H - 58, 184, 30, 15); c.fill();
+    text(c, cut.busy ? '인물 찾는 중…' : (cut.brush === 2 ? '빼고 싶은 곳을 눌러주세요' : (cut.parts.length ? '덜 잘린 곳을 더 눌러보세요' : '내 몸을 눌러주세요')), f.W / 2, f.H - 38, '700 12px RMInter, "Apple SD Gothic Neo", sans-serif', '#F4F4F0', 'center');
+    c.restore();
+  }
+  function cutUI() {
+    if (!$('cutPick')) return;
+    var img = !!media && media.type === 'image', ok = cutOK();
+    if (!ok && cut.sel) cut.sel = false; // 컷아웃 안 되는 레이아웃으로 바꾸면 고르기 종료
+    $('cutPick').classList.toggle('hidden', !ok); // 안 되는 레이아웃: 사진/영상 버튼이 넓게
+    $('cutPick').disabled = !img;
+    $('cutPick').querySelector('.lbl').textContent = cut.mask ? '컷아웃 다시 고르기' : '컷아웃';
+    $('cutDoneMini').classList.toggle('hidden', !cut.sel);
+    $('cutPick').classList.toggle('on', cut.sel);
+    $('cutPanel').classList.toggle('hidden', !cut.sel);
+    $('cutVideoNote').classList.toggle('hidden', !ok || !media || img);
+    $('cutOnWrap').classList.toggle('hidden', !ok || !cut.mask || cut.sel);
+    $('cutOn').checked = cut.on;
+    document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.cutbrush === cut.brush ? 'true' : 'false'); });
+    $('cutUndo').disabled = !cut.parts.length; $('cutClear').disabled = !cut.parts.length;
+    if ($('feCutDone')) $('feCutDone').classList.toggle('hidden', !cut.sel || !freeOpen);
+    if (typeof freeOpen !== 'undefined' && freeOpen && freeTab === 'video') freeRenderPanel();
+  }
+  // 컷아웃을 지원하는 레이아웃 (LAYOUTS의 cut: true) — 아니면 컷아웃 버튼을 숨기고 사람도 다시 얹지 않음
+  function cutOK() { if (mode === 'monthly') return false; if (st.layout === 'free') return true; var l = LAYOUTS.filter(function (x) { return x.id === st.layout; })[0]; return !!(l && l.cut); }
+  var CUT_ICON = '<svg class="ico" width="20" height="20" viewBox="0 0 1200 1200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="60" stroke-linecap="round"><path d="M125 300V225q0-100 100-100h75"/><path d="M900 125h75q100 0 100 100v75"/><path d="M1075 900v75q0 100-100 100h-75"/><path d="M300 1075h-75q-100 0-100-100v-75"/></g><g fill="currentColor"><ellipse cx="600" cy="412" rx="145" ry="162"/><path d="M290 860C340 700 470 625 600 625S860 700 910 860C925 905 895 950 843 950H357C305 950 275 905 290 860Z"/></g></svg>';
+  function cutFinish() { cut.sel = false; cut.on = !!cut.mask; cutUI(); }
+  function initCutUI() {
+    if (!$('cutPick')) return;
+    $('cutPick').addEventListener('click', function () {
+      if (cut.sel) { cutFinish(); return; }
+      if (!cutPrep()) return;
+      cut.sel = true; cut.brush = 1; cutUI(); cutLoad().catch(function () {});
+    });
+    $('cutDone').addEventListener('click', cutFinish); $('cutDoneMini').addEventListener('click', cutFinish);
+    document.querySelectorAll('[data-cutbrush]').forEach(function (b) { b.addEventListener('click', function () { cut.brush = +b.dataset.cutbrush; cutUI(); }); });
+    $('cutUndo').addEventListener('click', function () { cut.parts.pop(); cut.mask = cutCombine(); cutUI(); });
+    $('cutClear').addEventListener('click', function () { cut.parts = []; cut.mask = null; cutUI(); });
+    $('cutOn').addEventListener('change', function (e) { cut.on = e.target.checked; });
+    cutUI();
+  }
+
+
   function palette() {
     var dark = st.dark;
     return { dark: dark, accent: st.accent, bg: dark ? '#0B0B0B' : '#F4F4F0', fg: dark ? '#F4F4F0' : '#0B0B0B', card: dark ? '#161616' : '#E4E4DE', line: dark ? '#333333' : '#CFCFC8' };
@@ -2278,9 +2672,12 @@ body.feLock .overlay{z-index:950}
     // 영수증은 시작은 같고(0.7초) 카운트업을 길게(4.5초) 늘려서 출력 애니메이션과 덜 겹치게
     if (mode === 'monthly' && st.layout === 'mreceipt') k = ease((t - HOLD) / 4500);
     ctx.setTransform(S, 0, 0, S, 0, 0);
-    ctx.clearRect(0, 0, f.W, f.H); ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, f.W, f.H); ctx.globalAlpha = 1; cutLastMG = null;
     if (mode === 'monthly') Lay[st.layout].draw(ctx, f, t, monthAgg(monthTypes(), k), palette());
     else Lay[st.layout].draw(ctx, f, t, vals(d, k), d, palette());
+    cutDraw(ctx, f); // 컷아웃: 잘라낸 사람을 맨 위에 (프리모드 포함, 프리모드 편집 손잡이는 그 위에)
+    if (mode !== 'monthly' && Lay[st.layout].over) { ctx.setTransform(S, 0, 0, S, 0, 0); Lay[st.layout].over(ctx, f, t, vals(d, k), d); }
+    cutSelHint(ctx, f);
     // 베타: 사진이 없으면 어느 레이아웃이든 화면 가운데에 큰 '사진/영상 추가' 버튼
     if (BETA && !media && !exporting && st.layout !== 'free') {
       var lb = mode !== 'monthly' && Lay[st.layout].btn ? Lay[st.layout].btn(f) : null;
@@ -2502,7 +2899,7 @@ body.feLock .overlay{z-index:950}
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'); });
     buildChips(); if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', m === 'monthly');
-    setLayout(m === 'monthly' ? 'mcal' : (LAB ? 'nkN1' : 'bento'));
+    setLayout(m === 'monthly' ? 'mcal' : LAYOUTS[0].id);
     renderList(); onRecordChanged();
   }
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -2870,6 +3267,18 @@ body.feLock .overlay{z-index:950}
     } else if (freeTab === 'video') {
       var vid = media && media.type === 'video';
       h += '<div class="feGrid2">' + feBtn(media ? '사진/영상 바꾸기' : '사진/영상 넣기', 'data-fa="pick" class="fePri"') + feBtn('위치 초기화', 'data-fa="reset"') + '</div>';
+      // 컷아웃 (퀵모드와 같은 기능)
+      var cImg = !!media && media.type === 'image';
+      h += '<div class="feCut">' + '<button type="button" data-fa="cut" class="feCutBtn' + (cut.sel ? ' on' : '') + '"' + (cImg ? '' : ' disabled') + ' aria-pressed="' + (cut.sel ? 'true' : 'false') + '">' + CUT_ICON + '<span>' + (cut.mask ? '컷아웃 다시 고르기' : '컷아웃') + '</span><span class="betaTag">BETA</span></button></div>';
+      if (cut.sel) {
+        h += '<div class="feGrid4" style="margin-top:8px">' + feBtn('+ 더하기', 'data-fa="cutadd"', cut.brush === 1) + feBtn('− 빼기', 'data-fa="cutsub"', cut.brush === 2) +
+          '<button type="button" data-fa="cutundo"' + (cut.parts.length ? '' : ' disabled') + '>되돌리기</button><button type="button" data-fa="cutclear"' + (cut.parts.length ? '' : ' disabled') + '>처음부터</button></div>';
+        h += '<button type="button" class="fePri" data-fa="cutdone" style="width:100%;margin-top:8px">선택 완료</button>';
+        h += '<p class="feNote">미리보기에서 내 몸을 누르세요. 덜 잘린 곳은 \'+ 더하기\', 같이 잘린 건 \'− 빼기\'.</p>';
+      } else if (cut.mask) {
+        h += '<label class="check" style="margin-top:8px"><input type="checkbox" id="feCutOn"' + (cut.on ? ' checked' : '') + '>컷아웃 켜기</label>';
+      }
+      if (media && !cImg) h += '<p class="feNote">컷아웃은 지금은 사진에서만 쓸 수 있어요.</p>';
       h += '<div class="feRow"><span class="feL">어둡게</span><input type="range" id="feDim" min="0" max="0.6" step="0.01" value="' + st.dim + '" aria-label="사진 어둡게"></div>';
       if (vid) h += '<div class="feRow"><span class="feL">구간</span><input type="range" id="feTrim" min="0" max="' + $('trim').max + '" step="0.1" value="' + $('trim').value + '" aria-label="영상 시작 지점"' + ($('trim').disabled ? ' disabled' : '') + '></div><p class="feNote" id="feTrimL">' + $('trimLabel').textContent + '</p>';
       h += '<p class="feNote">빈 곳을 끌면 사진/영상이 움직이고, 두 손가락으로 확대돼요.</p>';
@@ -2898,7 +3307,7 @@ body.feLock .overlay{z-index:950}
       '<div class="feTop"><button type="button" class="feX" id="feClose" aria-label="편집 닫기"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>' +
       '<span class="feHist"><button type="button" class="feX" id="feUndo" aria-label="실행 취소" disabled><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4L3 8L7 12"/><path d="M3 8H12A5 5 0 0 1 12 18H8"/></svg></button><button type="button" class="feX" id="feRedo" aria-label="다시 실행" disabled><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 4L17 8L13 12"/><path d="M17 8H8A5 5 0 0 0 8 18H12"/></svg></button></span>' +
       '<b class="feTitle">FREE MODE</b><button type="button" class="feSave" id="feSaveBtn">저장</button></div>' +
-      '<div class="feStage" id="feStage"><div class="feToast" id="feToast">요소를 탭하면 선택 · 빈 곳을 끌면 사진/영상 이동</div><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
+      '<div class="feStage" id="feStage"><div class="feToast" id="feToast">요소를 탭하면 선택 · 빈 곳을 끌면 사진/영상 이동</div><button type="button" class="cutMini hidden" id="feCutDone">선택 완료</button><button type="button" class="fePlay" id="fePlay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg>미리보기</button></div>' +
       '<div class="feTabs" id="feTabs" role="group" aria-label="편집 메뉴">' +
       '<button type="button" data-ft="ratio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="18"/><path d="M9 7H15M9 17H15"/></svg><span>비율</span></button><button type="button" data-ft="el"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span>요소</span></button><button type="button" data-ft="style"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20L10.5 4H13.5L19 20M7.5 13H16.5"/></svg><span>스타일</span></button><button type="button" data-ft="video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M10 9L15 12L10 15Z"/></svg><span>사진/영상</span></button>' +
       '<button type="button" class="feFold" id="feFold" aria-label="아래 메뉴 접기">' + FE_CHEV.down + '</button></div>' +
@@ -2910,6 +3319,7 @@ body.feLock .overlay{z-index:950}
     $('feClose').addEventListener('click', closeFree);
     $('feUndo').addEventListener('click', freeUndo); $('feRedo').addEventListener('click', freeRedo);
     $('fePlay').addEventListener('click', function () { restartAnim(); });
+    $('feCutDone').addEventListener('click', function () { cutFinish(); });
     $('feSaveBtn').addEventListener('click', function () { freeSel = null; freeRenderPanel(); $('feSheet').classList.remove('hidden'); });
     $('feTabs').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -2931,6 +3341,16 @@ body.feLock .overlay{z-index:950}
       else if (b.dataset.sb) free.sty.bg = b.dataset.sb;
       else if (b.dataset.fc !== undefined && el) el.color = b.dataset.fc || null;
       else if (b.dataset.fr) { var pb = document.querySelector('.seg [data-fmt="' + b.dataset.fr + '"]'); if (pb) pb.click(); }
+      else if (b.dataset.fa && /^cut/.test(b.dataset.fa)) {
+        var ca = b.dataset.fa;
+        if (ca === 'cut') { if (cut.sel) cutFinish(); else if (cutPrep()) { cut.sel = true; cut.brush = 1; freeSel = null; cutUI(); cutLoad().catch(function () {}); } }
+        else if (ca === 'cutadd') { cut.brush = 1; cutUI(); }
+        else if (ca === 'cutsub') { cut.brush = 2; cutUI(); }
+        else if (ca === 'cutundo') { cut.parts.pop(); cut.mask = cutCombine(); cutUI(); }
+        else if (ca === 'cutclear') { cut.parts = []; cut.mask = null; cutUI(); }
+        else if (ca === 'cutdone') cutFinish();
+        return;
+      }
       else if (b.dataset.fa) {
         var a = b.dataset.fa, i = el ? free.els.indexOf(el) : -1;
         if (a === 'desel') freeSel = null;
@@ -2944,6 +3364,7 @@ body.feLock .overlay{z-index:950}
       } else return;
       freeSave(); freeCommit(before); freeRenderPanel();
     });
+    feWrap.addEventListener('change', function (e) { if (e.target && e.target.id === 'feCutOn') cut.on = e.target.checked; });
     feWrap.addEventListener('input', function (e) {
       var t = e.target;
       if (t.id === 'feSize' && freeSel) { freeBefore = freeBefore || freeSnap0(); var el = freeEl(freeSel), b = freeBoxes[freeSel], f = st.fmt, ns = parseFloat(t.value) || 1;
@@ -2972,7 +3393,8 @@ body.feLock .overlay{z-index:950}
         // 베타: 버튼마다 실제 레이아웃을 작게 그린 썸네일
         var cv = document.createElement('canvas'); cv.className = 'th'; cv.setAttribute('aria-hidden', 'true');
         var nm = document.createElement('span'); nm.textContent = l.name;
-        b.appendChild(cv); b.appendChild(nm); b.setAttribute('aria-label', l.name);
+        b.appendChild(cv); b.appendChild(nm); b.setAttribute('aria-label', l.name + (l.cut ? ' (컷아웃)' : ''));
+        if (l.cut) { var tg = document.createElement('span'); tg.className = 'cutTag'; tg.textContent = 'CUTOUT'; tg.setAttribute('aria-hidden', 'true'); b.appendChild(tg); }
       } else b.textContent = l.name;
       if (l.acg) b.className = 'acg';
       if (l.map) b.className = 'map';
@@ -3002,7 +3424,7 @@ body.feLock .overlay{z-index:950}
     restartAnim();
   }
   // 장소/제목을 결과물에 쓰는 레이아웃 (베타: 나머지 레이아웃에서는 제목 칸을 숨김)
-  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3'];
+  var TITLE_LAYOUTS = ['nkN3', 'panel', 'tags', 'polaroid', 'scrap', 'poster', 'routeelev', 'acg2', 'acg3', 'cBehind', 'cTower', 'cCover', 'cSide'];
   function setLayout(id) {
     st.layout = id; applyClip(id);
     if (BETA && $('titleWrap')) $('titleWrap').classList.toggle('hidden', TITLE_LAYOUTS.indexOf(id) === -1);
@@ -3016,7 +3438,12 @@ body.feLock .overlay{z-index:950}
     $('accentWrap').classList.toggle('hidden', !useAccent && id !== 'nkN1');
     $('nkComboWrap').classList.toggle('hidden', !nkCombo);
     $('nkMapWrap').classList.toggle('hidden', id !== 'nkC2');
-    $('numColorWrap').classList.toggle('hidden', id !== 'big' && id !== 'mbold' && id !== 'mmag');
+    var isCut = /^c[A-Z]/.test(id); if (isCut) loadCutFonts();
+    $('numColorWrap').classList.toggle('hidden', id !== 'big' && id !== 'mbold' && id !== 'mmag' && !isCut);
+    if ($('cutLayHint')) $('cutLayHint').classList.toggle('hidden', !isCut);
+    if (typeof cutUI === 'function') cutUI();
+    $('thFontWrap').classList.toggle('hidden', id !== 'cThrough');
+    $('coFontWrap').classList.toggle('hidden', id !== 'cCover');
     $('themeWrap').classList.toggle('hidden', id !== 'bento');
     $('acgInkWrap').classList.toggle('hidden', !isAcg());
     // 화면 포인트 컬러: 기본은 네온, ACG 레이아웃에서만 오렌지
@@ -3035,7 +3462,7 @@ body.feLock .overlay{z-index:950}
     var runOk = mode !== 'monthly' && (!record || current().type === 'run');
     if (mode !== 'monthly') orderChips(!!record && (current().type === 'trail' || current().type === 'hike'));
     chipsEl.querySelectorAll('.runonly').forEach(function (b) { b.disabled = !runOk; });
-    if (!runOk && /^nk/.test(st.layout)) setLayout(mode !== 'monthly' && ok ? 'acg2' : 'bento');
+    if (!runOk && /^nk/.test(st.layout)) setLayout(mode !== 'monthly' && ok ? 'acg2' : 'big');
     $('acgNote').textContent = mode === 'monthly'
       ? 'ACG는 TRAIL RUN, RUN + TRAIL RUN, HIKE에서 고를 수 있어요. (RUN 단독은 불가)'
       : 'ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.';
@@ -3044,13 +3471,12 @@ body.feLock .overlay{z-index:950}
     // ROUTE는 트레일러닝·하이킹 기록에서만
     var hasRoute = mode !== 'monthly' && !!routeNow(), ty2 = current().type, trailOk = ty2 === 'trail' || ty2 === 'hike';
     chipsEl.querySelectorAll('.map').forEach(function (b) { b.disabled = !hasRoute || (b.dataset.id === 'routeelev' && !trailOk); });
-    var msg = !hasRoute ? 'POSTER · ROUTE는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)'
-      : (!trailOk ? 'ROUTE는 트레일러닝·하이킹 기록에서만 고를 수 있어요.' : '');
+    var msg = !hasRoute ? 'POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)' : '';
     $('mapNote').textContent = msg;
     $('mapNote').classList.toggle('hidden', !msg || mode === 'monthly');
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
-    if (isMap() && curBtn && curBtn.disabled) setLayout('bento');
-    if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : (LAB ? 'nkN1' : 'bento')); // 러닝 기록으로 돌아오면 NIKE RUN 1
+    if (isMap() && curBtn && curBtn.disabled) setLayout(/^nk/.test(st.layout) || current().type === 'run' ? 'nkN1' : 'big');
+    if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : LAYOUTS[0].id); // 러닝 기록으로 돌아오면 맨 앞 레이아웃
   }
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -3144,7 +3570,8 @@ body.feLock .overlay{z-index:950}
     }
   }
   function afterLoad() {
-    $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').textContent = '사진/영상 바꾸기';
+    cutReset();
+    $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').querySelector('.lbl').textContent = '사진/영상 바꾸기';
     $('hint').textContent = '사진을 드래그해서 위치를, 두 손가락으로 크기를 맞춰보세요.';
     if (freeOpen) freeRenderPanel();
     restartAnim();
@@ -3174,13 +3601,14 @@ body.feLock .overlay{z-index:950}
     canvas.setPointerCapture(e.pointerId);
     var p = toDesign(e); pointers.set(e.pointerId, p);
     if (pointers.size === 1) tapCandidate = { x: p.x, y: p.y, time: performance.now() };
-    if (freeDown(p)) { tapCandidate = null; return; }
+    if (!cut.sel && freeDown(p)) { tapCandidate = null; return; }
     if (pointers.size === 2) { var a = Array.from(pointers.values()); pinchStart = { dist: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), zoom: view.zoom }; tapCandidate = null; }
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!pointers.has(e.pointerId)) return;
     var prev = pointers.get(e.pointerId), p = toDesign(e); pointers.set(e.pointerId, p);
     if (freeMove(p)) return;
+    if (cut.sel) { if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 8) tapCandidate = null; return; } // 인물 고르는 중: 사진 이동 안 함
     if (!media) return;
     if (pointers.size === 1) { pan(p.x - prev.x, p.y - prev.y); if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 4) tapCandidate = null; }
     else if (pointers.size === 2 && pinchStart) {
@@ -3192,6 +3620,7 @@ body.feLock .overlay{z-index:950}
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (pointers.size === 0) freeUp();
+    if (pointers.size === 0 && cut.sel && tapCandidate && performance.now() - tapCandidate.time < 600) { var tp = tapCandidate; tapCandidate = null; cutTap(tp); return; }
     // FREE: 편집 화면이 닫혀 있을 때 미리보기를 누르면 편집 화면 열기
     if (pointers.size === 0 && tapCandidate && st.layout === 'free' && !freeOpen && performance.now() - tapCandidate.time < 500) { tapCandidate = null; openFree(); return; }
     if (pointers.size === 0 && tapCandidate && !media && !freeActive() && performance.now() - tapCandidate.time < 500) fileInput.click();
@@ -3566,7 +3995,22 @@ body.feLock .overlay{z-index:950}
     if (code) { history.replaceState({}, document.title, location.pathname); setSrc('strava'); stravaFromCode(code); }
     else setSrc(workouts.garmin.length && !workouts.strava.length ? 'garmin' : 'strava');
   })();
-  setLayout(LAB ? 'nkN1' : 'bento'); // 테스트 버전은 NIKE RUN 1이 기본
+  initCutUI();
+  document.querySelectorAll('[data-thfont]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.thFont = b.dataset.thfont; loadCutFonts();
+      document.querySelectorAll('[data-thfont]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      restartAnim();
+    });
+  });
+  document.querySelectorAll('[data-cofont]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.coFont = b.dataset.cofont; loadCutFonts();
+      document.querySelectorAll('[data-cofont]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      restartAnim();
+    });
+  });
+  setLayout(LAYOUTS[0].id); // 처음 들어오면 맨 앞 레이아웃(TICKER)이 선택된 상태
   updateAcgAvailability();
   Promise.all([
     document.fonts.load('40px RMAnton'), document.fonts.load('20px RMMarker'), document.fonts.load('700 20px RMHelv'), document.fonts.load('700 20px RMHerosCn'), document.fonts.load('400 20px RMHelv'), document.fonts.load('20px RMOpera'), document.fonts.load('20px RMEX'), document.fonts.load('20px RMMegan'), document.fonts.load('20px RMImprint'), document.fonts.load('20px RMGothic'),
@@ -3585,6 +4029,6 @@ body.feLock .overlay{z-index:950}
   setInterval(function () { document.querySelectorAll('input[type=range]').forEach(paint); }, 500); // 코드가 값을 바꿀 때도 맞춤
 })();
 </script>
-<script src="./i18n.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>
