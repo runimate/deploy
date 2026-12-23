@@ -2458,13 +2458,14 @@ body.feLock .overlay{z-index:950}
     rect: full,
     draw: function (c, f, t, v, d) {
       cutBg(c, f, t);
-      var ink = cutInk(), B = f.T + f.BH, mast = (d.title || d.typeLabel).toUpperCase();
+      var kind = { RUN: 'RUNNING', HIKE: 'HIKING' }[d.typeLabel] || d.typeLabel; // 표지에서만 RUN → RUNNING, HIKE → HIKING (트레일런은 그대로)
+      var ink = cutInk(), B = f.T + f.BH, mast = (d.title || kind).toUpperCase();
       var CF = st.coFont === 'anton' ? ANTON : HELV, isA = st.coFont === 'anton';
       var e0 = ease(t / 600), eM = ease((t - 100) / 900), e1 = ease((t - 400) / 700), e2 = ease((t - 550) / 700), e3 = ease((t - 700) / 700);
       fade(c, e0, 0, function () {
         text(c, 'RUNIMATE', 14, f.T - 2, HELV(7), ink, 'left', 0.8);
         text(c, 'ISSUE ' + (d.ymd || ''), f.W / 2, f.T - 2, HELV(7), ink, 'center', 0.8);
-        text(c, d.typeLabel, f.W - 14, f.T - 2, HELV(7), ink, 'right', 0.8);
+        text(c, kind, f.W - 14, f.T - 2, HELV(7), ink, 'right', 0.8);
       });
       var mls0 = isA ? 0 : -6, ms = fitSize(c, mast, CF, isA ? 150 : 124, f.W - 20, mls0), mls = isA ? 0 : -ms * 0.06;
       fade(c, eM, -(1 - eM) * 20, function () { text(c, mast, f.W / 2, f.T + 10 + ms * (isA ? 0.8 : 0.74), CF(ms), ink, 'center', mls); });
