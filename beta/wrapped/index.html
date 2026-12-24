@@ -332,7 +332,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function K(ko, en) { return LANG === 'en' ? en : ko; }
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
-    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'stack', rLight: false, demo: true };
+    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'months', rLight: false, demo: true };
 
   (function initYears() {
     var sel = $('year'), y0 = now.getFullYear();
@@ -1293,7 +1293,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + REPORT(캐러셀)
-  var TPLS = [['stack', 'STACK', 1], ['months', 'INCURSION', 1], ['sheet', 'GLYPH', 1], ['rush', 'WARP', 0.42], ['report', 'REPORT', 1]], thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['report', 'REPORT', 1]], thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];

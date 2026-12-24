@@ -178,7 +178,16 @@
       if (e > 1.4 && best) glow(c, best, CX, CY, 430, io((e - 1.4) / 1.3), 1, 3.8, light);
     }
 
+    // 9:16은 릴스·스토리 버튼에 닿지 않게 내용을 90%로 줄여 좌우 여백을 넓힘 (32 → 56). 배경과 WARP의 코스는 화면 끝까지 채움
+    var TALL = 0.9;
     function draw(c, p, V, style, light) {
+      if (V.h / V.w < 1.5) { scene(c, p, V, style, light); return; }
+      var ox = 270 * (1 - TALL), oy = 360 * (1 - TALL);
+      c.save(); c.translate(ox, oy); c.scale(TALL, TALL);
+      scene(c, p, { x: (V.x - ox) / TALL, y: (V.y - oy) / TALL, w: V.w / TALL, h: V.h / TALL }, style, light);
+      c.restore();
+    }
+    function scene(c, p, V, style, light) {
       var t = p * TOTAL, QUICK = 8.4;
       if (style === 'months') t = t < START + QUICK ? START + (t - START) * DRAW / QUICK : t + DRAW - QUICK; // 지구가 도는 시간을 벌려고 앞부분을 조금 빠르게
       var FG = light ? '#111111' : '#FFFFFF', BG = light ? '#EFEBE3' : '#262626';
