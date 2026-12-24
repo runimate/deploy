@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>RUNIMATE 사용량</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#EFEBE3;color:#111;font:16px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:640px;margin:auto;padding:28px 16px 60px}h1{font-size:30px;line-height:1.1;margin:0 0 18px;letter-spacing:-.02em}
+h2{font-size:18px;margin:32px 0 8px;padding-top:12px;border-top:2px solid #111}
+input,button,select{font:inherit;min-height:48px;border:1.5px solid #111;border-radius:0;background:none;color:#111;padding:0 14px}
+input{width:100%}button{background:#111;color:#fff;font-weight:700;cursor:pointer}form{display:grid;gap:8px}.top{display:flex;gap:8px}.top select{flex:1}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 0}.k b{display:block;font-size:clamp(26px,9vw,42px);line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.k span,.s{font-size:14px;color:#5E5A52}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0}.r i{grid-column:1/-1;height:6px;background:#FC4C02}.r b{font-variant-numeric:tabular-nums}
+.h{display:flex;align-items:end;gap:3px;height:110px}.h i{flex:1;background:#111;min-height:1px}.x{display:flex;justify-content:space-between;font-size:13px;color:#5E5A52}.hidden{display:none}#err{color:#B3261E;font-weight:700}
+</style></head><body><main>
+<h1>RUNIMATE 사용량</h1>
+<form id="f"><label for="key">확인용 비밀 문구 (Railway의 STATS_KEY)</label><input id="key" type="password" autocomplete="current-password" required><button>사용량 보기</button></form>
+<p id="err" role="alert"></p>
+<div id="out" class="hidden"><div class="top"><select id="day" aria-label="날짜"></select><button type="button" id="re">새로고침</button></div>
+<div class="k" id="k"></div><h2>시간대별 방문</h2><div class="h" id="h"></div><div class="x"><span>0시</span><span>12시</span><span>23시</span></div>
+<h2>기록 불러오기</h2><div id="load"></div><h2>저장 버튼</h2><div id="save"></div><p class="s" id="note"></p></div>
+</main><script>
+{
+const $=i=>document.getElementById(i),n=x=>x.toLocaleString('ko-KR');let rows=[],key='';
+try{key=sessionStorage.getItem('rm_stats_key')||''}catch(e){}
+const NAME={ok:'성공',mfa:'인증번호 요청',limit:'한도 초과',login:'로그인 실패·만료',fail:'오류'};
+const nice=k=>{const p=k.split(' '),o=p.pop();return p.join(' ').replace('WRAPPED','연말 결산').replace('MAIN','메인').replace('strava','스트라바').replace('garmin','가민').replace('coros','코로스')+' · '+({video:'영상',image:'이미지'}[o]||NAME[o]||o)};
+const sum=(f)=>rows.filter(f).reduce((a,r)=>a+r[4],0);
+function bars(id,ev,d){const m={};for(const r of rows)if(r[2]===ev&&(!d||r[0]===d))m[r[3]]=(m[r[3]]||0)+r[4];const l=Object.entries(m).sort((a,b)=>b[1]-a[1]),x=l.length?l[0][1]:1,box=$(id);box.textContent=l.length?'':'아직 기록이 없어요.';for(const[k,v]of l){const e=document.createElement('div');e.className='r';const s=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');s.textContent=nice(k);b.textContent=n(v);i.style.width=v/x*100+'%';e.append(s,b,i);box.append(e)}}
+function draw(){const d=$('day').value,D=r=>!d||r[0]===d;$('k').textContent='';for(const[t,v]of[['방문자',sum(r=>D(r)&&r[2]==='visitor')],['불러오기 성공',sum(r=>D(r)&&r[2]==='load'&&r[3].endsWith(' ok'))],['저장',sum(r=>D(r)&&r[2]==='save')]]){const e=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');b.textContent=n(v);s.textContent=t;e.append(b,s);$('k').append(e)}
+const h=Array(24).fill(0);for(const r of rows)if(D(r)&&r[2]==='visit')h[r[1]]+=r[4];const m=Math.max(1,...h);$('h').textContent='';h.forEach((v,i)=>{const e=document.createElement('i');e.style.height=v/m*100+'%';e.title=i+'시 '+n(v);$('h').append(e)});bars('load','load',d);bars('save','save',d)}
+async function get(){$('err').textContent='';try{const r=await fetch('https://runimate-production.up.railway.app/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}),j=await r.json();
+if(!j.success){$('err').textContent=r.status===503?'서버에 STATS_KEY가 아직 설정되지 않았어요.':'비밀 문구가 맞지 않아요.';$('f').classList.remove('hidden');$('out').classList.add('hidden');return}
+try{sessionStorage.setItem('rm_stats_key',key)}catch(e){}rows=j.rows;const was=$('day').value,days=[...new Set(rows.map(r=>r[0]))].reverse();$('day').textContent='';for(const d of[...days,'']){const o=document.createElement('option');o.value=d;o.textContent=d||'전체 기간 (최대 60일)';$('day').append(o)}if(days.includes(was))$('day').value=was;
+$('note').textContent='방문자는 브라우저 기준이라 같은 사람이 폰과 PC로 들어오면 2명으로 세요. 전체 기간은 날마다 센 방문자를 더한 값이에요. 저장은 버튼을 누른 횟수예요.'+(j.temporary?' 지금은 서버를 새로 배포하면 숫자가 지워져요.':'');$('f').classList.add('hidden');$('out').classList.remove('hidden');draw()}catch(e){$('err').textContent='서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.'}}
+$('f').onsubmit=e=>{e.preventDefault();key=$('key').value;get()};$('re').onclick=get;$('day').onchange=draw;if(key)get();
+}
+</script></body></html>

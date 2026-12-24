@@ -115,3 +115,8 @@ window.RM_STRAVA = function (opt) {
   show();
   return { code: function (c) { keep(null); show(); return send($('btnStrava'), { code: c }); }, token: function () { var o = saved(); return o ? o.t : null; } };
 };
+
+/* 사용량 집계(stat.js)는 모든 화면이 함께 쓰는 이 파일에서 불러옴. 베타와 로컬에서는 세지 않음 */
+if (location.hostname === 'runimate.vercel.app' && !/^\/(beta|test)\//.test(location.pathname)) {
+  var statJs = document.createElement('script'); statJs.src = '/stat.js'; statJs.async = true; document.head.appendChild(statJs);
+}
