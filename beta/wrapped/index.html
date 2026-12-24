@@ -136,6 +136,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .svLab{flex:1;min-width:0;font:700 12px RMInter,-apple-system,sans-serif;color:var(--mute);white-space:nowrap}
 .svBar .sv{min-height:34px;padding:0 10px;border:1.5px solid #111;background:transparent;color:#111;font:800 12px RMInter,-apple-system,sans-serif;white-space:nowrap}
 .svBar .sv:active{background:#111;color:#EFEBE3}
+#rStyleSeg button{padding-left:2px;padding-right:2px;font-size:12px;flex:1 1 auto}
 #fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #fontChips button{min-width:0;width:100%}
 .dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
@@ -258,6 +259,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <h2 class="step"><span class="n">03</span>미리보기 · 저장</h2>
     <div class="slides" id="slides"></div>
     <div class="dots" id="dots"></div>
+    <div id="routeBox" class="hidden">
+      <div class="seg" role="group" aria-label="코스 스타일" id="rStyleSeg">
+        <button type="button" data-rstyle="stack" aria-pressed="true">STACK</button>
+        <button type="button" data-rstyle="months" aria-pressed="false">INCURSION</button>
+        <button type="button" data-rstyle="sheet" aria-pressed="false">GLYPH</button>
+        <button type="button" data-rstyle="rush" aria-pressed="false">WARP</button>
+      </div>
+      <div class="seg" role="group" aria-label="코스 배경">
+        <button type="button" data-rlight="0" aria-pressed="true">DARK</button>
+        <button type="button" data-rlight="1" aria-pressed="false">LIGHT</button>
+      </div>
+    </div>
     <div class="svBar"><span class="svLab">이 페이지만 저장 <b id="svNo">01 / 08</b></span><button type="button" class="sv" id="svImg">이미지로 저장</button><button type="button" class="sv" id="svVid">영상으로 저장</button></div>
     <div class="row">
       <button type="button" class="btn" id="btnSaveAll">캐러셀 이미지</button>
@@ -266,7 +279,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <div class="row" style="margin-top:8px">
       <button type="button" class="btn" id="btnVideoAll" style="width:100%">한 편으로 이어 붙인 영상</button>
     </div>
-    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 '이 페이지만 저장'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
+    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초, 코스 장은 15초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 '이 페이지만 저장'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
   </div>
 </div>
 <div class="overlay hidden" id="ready"><div class="modal"><p id="readyText" style="margin:0;font-weight:700"></p><div id="readyStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div><button type="button" class="btn primary" id="btnReadyShare" style="width:100%">사진에 저장 · 공유</button><button type="button" class="btn" id="btnReadyClose" style="width:100%">닫기</button></div></div>
@@ -274,6 +287,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
+<script src="routes.js"></script>
 <script src="/login.js"></script>
 <script>
 (function () {
@@ -299,7 +313,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function K(ko, en) { return LANG === 'en' ? en : ko; }
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
-    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false };
+    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, rStyle: 'stack', rLight: false };
 
   (function initYears() {
     var sel = $('year'), y0 = now.getFullYear();
@@ -340,7 +354,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     btnStrava: ['스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year'], btnStravaRe: ['스트라바 1년 기록 불러오기', 'Load a year from Strava'] };
   btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
   function loginOpt(source, more) {
-    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year }; },
+    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year, routes: true }; },
       busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id])); }, done: function (json) { setRecords(json, true); } }, more);
   }
   window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin' }));
@@ -758,7 +772,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var u = U(), who = opt.who, yr = state.year, pages = [];
     var noun = opt.sport === 'hike' ? '하이커' : '러너', verb = opt.sport === 'hike' ? '걸었어요' : '달렸어요';
     var inWhat = opt.sport === 'hike' ? 'IN HIKING' : opt.sport === 'all' ? 'IN MOTION' : 'IN RUNNING';
-    var korSet = provList(st), total = 8 - (korSet.length ? 0 : 1);
+    var korSet = provList(st), routes = opt.routes, total = 9 - (korSet.length ? 0 : 1) - (routes ? 0 : 1);
     var idx = function (n) { return String(n).padStart(2, '0') + '/' + String(total).padStart(2, '0'); };
 
     // 01 표지: 사진 위에 화면 밖으로 잘려 나가는 큰 연도
@@ -1046,7 +1060,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       });
     });
 
-    // 07 요약: 오렌지 바탕, 표 형식 (카드 없음)
+    // 코스: 한 해 동안 달린 GPS 경로 (routes.js). 이 장만 15초
+    if (routes) {
+      var routePage = function (c, p) { routes.draw(c, p, V, state.rStyle, state.rLight); };
+      routePage.isRoute = true; routePage.ms = window.RMW_ROUTES.MS;
+      pages.push(routePage);
+    }
+
+    // 요약: 오렌지 바탕, 표 형식 (카드 없음)
     pages.push(function (c, p) {
       bg(c, OR); edHead(c, String(total - 1).padStart(2, '0'), (who ? who.toUpperCase() + ' / ' : '') + 'SUMMARY', INK);
       T(c, 'MY ' + yr, 30, 136, F(700, 76), INK, 'left', -3.4);
@@ -1266,13 +1287,19 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return;
     }
     var st = stats(recs);
+    if (state.kind === 'wrapped' && recs.some(function (r) { return r.track || r.poly; })) {
+      var R = window.RMW_ROUTES(recs.map(function (r) { return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ll: r.track || (r.poly ? decodePoly(r.poly) : null) }; }),
+        { u: U(), noun: state.sport === 'hike' ? 'hikes' : state.sport === 'all' ? 'activities' : 'runs', lastMonth: st.lastMonth, year: state.year });
+      if (R.count) opt.routes = R;
+    }
     var pages = state.kind === 'acg' ? acgPages(st, recs, opt) : wrappedPages(st, opt);
     pages.forEach(function (draw, i) {
       var wrap = document.createElement('div'); wrap.className = 'slide';
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H; wrap.appendChild(cv);
       box.appendChild(wrap);
       var no = String(i + 1).padStart(2, '0') + ' / ' + String(pages.length).padStart(2, '0');
-      var sl = { cv: cv, draw: draw, no: no, done: false, isVow: !!draw.isVow };
+      var sl = { cv: cv, draw: draw, no: no, done: false, isVow: !!draw.isVow, isRoute: !!draw.isRoute, ms: draw.ms || 0 };
+      if (sl.isRoute) { cv.style.cursor = 'pointer'; cv.addEventListener('click', function () { play(sl); }); } // 누르면 처음부터 다시
       slides.push(sl);
       if (sl.isVow) attachVowEditor(wrap, sl);
       var dot = document.createElement('i'); if (!i) dot.className = 'on'; $('dots').appendChild(dot);
@@ -1282,7 +1309,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 1); });
     var kt = Array.from(new Set(TEXTS.k)).join('');
     Promise.all([
-      document.fonts.load(F(700, 20), 'ABC0123'), document.fonts.load(MONO(12, 700), 'ABC0123'), document.fonts.load(MONO(12), 'ABC'), document.fonts.load(F(400, 20), 'ABC'), document.fonts.load(NFont(40), '0123456789,:\'"+/KM'),
+      document.fonts.load(F(700, 20), 'ABC0123'), document.fonts.load(MONO(12, 700), 'ABC0123'), document.fonts.load(MONO(12), 'ABC'), document.fonts.load(F(400, 20), 'ABC'), document.fonts.load(NFont(40), '0123456789,:\'"+/KM'), document.fonts.load('40px RMEX', '0123456789,'),
       document.fonts.load(F(500, 20, true), kt), document.fonts.load(F(700, 20, true), kt), document.fonts.load(F(800, 20, true), kt), document.fonts.load(F(900, 20, true), kt)
     ]).catch(function () {}).then(function () {
       if (myBuild !== built) return;
@@ -1325,11 +1352,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     }, { root: $('slides'), threshold: [0.6] });
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 0); io.observe(s.cv.parentNode); });
   }
+  // 장마다 길이가 다름: 기본 4.5초(대기·움직임·멈춤), 코스 장은 15초 내내 움직임
+  function msOf(s) { return s.ms || SLIDE_MS; }
+  function progOf(s, t) { return Math.max(0, Math.min(1, s.ms ? t / s.ms : (t - HOLD) / DUR)); }
   function play(s) {
-    var start = performance.now() + HOLD, b = built;
+    var start = performance.now(), b = built, run = s.run = (s.run || 0) + 1;
     (function tick(t) {
-      if (b !== built) return;
-      var p = Math.max(0, Math.min(1, (t - start) / DUR));
+      if (b !== built || run !== s.run) return;
+      var p = exporting && s.isRoute ? 1 : progOf(s, t - start); // 저장 중에는 미리보기를 멈춰 저장용 그림과 섞이지 않게 함
       paint(s.cv.getContext('2d'), s, p);
       if (p < 1) requestAnimationFrame(tick);
     })(performance.now());
@@ -1394,12 +1424,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 맨 첫 프레임은 완성된 화면(포스터)으로 그림. 인스타 피드·캐러셀은 영상의 첫 프레임을 미리보기로 써서,
   // 애니메이션 시작 전(빈 화면·검은 화면)이 그대로 표지가 되는 문제를 막음. 재생 중에는 1프레임(0.03초)이라 거의 안 보임
   function posterAt(c, list) { paint(c, slides[list[0]], 1); }
+  function totalMs(list) { return list.reduce(function (a, i) { return a + msOf(slides[i]); }, 0); }
+  function slotAt(list, ms) { var k = 0; while (k < list.length - 1 && ms >= msOf(slides[list[k]])) { ms -= msOf(slides[list[k]]); k++; } return { k: k, t: ms }; }
   function frameAt(c, list, ms) {
-    var k = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS)), t = ms - k * SLIDE_MS;
-    var p = Math.max(0, Math.min(1, (t - HOLD) / DUR));
-    paint(c, slides[list[k]], p);
+    var at = slotAt(list, ms), t = at.t, len = msOf(slides[list[at.k]]);
+    paint(c, slides[list[at.k]], progOf(slides[list[at.k]], t));
     // 장이 넘어갈 때 0.2초 검은 화면으로 살짝 이어줌
-    var fade = Math.min(1, Math.min(t, SLIDE_MS - t) / 200);
+    var fade = Math.min(1, Math.min(t, len - t) / 200);
     if (list.length > 1 && fade < 1) { c.save(); c.globalAlpha = 1 - fade; rect(c, V.x, V.y, V.w, V.h, '#000000'); c.restore(); }
   }
   function loadMuxer() {
@@ -1425,11 +1456,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: 'avc', width: W, height: H, frameRate: FPS } });
     var err = null, venc = new VideoEncoder({ output: function (ch, meta) { muxer.addVideoChunk(ch, meta); }, error: function (e) { err = e; } });
     venc.configure(vcfg);
-    var N = Math.round(list.length * SLIDE_MS / 1000 * FPS);
+    var N = Math.round(totalMs(list) / 1000 * FPS);
     for (var i = 0; i < N; i++) {
       if (cancelled || err) break;
-      var ms = i * 1000 / FPS, kk = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS));
-      if (isVid() && slides[list[kk]].usesPhoto) await seekVideo((ms - kk * SLIDE_MS) / 1000);
+      var ms = i * 1000 / FPS, sa = slotAt(list, ms), kk = sa.k;
+      if (isVid() && slides[list[kk]].usesPhoto) await seekVideo(sa.t / 1000);
       if (i === 0) posterAt(c, list); else frameAt(c, list, ms);
       var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
@@ -1453,7 +1484,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       if (!window.MediaRecorder || !cv.captureStream) { reject(new Error('no recorder')); return; }
       var c = cv.getContext('2d'); posterAt(c, list);
-      var mime = pickMime(), rec, chunks = [], total = list.length * SLIDE_MS;
+      var mime = pickMime(), rec, chunks = [], total = totalMs(list);
       try { rec = mime ? new MediaRecorder(cv.captureStream(FPS), { mimeType: mime, videoBitsPerSecond: 10000000 }) : new MediaRecorder(cv.captureStream(FPS)); } catch (e) { reject(e); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () { resolve(cancelled ? null : new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] })); };
@@ -1476,7 +1507,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var vcfg = await pickVideoConfig(W, H);
       exporting = true; VOW.exporting = true; if (vcfg && isVid()) state.photo.pause();
       for (var g = 0; g < groups.length; g++) {
-        var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
+        var list = groups[g], secs = Math.round(totalMs(list) / 1000);
         var head = groups.length > 1 ? K((g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ', 'Making video ' + (g + 1) + ' of ' + groups.length + '… ') : K('영상 만드는 중… ', 'Making your video… ');
         busyOn(head + (vcfg ? K('잠시만 기다려주세요', 'Hang on a moment') : K('화면을 끄지 말고 ' + secs + '초만 기다려주세요', 'Keep the screen on for about ' + secs + 's')));
         var blob = vcfg ? await encodeMP4(list, vcfg) : await recordRealtime(list);
@@ -1504,9 +1535,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '표지에 넣을 이름': 'Name on the cover', '표지 사진·영상 고르기': 'Pick a cover photo or video', '빼기': 'Remove', '미리보기 · 저장': 'Preview · Save',
     '이 페이지만 저장': 'Save this page only', '이미지로 저장': 'Save image', '영상으로 저장': 'Save video', '캐러셀 이미지': 'Carousel images', '캐러셀 영상': 'Carousel videos',
     '한 편으로 이어 붙인 영상': 'One combined video', '캐러셀': 'Carousel', '한 편 영상': 'Combined video',
-    '은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page) so you can post them as an Instagram carousel.',
+    '은 장마다 따로 저장돼서(영상은 한 장에 4.5초, 코스 장은 15초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page, 15s for the routes page) so you can post them as an Instagram carousel.',
     '은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 \'이 페이지만 저장\'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': ' joins every page into one MP4 for Stories and Reels. To save just the page you\'re looking at, use \'Save this page only\' under the preview. On iPhone, open this page in Safari to save straight to Photos.',
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
+    '코스 스타일': 'Route style', '코스 배경': 'Route background',
     '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
   var uiNodes = null;
@@ -1537,7 +1569,16 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
-  function setCur(i) { cur = i; $('svNo').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); }
+  document.querySelectorAll('[data-rstyle],[data-rlight]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var at = b.dataset.rstyle ? 'data-rstyle' : 'data-rlight';
+      if (b.dataset.rstyle) state.rStyle = b.dataset.rstyle; else state.rLight = b.dataset.rlight === '1';
+      document.querySelectorAll('[' + at + ']').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var s = slides.filter(function (x) { return x.isRoute; })[0]; if (!s) return;
+      if (b.dataset.rstyle) play(s); else { if (s.p >= 1) paint(s.cv.getContext('2d'), s, 1); } // 배경만 바꿀 때는 처음부터 다시 틀지 않음
+    });
+  });
+  function setCur(i) { cur = i; $('routeBox').classList.toggle('hidden', !(slides[i] && slides[i].isRoute)); $('svNo').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); }
   $('svImg').addEventListener('click', function () { if (slides[cur]) saveImages([cur]); });
   $('svVid').addEventListener('click', function () { if (slides[cur]) saveVideo([[cur]]); });
   $('btnVideoAll').addEventListener('click', function () { saveVideo([keep(slides.map(function (_, i) { return i; }))]); });
