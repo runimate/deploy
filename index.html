@@ -243,6 +243,12 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
 
+  <!-- 임시 공지 (2026-12-24 접속 폭주). 안정되면 이 div만 지우면 됨 -->
+  <div class="notice" role="status" translate="no">
+    <p class="notice-k" lang="ko">접속자가 몰려 로그인과 기록 불러오기가 원활하지 않아요. 잠시 후 다시 시도해주세요.</p>
+    <p class="notice-e" lang="en">Sign-in and loading may be slow or fail due to high traffic. Please try again in a little while.</p>
+  </div>
+
   <!-- 메뉴: 연말 결산 / PULSE TO BEAT (베타) -->
   <div class="hubs">
     <a class="hub hub-w" href="/wrapped/">
@@ -258,6 +264,10 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
   <style>
+  .notice{margin:14px 0 0;padding:13px 14px;background:#111;color:#EFEBE3;border-left:6px solid #FC4C02;word-break:keep-all}
+  .notice p{margin:0}
+  .notice-k{font:700 14px/1.45 RMInter,-apple-system,sans-serif}
+  .notice p.notice-e{margin-top:5px;font:500 12px/1.45 RMInter,-apple-system,sans-serif;color:#BDB8AE}
   .hubs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
   .hub{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.08;padding:14px 14px 16px;border:1.5px solid #111;text-decoration:none;overflow:hidden}
   .hub-w{background:#FC4C02;color:#111}

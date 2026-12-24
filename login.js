@@ -101,7 +101,12 @@ window.RM_STRAVA = function (opt) {
       var o = json.token ? { t: json.token, exp: json.tokenExpiresAt || 0 } : saved();
       if (o) { o.name = json.name || o.name || ''; keep(o); }
       show(); opt.done(json);
-    } catch (e) { console.error(e); opt.err(t('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.')); }
+    } catch (e) {
+      console.error(e);
+      // 스트라바가 앱 전체에 거는 호출 한도(429). 재시도할수록 한도를 더 쓰므로 기다리라고 안내
+      if (/\b429\b/.test(String(e && e.message))) opt.err('지금 이용자가 많아 스트라바 호출 한도에 도달했어요. 15분쯤 뒤에 다시 시도해주세요. / Strava request limit reached due to high traffic. Please try again in about 15 minutes.');
+      else opt.err(t('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.'));
+    }
     finally { opt.busy(btn, false); }
   }
   $('btnStrava').addEventListener('click', function () { opt.auth(); });
