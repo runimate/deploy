@@ -135,6 +135,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .svLab{flex:1;min-width:0;font:700 12px RMInter,-apple-system,sans-serif;color:var(--mute);white-space:nowrap}
 .svBar .sv{min-height:34px;padding:0 10px;border:1.5px solid #111;background:transparent;color:#111;font:800 12px RMInter,-apple-system,sans-serif;white-space:nowrap}
 .svBar .sv:active{background:#111;color:#EFEBE3}
+.rm-thumbs #tplChips{gap:6px;padding-right:0;-webkit-mask-image:none;mask-image:none}
+.rm-thumbs #tplChips button{flex:1 1 0;min-width:0;padding:3px 3px 6px;font-size:clamp(8px,2.35vw,10px);letter-spacing:0;overflow:hidden}
+.stageIn{position:relative;line-height:0}
+.stageIn canvas{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;cursor:pointer}
 #fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #fontChips button{min-width:0;width:100%}
 .dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
@@ -219,26 +223,48 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     </div>
     <p class="small" id="loadHint" style="margin-top:8px">1년 치라서 불러오는 데 10~40초쯤 걸릴 수 있어요.</p>
     <p class="err hidden" id="err"></p>
-    <div class="loaded hidden" id="loaded"></div>
+    <div class="seg hidden" role="group" aria-label="합산 종목" id="sportSeg" style="margin:12px 0 0">
+      <button type="button" data-sport="all" aria-pressed="false">ALL</button>
+      <button type="button" data-sport="runtrail" aria-pressed="true">RUN + TRAIL</button>
+      <button type="button" data-sport="hike" aria-pressed="false">HIKE</button>
+    </div>
+    <div class="sel" id="loaded"></div>
   </div>
 
-  <div id="step2" class="hidden">
-    <h2 class="step"><span class="n">02</span>결산 고르기</h2>
-    <div class="card">
+  <div id="step2">
+    <h2 class="step"><span class="n">02</span>비율과 템플릿</h2>
+    <div class="seg" role="group" aria-label="출력 비율">
+      <button type="button" data-fmt="feed" aria-pressed="true">피드 3:4</button>
+      <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
+    </div>
+    <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
+    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
+
+    <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
+    <div id="tplBox">
+      <div class="stage"><div class="stageIn" id="tplStage"></div></div>
+      <p class="hint">미리보기를 누르면 처음부터 다시 재생돼요</p>
+    </div>
+    <!-- REPORT: 여러 장짜리 캐러셀 -->
+    <div id="repBox" class="hidden">
+      <div class="slides" id="slides"></div>
+      <div class="dots" id="dots"></div>
+      <div class="svBar"><span class="svLab">이 페이지만 저장 <b id="svNo">01 / 08</b></span><button type="button" class="sv" id="svImg">이미지로 저장</button><button type="button" class="sv" id="svVid">영상으로 저장</button></div>
+    </div>
+
+    <h2 class="step"><span class="n">03</span>스타일</h2>
+    <div class="card" id="tplStyle">
+      <div class="seg" role="group" aria-label="배경 톤" style="margin:0 0 6px">
+        <button type="button" data-rlight="0" aria-pressed="true">다크</button>
+        <button type="button" data-rlight="1" aria-pressed="false">라이트</button>
+      </div>
+    </div>
+    <div class="card hidden" id="repStyle">
       <div class="seg hidden" role="group" aria-label="결산 종류" id="kindSeg">
         <button type="button" data-kind="wrapped" aria-pressed="true">RUNIMATE WRAPPED</button>
         <button type="button" data-kind="acg" aria-pressed="false">ACG FIELD REPORT</button>
       </div>
-      <div class="seg" role="group" aria-label="합산 종목" id="sportSeg">
-        <button type="button" data-sport="all" aria-pressed="false">ALL</button>
-        <button type="button" data-sport="runtrail" aria-pressed="true">RUN + TRAIL</button>
-        <button type="button" data-sport="hike" aria-pressed="false">HIKE</button>
-      </div>
       <p class="small hidden" id="acgNote" style="margin:-4px 0 10px">ACG 결산은 트레일러닝·하이킹 기록만 모아요.</p>
-      <div class="seg" role="group" aria-label="크기">
-        <button type="button" data-fmt="feed" aria-pressed="true">FEED 3:4</button>
-        <button type="button" data-fmt="story" aria-pressed="false">STORY 9:16</button>
-      </div>
       <div id="fontBox">
         <p class="small" style="margin:0 0 6px">메인 숫자 폰트</p>
         <div class="chips" id="fontChips"></div>
@@ -254,18 +280,23 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       </div>
     </div>
 
-    <h2 class="step"><span class="n">03</span>미리보기 · 저장</h2>
-    <div class="slides" id="slides"></div>
-    <div class="dots" id="dots"></div>
-    <div class="svBar"><span class="svLab">이 페이지만 저장 <b id="svNo">01 / 08</b></span><button type="button" class="sv" id="svImg">이미지로 저장</button><button type="button" class="sv" id="svVid">영상으로 저장</button></div>
-    <div class="row">
-      <button type="button" class="btn" id="btnSaveAll">캐러셀 이미지</button>
-      <button type="button" class="btn primary" id="btnVideoCarousel">캐러셀 영상</button>
+    <div id="tplSave">
+      <div class="row" style="margin-top:6px">
+        <button type="button" class="btn primary" id="btnTplVid">영상으로 저장</button>
+        <button type="button" class="btn" id="btnTplImg">이미지로 저장</button>
+      </div>
+      <p class="small">영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button type="button" class="btn" id="btnVideoAll" style="width:100%">한 편으로 이어 붙인 영상</button>
+    <div id="repSave" class="hidden">
+      <div class="row">
+        <button type="button" class="btn primary" id="btnVideoCarousel">캐러셀 영상</button>
+        <button type="button" class="btn" id="btnSaveAll">캐러셀 이미지</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn" id="btnVideoAll" style="width:100%">한 편으로 이어 붙인 영상</button>
+      </div>
+      <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 '이 페이지만 저장'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
     </div>
-    <p class="small"><b>캐러셀</b>은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요. <b>한 편 영상</b>은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 '이 페이지만 저장'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
   </div>
 </div>
 <div class="overlay hidden" id="ready"><div class="modal"><p id="readyText" style="margin:0;font-weight:700"></p><div id="readyStrip" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0"></div><button type="button" class="btn primary" id="btnReadyShare" style="width:100%">사진에 저장 · 공유</button><button type="button" class="btn" id="btnReadyClose" style="width:100%">닫기</button></div></div>
@@ -273,6 +304,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
+<script src="routes.js"></script>
+<script src="demo.js"></script>
 <script src="/login.js"></script>
 <script>
 (function () {
@@ -298,14 +331,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function K(ko, en) { return LANG === 'en' ? en : ko; }
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
-    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false };
+    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'stack', rLight: false, demo: true };
 
   (function initYears() {
     var sel = $('year'), y0 = now.getFullYear();
     for (var y = y0; y >= y0 - 2; y--) { var o = document.createElement('option'); o.value = y; o.dataset.y = y; o.textContent = K(y + '년', String(y)); sel.appendChild(o); }
     try { var q = new URLSearchParams(location.search).get('state'); if (q && /^\d{4}$/.test(q)) state.year = +q; } catch (e) {}
     sel.value = state.year;
-    sel.addEventListener('change', function () { state.year = +sel.value; state.recs = null; $('step2').classList.add('hidden'); $('loaded').classList.add('hidden'); tryCache(); });
+    sel.addEventListener('change', function () { state.year = +sel.value; showErr(''); tryCache() || loadDemo(); });
   })();
 
   function showErr(m) { var e = $('err'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
@@ -324,7 +357,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   });
 
-  function cacheKey(src) { return 'rmw_' + src + '_' + state.year; }
+  function cacheKey(src) { return 'rmw2_' + src + '_' + state.year; }
   function tryCache() {
     try {
       var c = JSON.parse(sessionStorage.getItem(cacheKey(state.src)) || 'null');
@@ -339,7 +372,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     btnStrava: ['스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year'], btnStravaRe: ['스트라바 1년 기록 불러오기', 'Load a year from Strava'] };
   btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
   function loginOpt(source, more) {
-    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year }; },
+    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year, routes: true }; },
       busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id])); }, done: function (json) { setRecords(json, true); } }, more);
   }
   window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin' }));
@@ -351,28 +384,37 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   } }));
   (function stravaReturn() {
     var code = new URLSearchParams(location.search).get('code');
-    if (!code) { setTimeout(tryCache, 0); return; } // 스크립트 끝까지 다 읽힌 뒤에 그려야 미리보기가 나옴
+    setTimeout(function () { if (code || !tryCache()) loadDemo(); }, 0);
+    if (!code) return; // 스크립트 끝까지 다 읽힌 뒤에 그려야 미리보기가 나옴
     history.replaceState(null, '', location.pathname);
     strava.code(code);
   })();
 
+  // 기록을 불러오기 전: 예시 1년 기록으로 미리보기 (데일리 모드와 같은 방식)
+  function loadDemo() {
+    state.demo = true; state.units = 'km'; state.partialMap = false; state.sport = 'runtrail';
+    state.recs = window.RMW_DEMO(state.year).data.map(function (r) { r.cat = classify(r); return r; });
+    $('sportSeg').classList.add('hidden'); loadedText(); rebuild();
+  }
   function setRecords(json, fresh) {
     if (fresh) { try { sessionStorage.setItem(cacheKey(state.src), JSON.stringify({ data: json.data, units: json.units, name: json.name, partialMap: json.partialMap })); } catch (e) {} }
-    state.recs = (json.data || []).map(function (r) { r.cat = classify(r); return r; }).filter(function (r) { return r.cat; });
+    var got = (json.data || []).map(function (r) { r.cat = classify(r); return r; }).filter(function (r) { return r.cat; });
+    if (!got.length) { loadDemo(); showErr(K(state.year + '년 기록이 없어요.', 'No activities in ' + state.year + '.')); return; }
+    state.recs = got; state.demo = false;
+    document.querySelectorAll('[data-sport]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.sport === state.sport ? 'true' : 'false'); });
+    $('sportSeg').classList.toggle('hidden', state.kind === 'acg');
     state.units = json.units === 'mi' ? 'mi' : 'km';
     state.partialMap = !!json.partialMap;
     if (json.name && !$('who').value) $('who').value = json.name;
     var n = { run: 0, trail: 0, hike: 0 };
     state.recs.forEach(function (r) { n[r.cat]++; });
-    var box = $('loaded'); box.classList.remove('hidden');
     state.loadedN = n; loadedText();
-    if (!state.recs.length) { showErr(K(state.year + '년 기록이 없어요.', 'No activities in ' + state.year + '.')); return; }
-    $('step2').classList.remove('hidden');
     rebuild();
   }
 
   function loadedText() {
-    var n = state.loadedN, box = $('loaded'); if (!n) return;
+    var n = state.loadedN, box = $('loaded');
+    if (state.demo || !n) { box.textContent = K('지금은 예시 기록이에요. 스트라바·가민·코로스를 연결해서 내 1년 기록을 불러와주세요.', 'This is a sample year. Connect Strava, Garmin or COROS to load your own.'); return; }
     box.innerHTML = EN()
       ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '')
       : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
@@ -404,7 +446,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       rebuild();
     });
   });
-  var whoT; ['who'].forEach(function (id) { $(id).addEventListener('input', function () { clearTimeout(whoT); whoT = setTimeout(rebuild, 400); }); });
+  var whoT; ['who'].forEach(function (id) { $(id).addEventListener('input', function () { clearTimeout(whoT); whoT = setTimeout(function () { rebuild(); }, 400); }); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.story = b.dataset.fmt === 'story';
@@ -1045,7 +1087,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       });
     });
 
-    // 07 요약: 오렌지 바탕, 표 형식 (카드 없음)
+    // 요약: 오렌지 바탕, 표 형식 (카드 없음)
     pages.push(function (c, p) {
       bg(c, OR); edHead(c, String(total - 1).padStart(2, '0'), (who ? who.toUpperCase() + ' / ' : '') + 'SUMMARY', INK);
       T(c, 'MY ' + yr, 30, 136, F(700, 76), INK, 'left', -3.4);
@@ -1249,7 +1291,39 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
-  function rebuild() {
+  // 템플릿: 코스 애니메이션 4종 + REPORT(캐러셀)
+  var TPLS = [['stack', 'STACK', 1], ['months', 'INCURSION', 1], ['sheet', 'GLYPH', 1], ['rush', 'WARP', 0.42], ['report', 'REPORT', 1]], thumbRun = 0, drawThumbs = function () {};
+  function tplChips() {
+    TPLS.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
+      var cv = document.createElement('canvas'); cv.className = 'th'; b.appendChild(cv); b.appendChild(document.createTextNode(t[1]));
+      b.addEventListener('click', function () { state.tpl = t[0]; rebuild(false); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      $('tplChips').appendChild(b);
+    });
+  }
+  function tplUI(tpl, hasRoutes) {
+    var rep = tpl === 'report';
+    document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !hasRoutes && b.dataset.tpl !== 'report'; });
+    ['tplBox', 'tplStyle', 'tplSave'].forEach(function (i) { $(i).classList.toggle('hidden', rep); });
+    ['repBox', 'repStyle', 'repSave'].forEach(function (i) { $(i).classList.toggle('hidden', !rep); });
+    $('routeNote').classList.toggle('hidden', hasRoutes);
+  }
+  // 썸네일: 완성된 모습을 하나씩 나눠 그려서 화면이 멈추지 않게 함. 5개가 한 줄에 다 보이는 크기
+  function queueThumbs(mkRoutes, cover) {
+    var run = ++thumbRun, R = null, off = document.createElement('canvas');
+    document.fonts.ready.then(function () { TPLS.forEach(function (t, i) { setTimeout(function () {
+      if (run !== thumbRun) return;
+      var cv = document.querySelector('[data-tpl="' + t[0] + '"] canvas'), w = Math.max(44, Math.floor(($('tplChips').clientWidth - 24) / 5) - 9), h = Math.round(w * V.h / V.w), k = Math.min(3, window.devicePixelRatio || 1);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      off.width = V.w; off.height = V.h;
+      var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
+      try {
+        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes) { R = R || mkRoutes(); R.draw(c, t[2], V, t[0], state.rLight); } else { c.fillStyle = '#262626'; c.fillRect(V.x, V.y, V.w, V.h); }
+      } catch (e) { console.warn('thumb', t[0], e); }
+      var o = cv.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(off, 0, 0, cv.width, cv.height);
+    }, 250 + i * 60); }); });
+  }
+  function rebuild(redrawThumbs) {
     if (!state.recs) return;
     var myBuild = ++built;
     var runMode = state.kind === 'wrapped' && state.sport === 'runtrail';
@@ -1258,13 +1332,31 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     setFmt(state.story);
     var opt = { who: $('who').value.trim(), sport: state.sport, vow: VOW.text };
     var recs = pick(state.kind, state.sport), box = $('slides');
+    $('tplStage').innerHTML = '';
     box.innerHTML = ''; $('dots').innerHTML = ''; slides = [];
     box.classList.toggle('story', state.story);
     if (!recs.length) {
       box.innerHTML = '<p class="small" style="padding:20px 0">' + (state.kind === 'acg' ? K('트레일러닝·하이킹 기록이 없어서 ACG 결산을 만들 수 없어요.', 'No trail or hike activities for the ACG report.') : K('이 종목의 기록이 없어요.', 'No activities for this sport.')) + '</p>';
       return;
     }
-    var st = stats(recs);
+    var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkRoutes = function () {
+      return window.RMW_ROUTES(recs.map(function (r) { return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ll: r.track || (r.poly ? decodePoly(r.poly) : null) }; }),
+        { u: U(), noun: state.sport === 'hike' ? 'hikes' : state.sport === 'all' ? 'activities' : 'runs', lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
+    };
+    var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
+    var tpl = R ? state.tpl : 'report'; // 경로가 없으면 REPORT만
+    tplUI(tpl, !!R);
+    drawThumbs = function () { queueThumbs(R && mkRoutes, wrappedPages(st, opt)[0]); };
+    if (redrawThumbs !== false) drawThumbs();
+    if (tpl !== 'report') {
+      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
+      var one = { cv: tc, no: '', isRoute: true, ms: window.RMW_ROUTES.MS, draw: function (c, p) { R.draw(c, p, V, tpl, state.rLight); } };
+      slides = [one]; cur = 0;
+      tc.addEventListener('click', function () { play(one); });
+      paint(tc.getContext('2d'), one, 1);
+      Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
+      return;
+    }
     var pages = state.kind === 'acg' ? acgPages(st, recs, opt) : wrappedPages(st, opt);
     pages.forEach(function (draw, i) {
       var wrap = document.createElement('div'); wrap.className = 'slide';
@@ -1324,11 +1416,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     }, { root: $('slides'), threshold: [0.6] });
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 0); io.observe(s.cv.parentNode); });
   }
+  // 길이: 캐러셀 한 장은 4.5초(대기·움직임·멈춤), 코스 템플릿은 15초 내내 움직임
+  function msOf(s) { return s.ms || SLIDE_MS; }
+  function progOf(s, t) { return Math.max(0, Math.min(1, s.ms ? t / s.ms : (t - HOLD) / DUR)); }
   function play(s) {
-    var start = performance.now() + HOLD, b = built;
+    var start = performance.now(), b = built, run = s.run = (s.run || 0) + 1;
     (function tick(t) {
-      if (b !== built) return;
-      var p = Math.max(0, Math.min(1, (t - start) / DUR));
+      if (b !== built || run !== s.run) return;
+      var p = exporting && s.isRoute ? 1 : progOf(s, t - start); // 저장 중에는 미리보기를 멈춰 저장용 그림과 섞이지 않게 함
       paint(s.cv.getContext('2d'), s, p);
       if (p < 1) requestAnimationFrame(tick);
     })(performance.now());
@@ -1337,7 +1432,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   // 저장: 이미지
   // ---------------------------------------------------------------
-  function tag() { return 'RUNIMATE_' + (state.kind === 'acg' ? 'ACG' : 'WRAPPED') + '_' + state.year + (state.story ? '_story' : '_feed'); }
+  function tag() { return 'RUNIMATE_' + (state.kind === 'acg' ? 'ACG' : 'WRAPPED') + '_' + state.year + (slides[0] && slides[0].isRoute ? '_' + TPLS.filter(function (t) { return t[0] === state.tpl; })[0][1] : '') + (state.story ? '_story' : '_feed'); }
   function blobOf(s) {
     VOW.exporting = true; setTimeout(function () { VOW.exporting = false; }, 0);
     return new Promise(function (res) {
@@ -1374,8 +1469,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   });
   $('btnReadyClose').addEventListener('click', function () { $('ready').classList.add('hidden'); });
+  // 예시 기록은 저장하지 않음 (내 기록이 아닌 숫자가 공유되지 않게)
+  function noDemo() { if (!state.demo) return false; alert(K('지금은 예시 기록이에요. 내 1년 기록을 먼저 불러와주세요.', 'This is a sample. Load your own year first.')); return true; }
   function keep(idx) { return idx.filter(function (i) { return !(slides[i].isVow && !VOW.text); }); }
   async function saveImages(idx) {
+    if (noDemo()) return;
     idx = keep(idx); if (!idx.length) { alert(K('마지막 장을 눌러 다짐을 먼저 적어주세요.', 'Tap the last page and write your note first.')); return; }
     var files = [];
     for (var k = 0; k < idx.length; k++) {
@@ -1393,12 +1491,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 맨 첫 프레임은 완성된 화면(포스터)으로 그림. 인스타 피드·캐러셀은 영상의 첫 프레임을 미리보기로 써서,
   // 애니메이션 시작 전(빈 화면·검은 화면)이 그대로 표지가 되는 문제를 막음. 재생 중에는 1프레임(0.03초)이라 거의 안 보임
   function posterAt(c, list) { paint(c, slides[list[0]], 1); }
+  function totalMs(list) { return list.reduce(function (a, i) { return a + msOf(slides[i]); }, 0); }
+  function slotAt(list, ms) { var k = 0; while (k < list.length - 1 && ms >= msOf(slides[list[k]])) { ms -= msOf(slides[list[k]]); k++; } return { k: k, t: ms }; }
   function frameAt(c, list, ms) {
-    var k = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS)), t = ms - k * SLIDE_MS;
-    var p = Math.max(0, Math.min(1, (t - HOLD) / DUR));
-    paint(c, slides[list[k]], p);
+    var at = slotAt(list, ms), t = at.t, len = msOf(slides[list[at.k]]);
+    paint(c, slides[list[at.k]], progOf(slides[list[at.k]], t));
     // 장이 넘어갈 때 0.2초 검은 화면으로 살짝 이어줌
-    var fade = Math.min(1, Math.min(t, SLIDE_MS - t) / 200);
+    var fade = Math.min(1, Math.min(t, len - t) / 200);
     if (list.length > 1 && fade < 1) { c.save(); c.globalAlpha = 1 - fade; rect(c, V.x, V.y, V.w, V.h, '#000000'); c.restore(); }
   }
   function loadMuxer() {
@@ -1424,11 +1523,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var muxer = new M.Muxer({ target: new M.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset', video: { codec: 'avc', width: W, height: H, frameRate: FPS } });
     var err = null, venc = new VideoEncoder({ output: function (ch, meta) { muxer.addVideoChunk(ch, meta); }, error: function (e) { err = e; } });
     venc.configure(vcfg);
-    var N = Math.round(list.length * SLIDE_MS / 1000 * FPS);
+    var N = Math.round(totalMs(list) / 1000 * FPS);
     for (var i = 0; i < N; i++) {
       if (cancelled || err) break;
-      var ms = i * 1000 / FPS, kk = Math.min(list.length - 1, Math.floor(ms / SLIDE_MS));
-      if (isVid() && slides[list[kk]].usesPhoto) await seekVideo((ms - kk * SLIDE_MS) / 1000);
+      var ms = i * 1000 / FPS, sa = slotAt(list, ms), kk = sa.k;
+      if (isVid() && slides[list[kk]].usesPhoto) await seekVideo(sa.t / 1000);
       if (i === 0) posterAt(c, list); else frameAt(c, list, ms);
       var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
@@ -1452,7 +1551,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       if (!window.MediaRecorder || !cv.captureStream) { reject(new Error('no recorder')); return; }
       var c = cv.getContext('2d'); posterAt(c, list);
-      var mime = pickMime(), rec, chunks = [], total = list.length * SLIDE_MS;
+      var mime = pickMime(), rec, chunks = [], total = totalMs(list);
       try { rec = mime ? new MediaRecorder(cv.captureStream(FPS), { mimeType: mime, videoBitsPerSecond: 10000000 }) : new MediaRecorder(cv.captureStream(FPS)); } catch (e) { reject(e); return; }
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () { resolve(cancelled ? null : new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] })); };
@@ -1470,12 +1569,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // groups: [[0,1,2,...]] = 한 편으로 이어 붙이기, [[0],[1],[2]...] = 장마다 따로(캐러셀)
   function endExport() { exporting = false; VOW.exporting = false; if (isVid()) state.photo.play().catch(function () {}); }
   async function saveVideo(groups) {
+    if (noDemo()) return;
     var files = [];
     try {
       var vcfg = await pickVideoConfig(W, H);
       exporting = true; VOW.exporting = true; if (vcfg && isVid()) state.photo.pause();
       for (var g = 0; g < groups.length; g++) {
-        var list = groups[g], secs = Math.round(list.length * SLIDE_MS / 1000);
+        var list = groups[g], secs = Math.round(totalMs(list) / 1000);
         var head = groups.length > 1 ? K((g + 1) + ' / ' + groups.length + '번째 영상 만드는 중… ', 'Making video ' + (g + 1) + ' of ' + groups.length + '… ') : K('영상 만드는 중… ', 'Making your video… ');
         busyOn(head + (vcfg ? K('잠시만 기다려주세요', 'Hang on a moment') : K('화면을 끄지 말고 ' + secs + '초만 기다려주세요', 'Keep the screen on for about ' + secs + 's')));
         var blob = vcfg ? await encodeMP4(list, vcfg) : await recordRealtime(list);
@@ -1492,7 +1592,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     }
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
-  fontChips();
+  fontChips(); tplChips();
+  $('btnTplVid').addEventListener('click', function () { if (slides[0]) saveVideo([[0]]); });
+  $('btnTplImg').addEventListener('click', function () { if (slides[0]) saveImages([0]); });
   var UI_EN = {
     '1년 치 기록을 불러와 연말 결산 이미지를 만들어요. 기록은 이 기기 안에서만 계산하고 저장하지 않아요.': 'Load a full year of activities and turn it into a year-end recap. Everything is calculated on this device and nothing is stored.',
     '기록 불러오기': 'Load activities', '결산할 해': 'Year',
@@ -1506,6 +1608,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page) so you can post them as an Instagram carousel.',
     '은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 \'이 페이지만 저장\'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': ' joins every page into one MP4 for Stories and Reels. To save just the page you\'re looking at, use \'Save this page only\' under the preview. On iPhone, open this page in Safari to save straight to Photos.',
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
+    '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '다크': 'Dark', '라이트': 'Light', '배경 톤': 'Background',
+    '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
+    '이 기록에는 코스 경로가 없어서 REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only REPORT is available. A full year of Garmin routes isn\u2019t supported yet.',
     '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
   var uiNodes = null;
@@ -1536,6 +1641,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
+  document.querySelectorAll('[data-rlight]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.rLight = b.dataset.rlight === '1';
+      document.querySelectorAll('[data-rlight]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var o = slides[0]; if (o && o.isRoute && o.p >= 1) paint(o.cv.getContext('2d'), o, 1); // 재생 중이면 다음 프레임부터 바뀜
+      drawThumbs();
+    });
+  });
   function setCur(i) { cur = i; $('svNo').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); }
   $('svImg').addEventListener('click', function () { if (slides[cur]) saveImages([cur]); });
   $('svVid').addEventListener('click', function () { if (slides[cur]) saveVideo([[cur]]); });

@@ -3,7 +3,7 @@
         R.count = 경로가 있는 기록 수
         R.draw(c, p, V, style, light)  p: 0~1, style: 'stack' STACK(겹치기) | 'months' INCURSION(열두 달 → 지구) | 'sheet' GLYPH(글자처럼) | 'rush' WARP(뚫고 달리기)
    기록: { d:'2026-03-05', t:'06:10', km, sec, elev, ll:[[위도,경도],...] 또는 null }
-   좌표는 다른 장과 같은 540 기준. 거리 숫자만 EX, 나머지 글자는 Heros. */
+   좌표는 다른 장과 같은 540 기준. 거리 숫자와 단위(KM)는 EX, 나머지 글자는 REPORT와 같은 Space Mono. */
 (function () {
   'use strict';
   var OR = '#FC4C02', TAU = Math.PI * 2, S = 2;
@@ -14,7 +14,7 @@
   function eo(x) { return 1 - Math.pow(1 - cl(x), 3); }
   function io(x) { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function n0(x) { return Math.round(x).toLocaleString('en-US'); }
-  function hv(px) { return '700 ' + px + 'px RMHelv, Arial, sans-serif'; }
+  function mo(px) { return '700 ' + px + 'px "Space Mono", ui-monospace, monospace'; }
   function ex(px) { return px + 'px RMEX, RMHelv, Arial, sans-serif'; }
 
   // 위도·경도 → 지름 1짜리 원 안에 맞춘 모양. 실제 위치는 버려서 어디인지 드러나지 않음
@@ -78,13 +78,15 @@
       var gold = Math.PI * (3 - Math.sqrt(5)), ord = geo.map(function (_, j) { return j; }).sort(function (a, b) { return rnd(a + 0.35) - rnd(b + 0.35); }); // 구 전체에 고르게, 순서는 섞어서
       ball = geo.map(function (r, j) {
         var n = (ord[j] + 0.5) / G, y = 1 - 2 * n, lat = Math.asin(y), lon = ord[j] * gold, step = Math.max(1, Math.ceil(r.p.length / 110)), P = [];
-        var sz = 1.15 + 0.5 * rnd(j + 0.7), sl = Math.sin(lat), co = Math.cos(lat), so = Math.sin(lon), cn = Math.cos(lon);
+        var sz = 1.15 + 0.5 * rnd(j + 0.7);
+        if (r === best) { lat = 0.05; lon = -SPIN * 5.5; sz = 1.45; } // 가장 길게 뛴 코스는 마지막에 정면으로 돌아오는 자리에
+        var sl = Math.sin(lat), co = Math.cos(lat), so = Math.sin(lon), cn = Math.cos(lon);
         for (var i = 0; i < r.p.length; i += step) {
           var u = r.p[i][0] * sz, v = r.p[i][1] * sz, d = Math.hypot(u, v), k = d < 1e-6 ? 1 : Math.sin(d) / d, a = u * k, b = v * k, w = Math.cos(d); // 표면을 따라 감기
           var h = w * co - b * sl; // 경도 방향으로 돌리기 전 앞쪽 성분
           P.push([r.p[i][0], r.p[i][1], h * so + a * cn, w * sl + b * co, h * cn - a * so]);
         }
-        return { m: r.m, P: P, lag: 0.35 * (r.m / 11) + 0.15 * rnd(j + 0.9) };
+        return { m: r.m, best: r === best, P: P, lag: 0.35 * (r.m / 11) + 0.15 * rnd(j + 0.9) };
       });
     }
     function globe(c, s, cell, MS, FG, CX, CY) {
@@ -92,9 +94,9 @@
       var R = 236, th = s * SPIN, ct = Math.cos(th), st = Math.sin(th), cT = Math.cos(TILT), sT = Math.sin(TILT);
       var aa = cl(0.62 * Math.sqrt(186 / Math.max(1, G)), 0.28, 0.95);
       c.save(); c.strokeStyle = FG; c.lineJoin = c.lineCap = 'round';
-      var back = new Path2D(); // 다 감긴 뒤 뒷면은 한 번에 그려 폰 부담을 줄임
+      var hero = null, back = new Path2D(); // 다 감긴 뒤 뒷면은 한 번에 그려 폰 부담을 줄임
       ball.forEach(function (o) {
-        var k = io((s - o.lag) / 1.35), a = cell(o.m), F = new Path2D(), B = k >= 1 ? back : new Path2D(), was = 0, px = 0, py = 0;
+        var k = io((s - o.lag) / 1.35), a = cell(o.m), F = new Path2D(), B = k >= 1 && !o.best ? back : new Path2D(), was = 0, px = 0, py = 0;
         for (var i = 0; i < o.P.length; i++) {
           var q = o.P[i], x = q[2] * ct + q[4] * st, z = q[4] * ct - q[2] * st, y = q[3];
           var x2 = x * cT - y * sT, y2 = x * sT + y * cT, per = 1 + z * 0.12; // 축 기울기, 약한 원근
@@ -104,10 +106,16 @@
           if (side !== was) { if (was) T.moveTo(px, py); else T.moveTo(X, Y); was = side; }
           T.lineTo(X, Y); px = X; py = Y;
         }
+        if (o.best) { hero = [F, B, k]; return; }
         c.globalAlpha = 0.55 + (aa - 0.55) * k; c.lineWidth = 0.9 + 0.25 * k; c.stroke(F);
         if (k < 1) { c.globalAlpha = 0.55 + (0.13 - 0.55) * k; c.lineWidth = 0.9 - 0.2 * k; c.stroke(B); }
       });
       c.globalAlpha = 0.2; c.lineWidth = 0.7; c.stroke(back);
+      if (hero) { // 가장 길게 뛴 코스: 뒤에 있을 땐 옅게, 앞으로 오면 빛나게
+        var on = hero[2]; c.strokeStyle = OR;
+        c.globalAlpha = 0.45; c.lineWidth = 1.6; c.stroke(hero[1]);
+        [[15, 0.07], [8, 0.14], [1.2 + 2 * on, 1]].forEach(function (w) { c.globalAlpha = w[1]; c.lineWidth = w[0]; c.stroke(hero[0]); });
+      }
       c.restore();
     }
 
@@ -196,12 +204,12 @@
         for (var m = 0; m < 12; m++) {
           var xy = cell(m), z = MS * 200 / 194;
           if (k <= 0 && layers['m' + m]) c.drawImage(layers['m' + m].canvas, xy[0] - z / 2, xy[1] - z / 2, z, z);
-          if (lab > 0) { c.globalAlpha = lab * (i && m <= r.m ? 1 : 0.3); text(c, MON[m], xy[0] - 79, xy[1] - 40, hv(12), i && m === r.m && i < N ? OR : FG); c.globalAlpha = 1; }
+          if (lab > 0) { c.globalAlpha = lab * (i && m <= r.m ? 1 : 0.3); text(c, MON[m], xy[0] - 79, xy[1] - 40, mo(11), i && m === r.m && i < N ? OR : FG); c.globalAlpha = 1; }
         }
         if (k > 0) globe(c, e - 0.25, cell, MS, FG, CX, CY);
         c.globalAlpha = 1;
         for (j = 0; j < g; j++) { q = (t - geo[j].at) / LIVE; if (q < 1 + COOL / LIVE) { var a = cell(geo[j].m); glow(c, geo[j], a[0], a[1], MS, q < 1 ? io(q) : 1, q < 1 ? 1 : fade(q) * 0.8, 2, light); } }
-        headR = e > 1.2 ? range : '';
+        headR = e > 1.6 && best ? bestText() : ''; if (headR) headC = OR;
       } else if (style === 'sheet') {
         // 코스 수에 맞춰 칸 수를 정함
         var AW = 476, AH = 470, cols = Math.max(4, Math.ceil(Math.sqrt(G * AW / AH))), cs = AW / cols, rows = Math.ceil(G / cols), rh = Math.min(cs, AH / rows), lw = cl(cs / 28, 0.7, 2.6);
@@ -225,13 +233,16 @@
 
       // 글자
       c.globalAlpha = 1;
-      text(c, String(opt.year), 32, 45, hv(22), FG); text(c, headR, 508, 45, hv(22), headC, 'right');
-      var full = n0(km * u.d), px = 100; c.font = ex(100); px = Math.min(118, 100 * 430 / c.measureText(full).width);
-      var s = n0(kmN * u.d); text(c, s, 30, 652, ex(px), FG); c.font = ex(px);
-      text(c, u.dl.toLowerCase(), 30 + c.measureText(s).width + 9, 652, hv(22), FG);
-      text(c, i + ' ' + opt.noun, 32, 692, hv(18), FG); text(c, n0(secN / 3600) + ' hours', 270, 692, hv(18), FG, 'center'); text(c, '+' + n0(elN * u.e) + ' ' + u.el.toLowerCase(), 508, 692, hv(18), FG, 'right');
+      text(c, String(opt.year), 32, 45, mo(17), FG); text(c, headR, 508, 45, mo(17), headC, 'right');
+      var full = n0(km * u.d), px = 118, KM = 0.27, need; // 숫자 + 단위가 476 안에 들어오게
+      c.font = ex(100); need = (c.measureText(full).width + c.measureText(u.dl).width * KM) / 100 + 0.09; px = Math.min(118, 476 / need);
+      var s = n0(kmN * u.d); text(c, s, 30, 652, ex(px), FG);
+      // 단위는 숫자가 다 올라간 뒤에 스며들듯 나타남
+      var ka = N ? cl((t - runs[N - 1].at - 0.4) / 0.7) : 1;
+      if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka * ka * (3 - 2 * ka); text(c, u.dl, kx, 652, ex(px * KM), FG); c.globalAlpha = 1; }
+      text(c, i + ' ' + opt.noun.toUpperCase(), 32, 692, mo(14), FG); text(c, n0(secN / 3600) + ' HOURS', 270, 692, mo(14), FG, 'center'); text(c, '+' + n0(elN * u.e) + ' ' + u.el, 508, 692, mo(14), FG, 'right');
     }
-    function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl.toLowerCase(); }
+    function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl; }
     function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
