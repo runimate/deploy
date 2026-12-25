@@ -1,6 +1,6 @@
-/* 런말정산 — DROP·BURST (PACK·THREAD는 시안 단계라 화면에는 아직 없음). routes.js와 같은 규격
+/* 런말정산 — DROP·BURST. routes.js와 같은 규격
    var R = RMW_PLAY(기록들, { u, noun, lastMonth, year }); R.draw(c, p, V, style, light)
-   style: 'burst' 불꽃놀이 | 'drop' 쏟아지는 공 | 'pack' 올해의 나 전원 동시 출발 | 'thread' 코스로 쓰는 총거리
+   style: 'drop' 쏟아지는 공 | 'burst' 불꽃놀이
    기록: { d, t, km, sec, elev, sport, ride, p:[[x,y]..] 지름 1짜리 코스 모양 또는 null }  경로가 없는 기록(가민)도 모두 그려짐 */
 (function () {
   'use strict';
@@ -18,7 +18,6 @@
   function mo(px) { return '700 ' + px + 'px "Space Mono", ui-monospace, monospace'; }
   function ex(px) { return px + 'px RMEX, RMHelv, Arial, sans-serif'; }
   function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
-  function mix(a, b, k) { return 'rgb(' + [1, 3, 5].map(function (i) { var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return Math.round(x + (y - x) * k); }).join() + ')'; }
   var RING = []; for (var q0 = 0; q0 <= 40; q0++) RING.push([Math.cos(q0 / 40 * TAU) / 2, Math.sin(q0 / 40 * TAU) / 2]);
   function thin(p, n) { // 코스를 일정한 간격의 점 n개로
     var L = [0], i, o = []; for (i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
@@ -147,99 +146,6 @@
       return { n: [K, I, Sx, E], full: n > sim.hitF + 26 ? (n - sim.hitF - 26) / FPS : 0, head: n >= sim.hitF ? [label(best), OR] : null, dy: shake };
     }
 
-    /* ---------- PACK: 올해의 모든 내가 한 출발선에서. 그날의 실제 페이스로 그날의 거리만큼 ---------- */
-    var sheets = {}, field = null, H = 220, FR = 28;
-    function man(c, ph, col, line) { // 키 1짜리 러너 (발바닥이 0,0). ph가 null이면 서 있는 자세
-      var tired = ph === 'T', stand = ph == null || tired, bob = stand ? 0 : 0.022 * Math.cos(2 * ph + 0.6), lean = tired ? 0.98 : stand ? 0.02 : 0.17, hip = [0, -0.5 - bob], sh = [Math.sin(lean) * 0.3, hip[1] - Math.cos(lean) * 0.3];
-      function leg(f) { var th = tired ? (f ? 0.3 : 0.12) : stand ? (f ? 0.1 : -0.1) : 0.2 + 0.74 * Math.sin(f), kn = tired ? 0.36 : stand ? 0.05 : 0.22 + 1.6 * Math.pow(Math.max(0, Math.cos(f + 0.55)), 1.5), k = [hip[0] + Math.sin(th) * 0.24, hip[1] + Math.cos(th) * 0.24], sa = th - kn, a = [k[0] + Math.sin(sa) * 0.235, k[1] + Math.cos(sa) * 0.235], fa = sa + 1.35 - (stand ? 0 : 0.35 * Math.max(0, Math.cos(f + 0.55))); return [hip, k, a, [a[0] + Math.sin(fa) * 0.085, a[1] + Math.cos(fa) * 0.085]]; }
-      function arm(f) { var th = tired ? -0.5 + (f ? 0.08 : 0) : stand ? (f ? 0.12 : -0.12) : -0.12 + 0.8 * Math.sin(f), el = tired ? 0.3 : stand ? 0.15 : 1.62, e = [sh[0] + Math.sin(th) * 0.155, sh[1] + 0.02 + Math.cos(th) * 0.155]; return [[sh[0], sh[1] + 0.02], e, [e[0] + Math.sin(th + el) * 0.14, e[1] + Math.cos(th + el) * 0.14]]; }
-      var A = stand ? 1 : ph, Bp = stand ? 0 : ph + Math.PI, parts = [[arm(A), [0.052, 0.042]], [leg(Bp), [0.1, 0.066, 0.05]], [[hip, sh], [0.135]], [leg(A), [0.105, 0.068, 0.05]], [arm(Bp), [0.055, 0.044]]];
-      function all(extra, color) { c.strokeStyle = c.fillStyle = color; c.lineCap = c.lineJoin = 'round'; parts.forEach(function (p) { for (var i = 1; i < p[0].length; i++) { c.lineWidth = p[1][i - 1] + extra; c.beginPath(); c.moveTo(p[0][i - 1][0], p[0][i - 1][1]); c.lineTo(p[0][i][0], p[0][i][1]); c.stroke(); } }); c.beginPath(); c.ellipse(sh[0] + Math.sin(lean) * 0.115 + 0.012, sh[1] - 0.115, 0.058 + extra / 2, 0.07 + extra / 2, lean, 0, TAU); c.fill(); }
-      all(0.04, line); all(0, col);
-    }
-    function sheet(col, line) {
-      var key = col + line; if (sheets[key]) return sheets[key];
-      var cv = document.createElement('canvas'); cv.width = H * 7; cv.height = H * 1.12 * 5; var x = cv.getContext('2d');
-      for (var i = 0; i <= FR + 1; i++) { x.setTransform(H * 0.98, 0, 0, H * 0.98, H * ((i % 7) + 0.48), H * 1.12 * (Math.floor(i / 7) + 1) - H * 0.05); man(x, i > FR ? 'T' : i === FR ? null : i / FR * TAU, col, line); }
-      return sheets[key] = cv;
-    }
-    function pack(c, t, V, FG, BG, light) {
-      if (!field) {
-        var last = runs.reduce(function (a, b) { return !a || b.sec > a.sec ? b : a; }, null);
-        field = runs.map(function (r, j) { return { r: r, y: r === last ? 0.93 : 0.88 * Math.pow(rnd(j + 0.15), 0.85), back: r === last ? 0 : 330 * rnd(j + 0.45), ph: rnd(j + 0.75) * TAU, hero: r === last }; }).sort(function (a, b) { return a.y - b.y; });
-        field.last = last; field.far = runs.reduce(function (a, r) { return Math.max(a, r.km); }, 0);
-      }
-      var L = field.last, T0 = 1.1, T1 = START + DRAW + 0.2, x = cl((t - T0) / (T1 - T0)), clock = L.sec * Math.pow(x, 1.9), e = t - T1, z = io((e - 0.35) / 1.5);
-      var P0 = 3500 / L.km, fit = 430 / field.far, pk = P0 + (fit - P0) * z, lead = L.km * cl(clock / L.sec), cam = lead + (0 - lead) * z, ax = 322 + (52 - 322) * z;
-      var sx = function (k) { return ax + (k - cam) * pk; }, gy = function (y) { return 232 + 312 * y; };
-      c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip();
-      // 바닥의 거리 표시
-      var every = pk * u.d > 0 ? [1, 2, 5, 10, 20, 50, 100].filter(function (s) { return s / u.d * pk > 92; })[0] || 100 : 1;
-      for (var k = 0; k <= field.far * u.d + every; k += every) { var X = sx(k / u.d); if (X < V.x - 40 || X > V.x + V.w + 40) continue; var top = gy(0) - 14, bot = gy(1) + 8, sk = 46 * (1 - 0.6 * z); c.globalAlpha = k ? 0.3 : 0.9; c.strokeStyle = FG; c.lineWidth = k ? 1 : 3; c.beginPath(); c.moveTo(X + sk, top); c.lineTo(X - sk, bot); c.stroke(); c.globalAlpha = k ? 0.65 : 1; text(c, k ? k + '' : 'START', X + sk, top - 9, mo(13), FG, 'center'); }
-      var left = 0, K = 0, Sx = 0, E = 0;
-      field.forEach(function (o) {
-        var r = o.r, f = cl(clock / r.sec), on = f < 1 && t > T0; if (f < 1) left++; K += r.km * f; Sx += r.sec * f; E += r.elev * f;
-        var y = gy(o.y), hgt = (74 + 96 * o.y) * (1 - 0.48 * z) * (o.hero ? 1.12 : 1), sk = 46 * (1 - 0.6 * z) * (1 - 2 * o.y), X = sx(r.km * f) + sk - o.back * (1 - z) * (1 - 0.7 * sm(x * 3)) - (o.hero ? 0 : 14);
-        if (X < V.x - 80 || X > V.x + V.w + 80) return;
-        var cv = sheet(tone0(o, on || t <= T0 ? 1 : 0.42 + 0.3 * Math.round(z * 2) / 2), BG);
-        var fr = on ? Math.floor((o.ph + (t - T0) * TAU * (2.1 + 0.5 * x)) / TAU * FR) % FR : t <= T0 ? FR : FR + 1;
-        c.globalAlpha = 1;
-        c.drawImage(cv, H * (fr % 7), H * 1.12 * Math.floor(fr / 7), H, H * 1.12, X - hgt * 0.48, y - hgt * 1.07, hgt, hgt * 1.12);
-      });
-      c.restore(); c.globalAlpha = 1;
-      function tone0(o, v) { if (o.hero) return OR; var b = Math.round(o.y * 5) / 5; return mix(BG, FG, (light ? 0.35 + 0.65 * b : 0.3 + 0.7 * b) * v); } // 색 여섯 단계만 써서 그림 장수를 줄임
-      return { n: [K, N, Sx, E], full: e > 0 ? e : 0, head: e > 0 ? [label(L), OR] : [t <= T0 ? 'READY' : left + ' LEFT', left <= 3 ? OR : FG] };
-    }
-
-    /* ---------- THREAD: 코스들이 한 줄로 이어져 총거리를 씀 ---------- */
-    var th = null;
-    function digit(ch, w, h) {
-      var r = w / 2, a = function (s, x, y) { return 'A' + r + ' ' + r + ' 0 0 ' + s + ' ' + x + ' ' + y; }, m = 0.47 * h;
-      return { '0': 'M0 ' + r + a(1, w, r) + 'L' + w + ' ' + (h - r) + a(1, 0, h - r) + 'Z', '1': 'M' + 0.1 * w + ' ' + 0.13 * h + 'L' + 0.62 * w + ' 0L' + 0.62 * w + ' ' + h,
-        '2': 'M0 ' + r + a(1, w, r) + 'L' + w + ' ' + 0.32 * h + 'C' + w + ' ' + 0.55 * h + ' 0 ' + 0.68 * h + ' 0 ' + h + 'L' + w + ' ' + h,
-        '3': 'M0 ' + r + a(1, w, r) + 'L' + w + ' ' + (m - r) + a(1, r, m) + a(1, w, m + r) + 'L' + w + ' ' + (h - r) + a(1, 0, h - r),
-        '4': 'M' + w + ' ' + 0.7 * h + 'L0 ' + 0.7 * h + 'L' + 0.7 * w + ' 0L' + 0.7 * w + ' ' + h, '5': 'M' + w + ' 0L0 0L0 ' + (m) + a(1, w, m) + 'L' + w + ' ' + (h - r) + a(1, 0, h - r),
-        '6': 'M' + w + ' ' + r + a(0, 0, r) + 'L0 ' + (h - r) + a(0, w, h - r) + 'L' + w + ' ' + (m + r) + a(0, 0, m + r), '7': 'M0 0L' + w + ' 0L' + 0.28 * w + ' ' + h,
-        '8': 'M' + r + ' ' + m + a(1, 0, m - r) + 'L0 ' + r + a(1, w, r) + 'L' + w + ' ' + (m - r) + a(1, r, m) + a(1, w, m + r) + 'L' + w + ' ' + (h - r) + a(1, 0, h - r) + 'L0 ' + (m + r) + a(1, r, m),
-        '9': 'M' + w + ' ' + (0.53 * h - r) + a(1, 0, 0.53 * h - r) + 'L0 ' + r + a(1, w, r) + 'L' + w + ' ' + (h - r) + a(1, 0, h - r) }[ch];
-    }
-    function newThread() {
-      var ds = FULL.replace(/\D/g, '').split(''), n = ds.length, gap = n > 1 ? cl(150 / n, 26, 54) : 0, X = 56, Y = 88, W = 428, HH = 480, w = Math.min(190, (W - gap * (n - 1)) / n), x0 = X + (W - w * n - gap * (n - 1)) / 2, parts = [], len = 0;
-      ds.forEach(function (d, i) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', digit(d, w, HH)); var l = p.getTotalLength(); parts.push({ p: p, x: x0 + i * (w + gap), l: l, a: len }); len += l; });
-      function at(s) { var k = parts.length - 1; while (k > 0 && parts[k].a > s) k--; var q = parts[k].p.getPointAtLength(cl(s - parts[k].a, 0, parts[k].l)); return [parts[k].x + q.x, Y + q.y, k]; }
-      var spc = len / N, beads = runs.map(function (r, j) { var q = at((j + 0.5) * spc), s = cl(spc * 2.1, 26, 84) * (0.75 + 0.5 * Math.sqrt(cl((r.ride ? r.km / 3 : r.km) / 25))), P = thin(r.p || RING, 60);
-        var a = at((j + 0.5) * spc - 3), b = at((j + 0.5) * spc + 3), dir = a[2] === b[2] ? Math.atan2(b[1] - a[1], b[0] - a[0]) : 0, xx = 0, yy = 0, xy = 0; P.forEach(function (v) { xx += v[0] * v[0]; yy += v[1] * v[1]; xy += v[0] * v[1]; });
-        var turn = dir - 0.5 * Math.atan2(2 * xy, xx - yy), co = Math.cos(turn), si = Math.sin(turn); P = P.map(function (v) { return [v[0] * co - v[1] * si, v[0] * si + v[1] * co]; });
-        return { x: q[0], y: q[1], s: s, r: r, P: P }; });
-      var M = 700, line = []; for (var i = 0; i <= M; i++) line.push(at(len * i / M));
-      return { beads: beads, line: line, M: M };
-    }
-    function thread(c, t, V, FG, BG, light) {
-      if (!th) th = newThread();
-      var prog = warp(cl((t - START) / (DRAW - 0.5))), e = t - START - DRAW + 0.3, out = io(e / 1.7), Z = (1.35 + 3 * Math.pow(1 - cl((t - START) / DRAW), 2.4)) * (1 - out) + out;
-      function pen(p) { var x = cl(p) * th.M, i = Math.min(th.M - 1, Math.floor(x)), a = th.line[i], b = th.line[i + 1]; return a[2] !== b[2] ? a : [a[0] + (b[0] - a[0]) * (x - i), a[1] + (b[1] - a[1]) * (x - i), a[2]]; }
-      var cx = 0, cy = 0, W = 0; for (var s = -8; s <= 8; s++) { var w = 9 - Math.abs(s), q = pen(prog + s * 0.0035); cx += q[0] * w; cy += q[1] * w; W += w; } cx /= W; cy /= W; // 카메라는 펜을 부드럽게 따라감
-      cx += (270 - cx) * out; cy += (328 - cy) * out; var sy = 300 + 28 * out;
-      c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(270, sy); c.scale(Z, Z); c.translate(-cx, -cy); c.lineJoin = c.lineCap = 'round';
-      var end = Math.floor(prog * th.M), pk = null; c.strokeStyle = FG; c.globalAlpha = 0.16; c.lineWidth = 15; c.beginPath();
-      for (var i = 0; i <= end; i++) { var a = th.line[i]; if (a[2] !== pk) c.moveTo(a[0], a[1]); else c.lineTo(a[0], a[1]); pk = a[2]; } c.stroke(); c.globalAlpha = 0.6; c.lineWidth = 1.6 / Math.sqrt(Z); c.stroke();
-      var pw = prog * N, dens = cl(1.6 * Math.sqrt(186 / N), 0.8, 1.7), hero = null;
-      function one(b, k, color, lw) { c.strokeStyle = color; c.lineWidth = lw; var m = Math.max(1, Math.floor(k * (b.P.length - 1))); c.beginPath(); for (var i = 0; i <= m; i++) { var x = b.x + b.P[i][0] * b.s, y = b.y + b.P[i][1] * b.s; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); }
-      th.beads.forEach(function (b, j) {
-        var k = cl((pw - j) / Math.max(1.6, N / 60)); if (k <= 0) return; if (b.r === best) hero = b;
-        var hot = 1 - cl((pw - j - N / 60) / (N / 14)); c.globalAlpha = 0.92; one(b, eo(k), hot > 0.02 && prog < 1 ? mix(FG, OR, hot) : FG, dens / Math.pow(Z, 0.35));
-      });
-      if (hero && out > 0.5) { var g = sm((out - 0.5) * 2); [[9, 0.12], [2.8, 1]].forEach(function (w) { c.globalAlpha = w[1] * g; one(hero, 1, OR, w[0]); }); }
-      if (prog < 1) { var p = pen(prog); c.globalAlpha = 1; c.fillStyle = OR; c.beginPath(); c.arc(p[0], p[1], 5.5 / Math.sqrt(Z), 0, TAU); c.fill(); }
-      c.restore(); c.globalAlpha = 1;
-      if (out < 1) veil(c, V, BG, 1 - out, 1 - sm((out - 0.75) / 0.25));
-      return { hide: sm(e / 0.7), km: sm((e - 1.5) / 0.7), head: out > 0.7 ? [label(best), OR] : null };
-    }
-    function veil(c, V, BG, a, top) { // 글자 자리를 배경색으로 부드럽게 비움
-      c.globalAlpha = a; var z0 = BG + '00', g = c.createLinearGradient(0, 480, 0, 570); g.addColorStop(0, z0); g.addColorStop(1, BG); c.fillStyle = g; c.fillRect(V.x, 480, V.w, V.y + V.h - 480);
-      c.globalAlpha = top; g = c.createLinearGradient(0, 52, 0, 96); g.addColorStop(0, BG); g.addColorStop(1, z0); c.fillStyle = g; c.fillRect(V.x, V.y, V.w, 96 - V.y); c.globalAlpha = 1;
-    }
-
     function tallV(V) { if (V.h / V.w < 1.5) return V; var ox = 270 * (1 - TALL), oy = 360 * (1 - TALL); return { x: (V.x - ox) / TALL, y: (V.y - oy) / TALL, w: V.w / TALL, h: V.h / TALL }; }
     function draw(c, p, V, style, light) {
       light = toneOf(light);
@@ -254,7 +160,7 @@
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, v = i ? [r.km0 + r.km * f, i, r.sec0 + r.sec * f, r.elev0 + r.elev * f] : [0, 0, 0, 0];
       var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] : '', FG], hide = 0, kmA = null, dy = 0, o;
       if (style === 'burst') { o = burst(c, t, V, FG, BG, light); if (o) head = o; }
-      else { o = (style === 'drop' ? drop : style === 'pack' ? pack : thread)(c, t, V, FG, BG, light); if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; hide = o.hide || 0; kmA = o.km; dy = o.dy || 0; }
+      else { o = drop(c, t, V, FG, BG, light); if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; hide = o.hide || 0; kmA = o.km; dy = o.dy || 0; }
       c.globalAlpha = 1; text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right');
       var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
