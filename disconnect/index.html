@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUNIMATE 스트라바 연결 끊기</title>
+<!-- 예전에 스트라바를 연결한 사람이 스스로 연결 자리를 비우는 화면. 기록은 불러오지 않음 (서버 /api/strava/release) -->
+<style>
+@font-face{font-family:RMAnton;src:url(/fonts/Anton.woff2) format("woff2")}
+@font-face{font-family:RMInter;src:url(/fonts/Inter.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{background:#EFEBE3;color:#111;font:500 16px/1.55 RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:420px;min-height:100vh;min-height:100svh;margin:auto;padding:32px 20px 28px;display:flex;flex-direction:column}
+h1{font:400 clamp(64px,21vw,92px)/1 RMAnton,sans-serif;margin:0 0 auto;padding-bottom:36px}h2{font-size:26px;line-height:1.3;font-weight:800;margin-bottom:10px}
+.en{color:#5E5A52;font-size:14px;margin-top:6px}a{display:flex;align-items:center;justify-content:center;height:56px;margin-top:22px;border:2px solid #111;background:#FC4C02;color:#111;font-weight:800;text-decoration:none}
+a.s{background:none;height:auto;border:0;margin-top:16px;font-size:14px;text-decoration:underline;text-underline-offset:3px}a:focus-visible{outline:3px solid #FC4C02;outline-offset:3px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1 lang="en">RUNIMATE</h1>
+<div role="status"><h2 id="t">다 쓰셨다면 스트라바<br>연결을 끊어주세요</h2>
+<p id="k">연결할 수 있는 인원이 꽉 차서 새로 오신 분들이 스트라바를 쓰지 못하고 있어요. 연결을 끊어주시면 다른 분이 쓸 수 있어요. 필요할 때 다시 연결하면 돼요.</p>
+<p class="en" lang="en" id="e">RUNIMATE has reached its Strava connection limit. If you’re done, please disconnect so another runner can use it. You can reconnect whenever there is room.</p></div>
+<a id="go" href="#">스트라바 연결 끊기 / Disconnect Strava</a>
+<a class="s" id="alt" href="https://www.strava.com/settings/apps" target="_blank" rel="noopener">스트라바 설정에서 직접 끊기 / Use Strava settings</a>
+</main><script>
+{
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search),code=q.get('code');
+$('go').href='https://www.strava.com/oauth/authorize?client_id=192399&response_type=code&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&approval_prompt=auto&scope=activity:read_all,profile:read_all';
+const say=(t,k,e,btn)=>{$('t').textContent=t;$('k').textContent=k;$('e').textContent=e;$('go').hidden=$('alt').hidden=!btn};
+if(code){history.replaceState(null,'',location.pathname);say('연결을 끊는 중이에요','잠시만 기다려주세요.','Disconnecting…',false);
+fetch('https://runimate-production.up.railway.app/api/strava/release',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})}).then(r=>r.json()).then(j=>{if(!j.success)throw 0;
+try{sessionStorage.removeItem('runimate_strava_token')}catch(e){}say('연결을 끊었어요. 고맙습니다!','덕분에 다른 러너가 RUNIMATE를 쓸 수 있어요.','Disconnected. Thank you for making room for another runner!',false)})
+.catch(()=>say('연결을 끊지 못했어요','다시 누르거나, 아래 링크로 스트라바 설정에서 RUNIMATE를 직접 끊어주세요.','Something went wrong. Try again, or remove RUNIMATE in your Strava settings.',true))}
+else if(q.get('error')){history.replaceState(null,'',location.pathname)}
+}
+</script></body></html>

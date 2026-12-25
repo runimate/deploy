@@ -91,6 +91,12 @@ window.RM_STRAVA = function (opt) {
     return null;
   }
   function keep(o) { try { if (o) sessionStorage.setItem(KEY, JSON.stringify(o)); else sessionStorage.removeItem(KEY); } catch (e) {} }
+  // 단위(km/마일)는 이 브라우저에 30일 기억해서 스트라바를 한 번 덜 부름. 다른 계정으로 로그인하면 지움
+  function units(v) {
+    try { if (v === null) localStorage.removeItem('rm_strava_units'); else if (v) localStorage.setItem('rm_strava_units', JSON.stringify([v, Date.now()]));
+      else { var a = JSON.parse(localStorage.getItem('rm_strava_units') || 'null'); if (a && Date.now() - a[1] < 30 * 864e5) return { units: a[0] }; } } catch (e) {}
+    return {};
+  }
   function show() {
     var o = saved(), r = rel(), on = !!o || r !== null;
     $('sLogin').classList.toggle('hidden', on); $('sDone').classList.toggle('hidden', !on);
@@ -100,25 +106,27 @@ window.RM_STRAVA = function (opt) {
   async function send(btn, login) {
     opt.busy(btn, true); opt.err('');
     try {
-      var res = await fetch(opt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, opt.body(), once ? { release: true } : {}, login)) });
+      var res = await fetch(opt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, opt.body(), once ? { release: true } : {}, units(), login)) });
       var json = await res.json().catch(function () { return {}; });
       if (res.status === 401 && login.token) { expired(); return; }
       if (!res.ok || !json.success) throw new Error(json.message || 'server ' + res.status);
       var o = json.token ? { t: json.token, exp: json.tokenExpiresAt || 0 } : saved();
       if (json.released) { keep(null); rel(json.name || ''); }
       else if (o) { o.name = json.name || o.name || ''; keep(o); }
+      if (json.units) units(json.units);
       show(); opt.done(json);
     } catch (e) {
       console.error(e);
       // 스트라바가 앱 전체에 거는 호출 한도(429). 재시도할수록 한도를 더 쓰므로 기다리라고 안내
-      if (/\b429\b/.test(String(e && e.message))) opt.err('지금 이용자가 많아 스트라바 호출 한도에 도달했어요. 15분쯤 뒤에 다시 시도해주세요. / Strava request limit reached due to high traffic. Please try again in about 15 minutes.');
+      if (/429 daily/.test(String(e && e.message))) opt.err('오늘 스트라바 이용 한도를 다 썼어요. 매일 오전 9시(한국 시간)에 다시 열려요. / Today\'s Strava limit is used up. It resets at 00:00 UTC (9:00 AM KST).');
+      else if (/\b429\b/.test(String(e && e.message))) opt.err('지금 이용자가 많아 스트라바 호출 한도에 도달했어요. 15분쯤 뒤에 다시 시도해주세요. / Strava request limit reached due to high traffic. Please try again in about 15 minutes.');
       else opt.err(t('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.'));
     }
     finally { opt.busy(btn, false); }
   }
   $('btnStrava').addEventListener('click', function () { opt.auth(); });
   $('btnStravaRe').addEventListener('click', function () { var o = saved(); if (!o) { if (rel() !== null) opt.auth(); else expired(); return; } send(this, { token: o.t }); }); // 끊은 뒤 다시 불러오기는 스트라바 승인부터
-  $('btnStravaOut').addEventListener('click', function () { keep(null); rel(null); opt.err(''); show(); });
+  $('btnStravaOut').addEventListener('click', function () { keep(null); rel(null); units(null); opt.err(''); show(); });
   show();
   return { code: function (c) { keep(null); rel(null); show(); return send($('btnStrava'), { code: c }); }, token: function () { var o = saved(); return o ? o.t : null; } };
 };
