@@ -40,26 +40,30 @@
 
     /* ---------- BURST: 코스가 불꽃으로 터짐 ---------- */
     var sky = null;
+    // 불꽃 색: [끝, 살]. 두 색이 섞인 불꽃도 있음. 화이트 배경에서는 묻히지 않게 진한 색으로
+    var FIRE = [['#FF3B3B', '#FFC247'], ['#FFC93C', '#FFC93C'], ['#3FE08A', '#D9FFE8'], ['#4C8DFF', '#9CC2FF'], ['#C26BFF', '#FF7AC6'], ['#FF5FA8', '#FFD1E6'], ['#35E3EA', '#4C8DFF'], ['#FFFFFF', '#FFC247'], ['#FF7A1A', '#FFD65C'], ['#B8F23C', '#3FE08A']];
+    var FIRE_W = [['#E3122B', '#F59A00'], ['#F2A100', '#F2A100'], ['#00A85A', '#6CCB3F'], ['#1557F0', '#5B9BFF'], ['#8A2BE2', '#E84BA6'], ['#EC2F86', '#FF8FC0'], ['#00A9BD', '#1557F0'], ['#111111', '#F2A100'], ['#F26200', '#F2A100'], ['#6FAE00', '#00A85A']];
     function burst(c, t, V, FG, BG, light) {
       if (!sky) {
         var px = 270, py = 250;
         sky = runs.map(function (r, j) {
           var size = 100 + 130 * Math.sqrt(cl((r.km - 3) / (r.ride ? 120 : 34))), x, y, n = 0;
           do { x = 70 + 400 * rnd(j * 3.1 + n); y = 120 + 330 * rnd(j * 5.7 + n + 0.5); n++; } while (n < 8 && Math.hypot(x - px, y - py) < 190);
-          px = x; py = y; return { r: r, x: x, y: y, s: size, at: r.at + 0.1, P: thin(r.p || RING, Math.round(34 + size / 5)), c: r !== best && r.km >= (r.ride ? 100 : 21) };
+          px = x; py = y; return { r: r, x: x, y: y, s: size, at: r.at + 0.1, P: thin(r.p || RING, Math.round(34 + size / 5)), f: Math.floor(rnd(j * 2.7 + 0.9) * FIRE.length) };
         });
         var end = START + DRAW, pick = sky.slice().sort(function (a, b) { return b.r.km - a.r.km; }).slice(1, 23); // 피날레: 가장 멀리 간 스물두 번이 한꺼번에
-        pick.forEach(function (b, j) { var a = j / 22 * TAU + 0.2, R = 1 - 0.3 * (j % 2); sky.push({ r: b.r, x: 270 + 225 * R * Math.cos(a), y: 300 + 225 * R * Math.sin(a), s: b.s * 0.85, at: end + 0.05 + 1.0 * j / 22, P: b.P, c: j % 3 === 0 }); });
-        for (var z = 0; z < 9; z++) { var bb = pick[z] || sky[0], sd = z % 2; sky.push({ r: bb.r, x: sd ? 440 + 60 * rnd(z) : 40 + 60 * rnd(z), y: z % 3 ? 455 + 60 * rnd(z + 0.5) : 90 + 40 * rnd(z + 0.5), s: 90, at: end + 1.9 + z * 0.22, P: bb.P, c: false }); }
+        pick.forEach(function (b, j) { var a = j / 22 * TAU + 0.2, R = 1 - 0.3 * (j % 2); sky.push({ r: b.r, x: 270 + 225 * R * Math.cos(a), y: 300 + 225 * R * Math.sin(a), s: b.s * 0.85, at: end + 0.05 + 1.0 * j / 22, P: b.P, f: j }); });
+        for (var z = 0; z < 9; z++) { var bb = pick[z] || sky[0], sd = z % 2; sky.push({ r: bb.r, x: sd ? 440 + 60 * rnd(z) : 40 + 60 * rnd(z), y: z % 3 ? 455 + 60 * rnd(z + 0.5) : 90 + 40 * rnd(z + 0.5), s: 90, at: end + 1.9 + z * 0.22, P: bb.P, f: z * 3 }); }
+        for (var y = 1; y < sky.length; y++) if (sky[y].f % FIRE.length === sky[y - 1].f % FIRE.length) sky[y].f += 3; // 같은 색이 연달아 터지지 않게
         sky.push({ r: best, x: 270, y: 306, s: 440, at: end + 1.15, P: thin(best.p || RING, 150), hero: true });
       }
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.lineCap = c.lineJoin = 'round';
       var UP = 0.62;
       sky.forEach(function (o, j) {
-        var a = t - o.at, col = o.hero || o.c ? OR : FG, LIFE = o.hero ? 99 : 1.75; if (a < -UP || a > LIFE) return;
+        var a = t - o.at, fire = (light ? FIRE_W : FIRE)[(o.f || 0) % FIRE.length], col = o.hero ? OR : fire[0], core = o.hero ? (light ? '#F2A100' : '#FFC247') : fire[1], LIFE = o.hero ? 99 : 1.75; if (a < -UP || a > LIFE) return;
         if (a < 0) { // 솟아오르기
           var x0 = o.x + (270 - o.x) * 0.35, f = function (k) { k = eo(k); return [x0 + (o.x - x0) * k + 3 * Math.sin(k * 9 + j), 575 + (o.y - 575) * k]; }, k = 1 + a / UP, pts = 9;
-          for (var s = 0; s < pts; s++) { var A = f(Math.max(0, k - s * 0.028)), B = f(Math.max(0, k - (s + 1) * 0.028)); c.globalAlpha = (1 - s / pts) * 0.8; c.strokeStyle = col; c.lineWidth = (o.hero ? 4 : 2.2) * (1 - s / pts); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
+          for (var s = 0; s < pts; s++) { var A = f(Math.max(0, k - s * 0.028)), B = f(Math.max(0, k - (s + 1) * 0.028)); c.globalAlpha = (1 - s / pts) * 0.8; c.strokeStyle = core; c.lineWidth = (o.hero ? 4 : 2.2) * (1 - s / pts); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
           return;
         }
         var grow = eo(a / 0.6), out = o.hero ? 1 : 1 - sm((a - 0.6) / (LIFE - 0.6)), w = o.hero ? 3.6 : 1.5 + o.s / 200, n = o.P.length;
@@ -72,12 +76,12 @@
           var d = w * (0.75 + 0.55 * g) * (a > 0.8 && !o.hero ? 0.55 + 0.45 * Math.sin(a * 24 + g * 30) : 1); tips.moveTo(X + d, Y); tips.arc(X, Y, Math.max(0.2, d), 0, TAU);
           var far = 1.12 + 0.55 * g, k = eo(a / 0.8), fx = o.x + q[0] * o.s * far * k, fy = o.y + q[1] * o.s * far * k + (30 + 50 * g) * a * a; if (i % 2) fine.rect(fx, fy, w * 0.6, w * 0.6);
         });
-        c.globalAlpha = tail * 0.75; c.lineWidth = w * 0.42; c.stroke(rays);
-        c.globalAlpha = 0.8 * (o.hero ? 1 - sm((a - 0.8) / 1.4) : out); c.fill(fine);
+        c.globalAlpha = tail * 0.75; c.lineWidth = w * 0.5; c.strokeStyle = core; c.stroke(rays); c.strokeStyle = col; c.fillStyle = core;
+        c.globalAlpha = 0.8 * (o.hero ? 1 - sm((a - 0.8) / 1.4) : out); c.fill(fine); c.fillStyle = col;
         if (o.hero) { // 마지막 코스는 또렷한 선으로 남고, 불티가 계속 떨어짐
           c.beginPath(); o.P.forEach(function (q, i) { var x = o.x + q[0] * o.s * grow, y = o.y + q[1] * o.s * grow; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
           [[16, 0.07], [8, 0.13], [w, 1]].forEach(function (k) { c.globalAlpha = k[1] * sm((a - 0.2) / 0.5); c.lineWidth = k[0]; c.stroke(); });
-          for (var h = 0; h < 120; h++) { var life = (a * 0.55 + rnd(h + 0.1)) % 1, q = o.P[Math.floor(rnd(h * 2.3) * n)]; if (a < 0.6) break; c.globalAlpha = (1 - life) * 0.9 * sm((a - 0.6) / 0.6); c.fillRect(o.x + q[0] * o.s + 16 * (rnd(h + 0.6) - 0.5) * life, o.y + q[1] * o.s + 120 * life * life + 14 * life, 2.2, 2.2); }
+          for (var h = 0; h < 120; h++) { var life = (a * 0.55 + rnd(h + 0.1)) % 1, q = o.P[Math.floor(rnd(h * 2.3) * n)]; if (a < 0.6) break; c.fillStyle = h % 3 ? core : (light ? FIRE_W : FIRE)[h % FIRE.length][0]; c.globalAlpha = (1 - life) * 0.9 * sm((a - 0.6) / 0.6); c.fillRect(o.x + q[0] * o.s + 16 * (rnd(h + 0.6) - 0.5) * life, o.y + q[1] * o.s + 120 * life * life + 14 * life, 2.2, 2.2); }
         } else { c.globalAlpha = 0.16 * out; c.lineWidth = w * 3.4; c.beginPath(); o.P.forEach(function (q, i) { var x = o.x + q[0] * o.s * grow, y = o.y + q[1] * o.s * grow + 28 * a * a; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); if (grow > 0.7) c.stroke(); c.globalAlpha = cl(out * 1.15); c.fill(tips); }
       });
       c.restore(); c.globalAlpha = 1;
@@ -95,7 +99,7 @@
     }
     function step(S, n) { // 1/60초 한 번. 항상 같은 순서로 계산해서 미리보기와 저장 영상이 똑같음
       var B = S.B, t = n / FPS, many = B.length > 320, sub = many ? 3 : 4, passes = many ? 2 : 3, h = 1 / FPS / sub, G = 1500, max = 0, on = [], i;
-      B.forEach(function (b, j) { if (!b.on && t >= b.at) { b.on = true; b.x = b.r === best ? S.L + S.W * 0.5 : S.L + b.R + (S.W - 2 * b.R) * (0.5 + 0.5 * Math.sin(t * 1.9 + rnd(j) * 1.6)); b.y = -b.R - 30 - 60 * rnd(j + 0.4); b.vy = b.r === best ? 900 : 260; b.vx = 160 * (rnd(j + 0.8) - 0.5); } if (b.on) { on.push(b); max = Math.max(max, b.R); } });
+      B.forEach(function (b, j) { if (!b.on && t >= b.at) { b.on = true; b.x = b.r.i === best.i ? S.L + S.W * 0.5 : S.L + b.R + (S.W - 2 * b.R) * (0.5 + 0.5 * Math.sin(t * 1.9 + rnd(j) * 1.6)); b.y = -b.R - 30 - 60 * rnd(j + 0.4); b.vy = b.r.i === best.i ? 900 : 260; b.vx = 160 * (rnd(j + 0.8) - 0.5); } if (b.on) { on.push(b); max = Math.max(max, b.R); } });
       for (var s = 0; s < sub; s++) {
         on.forEach(function (b) { b.vy += G * h; b.ox = b.x; b.oy = b.y; b.x += b.vx * h; b.y += b.vy * h; });
         var cs = max * 2 + 1, GW = Math.ceil(S.W / cs) + 4, grid = [], top = 1e9; on.forEach(function (b) { top = Math.min(top, b.y); }); var gx0 = Math.floor(S.L / cs) - 1, gy0 = Math.floor(top / cs) - 1;
@@ -105,13 +109,13 @@
             var b = on[i];
             for (var ax = -1; ax < 2; ax++) for (var ay = -1; ay < 2; ay++) { var g = grid[b.key + ax + ay * GW]; if (g) for (var z = 0; z < g.length; z++) { if (g[z] <= i) continue; var o = on[g[z]], dx = o.x - b.x, dy = o.y - b.y, rr = b.R + o.R, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) continue;
               var d = Math.sqrt(d2) || 0.01, mb = b.R * b.R, mm = o.R * o.R, pen = (rr - d) * 0.85, kb = mm / (mb + mm); dx /= d; dy /= d; b.x -= dx * pen * kb; b.y -= dy * pen * kb; o.x += dx * pen * (1 - kb); o.y += dy * pen * (1 - kb);
-              if (S.hit < 0 && (b.r === best || o.r === best)) S.hit = n; } }
-            if (b.x < S.L + b.R) b.x = S.L + b.R; if (b.x > S.L + S.W - b.R) b.x = S.L + S.W - b.R; if (b.y > FLOOR - b.R) { b.y = FLOOR - b.R; if (S.hit < 0 && b.r === best) S.hit = n; }
+              if (S.hit < 0 && (b.r.i === best.i || o.r.i === best.i)) S.hit = n; } }
+            if (b.x < S.L + b.R) b.x = S.L + b.R; if (b.x > S.L + S.W - b.R) b.x = S.L + S.W - b.R; if (b.y > FLOOR - b.R) { b.y = FLOOR - b.R; if (S.hit < 0 && b.r.i === best.i) S.hit = n; }
           }
         }
         on.forEach(function (b) { b.vx = (b.x - b.ox) / h * 0.9985; b.vy = (b.y - b.oy) / h * 0.9985; var v = Math.hypot(b.vx, b.vy); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; } if (v < 9) { b.vx *= 0.8; b.vy *= 0.8; } b.a += (b.x - b.ox) / b.R; });
       }
-      if (S.hit === n && S.hitF > n) { S.hitF = n; on.forEach(function (b, j) { if (b.r === best) { b.vy *= 0.35; return; } var q = 1 - cl(Math.abs(b.x - (S.L + S.W / 2)) / S.W); b.vy -= 260 + 900 * q * (0.35 + rnd(j + 0.33)); b.vx += (b.x - S.L - S.W / 2) * 1.1 * rnd(j + 0.6); }); }
+      if (S.hit === n && S.hitF > n) { S.hitF = n; on.forEach(function (b, j) { if (b.r.i === best.i) { b.vy *= 0.35; return; } var q = 1 - cl(Math.abs(b.x - (S.L + S.W / 2)) / S.W); b.vy -= 260 + 900 * q * (0.35 + rnd(j + 0.33)); b.vx += (b.x - S.L - S.W / 2) * 1.1 * rnd(j + 0.6); }); }
       var out = new Float32Array(B.length * 3); B.forEach(function (b, j) { out[j * 3] = b.on ? b.x : NaN; out[j * 3 + 1] = b.y; out[j * 3 + 2] = b.a; }); S.f[n] = out;
     }
     function simFor(V) {
@@ -131,7 +135,7 @@
       var F = sim.f[n], shake = n >= sim.hitF ? 9 * Math.exp(-(n - sim.hitF) / 9) * Math.sin((n - sim.hitF) * 1.7) : 0, DK = light ? '#D2D2D2' : BG === TONES.black ? '#3F3F3F' : '#747474';
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(0, shake); c.lineJoin = c.lineCap = 'round';
       sim.B.forEach(function (b, j) {
-        var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r === best, off = mixed && (b.r.ride || (b.r.sport && b.r.sport !== 'Run')); // 트레일·하이킹·자전거는 어두운 공
+        var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r.i === best.i, off = mixed && (b.r.ride || (b.r.sport && b.r.sport !== 'Run')); // 트레일·하이킹·자전거는 어두운 공
         c.save(); c.translate(x, y); c.fillStyle = hero ? OR : off ? DK : FG; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
         c.rotate(F[j * 3 + 2]); c.strokeStyle = hero ? (light ? '#111111' : '#FFFFFF') : off ? FG : BG; c.lineWidth = cl(b.R / 13, 0.9, 3.6);
         var P = b.q || (b.q = b.r.p ? thin(b.r.p, Math.round(cl(b.R * 2.2, 24, 120))) : null);
