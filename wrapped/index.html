@@ -136,8 +136,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .svLab{flex:1;min-width:0;font:700 12px RMInter,-apple-system,sans-serif;color:var(--mute);white-space:nowrap}
 .svBar .sv{min-height:34px;padding:0 10px;border:1.5px solid #111;background:transparent;color:#111;font:800 12px RMInter,-apple-system,sans-serif;white-space:nowrap}
 .svBar .sv:active{background:#111;color:#EFEBE3}
-.rm-thumbs #tplChips{gap:6px;padding-right:0;-webkit-mask-image:none;mask-image:none}
-.rm-thumbs #tplChips button{flex:1 1 0;min-width:0;padding:3px 3px 6px;font-size:clamp(8px,2.35vw,10px);letter-spacing:0;overflow:hidden}
+.rm-thumbs #tplChips{gap:6px}
+.rm-thumbs #tplChips button{flex:0 0 auto;padding:3px 3px 6px;font-size:10px;letter-spacing:0}
 #sportSeg button{flex:1 1 auto;padding-left:6px;padding-right:6px}
 .stageIn{position:relative;line-height:0}
 .stageIn canvas{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;cursor:pointer}
@@ -241,7 +241,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
     </div>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
-    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
+    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
 
     <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
     <div id="tplBox">
@@ -258,8 +258,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <h2 class="step"><span class="n">03</span>스타일</h2>
     <div class="card" id="tplStyle">
       <div class="seg" role="group" aria-label="배경 톤" style="margin:0 0 6px">
-        <button type="button" data-rlight="0" aria-pressed="true">다크</button>
-        <button type="button" data-rlight="1" aria-pressed="false">라이트</button>
+        <button type="button" data-tone="black" aria-pressed="true">블랙</button>
+        <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
+        <button type="button" data-tone="white" aria-pressed="false">화이트</button>
       </div>
     </div>
     <div class="card hidden" id="repStyle">
@@ -308,6 +309,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
 <script src="routes.js"></script>
+<script src="play.js"></script>
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script>
@@ -334,7 +336,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function K(ko, en) { return LANG === 'en' ? en : ko; }
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
-    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'months', rLight: false, demo: true };
+    recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'months', tone: 'black', demo: true };
 
   (function initYears() {
     var sel = $('year'), y0 = now.getFullYear();
@@ -1305,8 +1307,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
-  // 템플릿: 코스 애니메이션 4종 + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['report', 'REPORT', 1]], thumbRun = 0, drawThumbs = function () {};
+  // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
+  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
@@ -1317,24 +1319,25 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   function tplUI(tpl, hasRoutes) {
     var rep = tpl === 'report';
-    document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !hasRoutes && b.dataset.tpl !== 'report'; });
+    document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !hasRoutes && !FREE[b.dataset.tpl]; b.style.order = b.disabled ? 1 : 0; }); // 경로가 없으면 쓸 수 있는 템플릿을 앞으로
     ['tplBox', 'tplStyle', 'tplSave'].forEach(function (i) { $(i).classList.toggle('hidden', rep); });
     ['repBox', 'repStyle', 'repSave'].forEach(function (i) { $(i).classList.toggle('hidden', !rep); });
     $('routeNote').classList.toggle('hidden', hasRoutes);
   }
-  // 썸네일: 완성된 모습을 하나씩 나눠 그려서 화면이 멈추지 않게 함. 5개가 한 줄에 다 보이는 크기
+  // 썸네일: 완성된 모습을 하나씩 나눠 그려서 화면이 멈추지 않게 함. 5개 반이 보여서 옆에 더 있다는 걸 알 수 있는 크기
   function queueThumbs(mkRoutes, cover) {
-    var run = ++thumbRun, R = null, off = document.createElement('canvas');
+    var run = ++thumbRun, R = [];
     document.fonts.ready.then(function () { TPLS.forEach(function (t, i) { setTimeout(function () {
       if (run !== thumbRun) return;
-      var cv = document.querySelector('[data-tpl="' + t[0] + '"] canvas'), w = Math.max(44, Math.floor(($('tplChips').clientWidth - 24) / 5) - 9), h = Math.round(w * V.h / V.w), k = Math.min(3, window.devicePixelRatio || 1);
+      var cv = document.querySelector('[data-tpl="' + t[0] + '"] canvas'), w = Math.max(44, Math.floor(($('tplChips').clientWidth - 24) / 5.35) - 9), h = Math.round(w * V.h / V.w), k = Math.min(3, window.devicePixelRatio || 1);
       cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var off = document.createElement('canvas'), done = function () { if (run !== thumbRun) return; var o = cv.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(off, 0, 0, cv.width, cv.height); };
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes) { R = R || mkRoutes(); R.draw(c, t[2], V, t[0], state.rLight); } else { c.fillStyle = '#262626'; c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] ? 1 : 0]) { var f = FREE[t[0]] ? 1 : 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
-      var o = cv.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(off, 0, 0, cv.width, cv.height);
+      done();
     }, 250 + i * 60); }); });
   }
   function rebuild(redrawThumbs) {
@@ -1353,21 +1356,22 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       box.innerHTML = '<p class="small" style="padding:20px 0">' + (state.kind === 'acg' ? K('트레일러닝·하이킹 기록이 없어서 ACG 결산을 만들 수 없어요.', 'No trail or hike activities for the ACG report.') : K('이 종목의 기록이 없어요.', 'No activities for this sport.')) + '</p>';
       return;
     }
-    var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkRoutes = function () {
-      return window.RMW_ROUTES(recs.map(function (r) { return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', ll: r.track || (r.poly ? decodePoly(r.poly) : null) }; }),
+    var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkAny = function (make) {
+      return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make === window.RMW_PLAY ? window.RMW_ROUTES.shape(ll) : null }; }),
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
+    var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
-    var tpl = R ? state.tpl : 'report'; // 경로가 없으면 REPORT만
+    var tpl = R || FREE[state.tpl] ? state.tpl : 'drop'; // 경로가 없으면(가민) DROP·BURST·REPORT만
     tplUI(tpl, !!R);
-    drawThumbs = function () { queueThumbs(R && mkRoutes, wrappedPages(st, opt)[0]); };
+    drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay], wrappedPages(st, opt)[0]); };
     if (redrawThumbs !== false) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var one = { cv: tc, no: '', isRoute: true, ms: window.RMW_ROUTES.MS, draw: function (c, p) { R.draw(c, p, V, tpl, state.rLight); } };
+      var A = FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
-      paint(tc.getContext('2d'), one, 1);
+      paint(tc.getContext('2d'), one, tpl === 'drop' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
       return;
     }
@@ -1446,7 +1450,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // ---------------------------------------------------------------
   // 저장: 이미지
   // ---------------------------------------------------------------
-  function tag() { return 'RUNIMATE_' + (state.kind === 'acg' ? 'ACG' : 'WRAPPED') + '_' + state.year + (slides[0] && slides[0].isRoute ? '_' + TPLS.filter(function (t) { return t[0] === state.tpl; })[0][1] : '') + (state.story ? '_story' : '_feed'); }
+  function tag() { return 'RUNIMATE_' + (state.kind === 'acg' ? 'ACG' : 'WRAPPED') + '_' + state.year + (slides[0] && slides[0].isRoute ? '_' + TPLS.filter(function (t) { return t[0] === slides[0].name; })[0][1] : '') + (state.story ? '_story' : '_feed'); }
   function blobOf(s) {
     VOW.exporting = true; setTimeout(function () { VOW.exporting = false; }, 0);
     return new Promise(function (res) {
@@ -1622,9 +1626,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page) so you can post them as an Instagram carousel.',
     '은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 \'이 페이지만 저장\'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': ' joins every page into one MP4 for Stories and Reels. To save just the page you\'re looking at, use \'Save this page only\' under the preview. On iPhone, open this page in Safari to save straight to Photos.',
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
-    '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '다크': 'Dark', '라이트': 'Light', '배경 톤': 'Background',
+    '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
-    '이 기록에는 코스 경로가 없어서 REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only REPORT is available. A full year of Garmin routes isn\u2019t supported yet.',
+    '이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only DROP, BURST and REPORT are available. A full year of Garmin routes isn\u2019t supported yet.',
     '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
   var uiNodes = null;
@@ -1655,10 +1659,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
-  document.querySelectorAll('[data-rlight]').forEach(function (b) {
+  document.querySelectorAll('[data-tone]').forEach(function (b) {
     b.addEventListener('click', function () {
-      state.rLight = b.dataset.rlight === '1';
-      document.querySelectorAll('[data-rlight]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      state.tone = b.dataset.tone;
+      document.querySelectorAll('[data-tone]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       var o = slides[0]; if (o && o.isRoute && o.p >= 1) paint(o.cv.getContext('2d'), o, 1); // 재생 중이면 다음 프레임부터 바뀜
       drawThumbs();
     });

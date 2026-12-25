@@ -1,7 +1,7 @@
 /* 런말정산 — 코스 장 (한 해 동안 달린 GPS 경로를 애니메이션으로)
    사용: var R = RMW_ROUTES(기록들, { u: 단위, noun: 'runs', lastMonth: 11, year: 2026 });
         R.count = 경로가 있는 기록 수
-        R.draw(c, p, V, style, light)  p: 0~1, style: 'stack' STACK(겹치기) | 'months' INCURSION(열두 달 → 지구) | 'sheet' GLYPH(글자처럼) | 'rush' WARP(뚫고 달리기)
+        R.draw(c, p, V, style, 배경)  p: 0~1, 배경: 'black'|'gray'|'white', style: 'stack' STACK(겹치기) | 'months' INCURSION(열두 달 → 지구) | 'sheet' GLYPH(글자처럼) | 'rush' WARP(뚫고 달리기)
    기록: { d:'2026-03-05', t:'06:10', km, sec, elev, ride:true(자전거), ll:[[위도,경도],...] 또는 null }
    좌표는 다른 장과 같은 540 기준. 거리 숫자와 단위(KM)는 EX, 나머지 글자는 REPORT와 같은 Space Mono. */
 (function () {
@@ -10,6 +10,9 @@
   var START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END; // 초
   var LIVE = 0.42, COOL = 0.3; // 코스 하나가 그려지는 시간, 식는 시간
   var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  // 배경 세 가지: black | gray | white (예전 값 true=라이트, false=다크도 받음)
+  var TONES = { black: '#000000', gray: '#3D3D3D', white: '#FFFFFF' };
+  function toneOf(t) { return t === true ? 'white' : TONES[t] ? t : 'black'; }
   function cl(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, x)); }
   function eo(x) { return 1 - Math.pow(1 - cl(x), 3); }
   function io(x) { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
@@ -181,18 +184,20 @@
     // 9:16은 릴스·스토리 버튼에 닿지 않게 내용을 90%로 줄여 좌우 여백을 넓힘 (32 → 56). 배경과 WARP의 코스는 화면 끝까지 채움
     var TALL = 0.9;
     function draw(c, p, V, style, light) {
+      light = toneOf(light);
       if (V.h / V.w < 1.5) { scene(c, p, V, style, light); return; }
       var ox = 270 * (1 - TALL), oy = 360 * (1 - TALL);
       c.save(); c.translate(ox, oy); c.scale(TALL, TALL);
       scene(c, p, { x: (V.x - ox) / TALL, y: (V.y - oy) / TALL, w: V.w / TALL, h: V.h / TALL }, style, light);
       c.restore();
     }
-    function scene(c, p, V, style, light) {
+    function scene(c, p, V, style, tone) {
+      var light = tone === 'white';
       var t = p * TOTAL, QUICK = 8.4;
       if (style === 'months') t = t < START + QUICK ? START + (t - START) * DRAW / QUICK : t + DRAW - QUICK; // 지구가 도는 시간을 벌려고 앞부분을 조금 빠르게
-      var FG = light ? '#111111' : '#FFFFFF', BG = light ? '#EFEBE3' : '#262626';
-      if (style + light !== key || t < last) { // 처음부터 다시 쌓기 (안 쓰는 캔버스는 바로 비워 아이폰 메모리를 아낌)
-        Object.keys(layers).forEach(function (i) { layers[i].canvas.width = 0; }); layers = {}; key = style + light; done = 0;
+      var FG = light ? '#111111' : '#FFFFFF', BG = TONES[tone];
+      if (style + tone !== key || t < last) { // 처음부터 다시 쌓기 (안 쓰는 캔버스는 바로 비워 아이폰 메모리를 아낌)
+        Object.keys(layers).forEach(function (i) { layers[i].canvas.width = 0; }); layers = {}; key = style + tone; done = 0;
       }
       last = t;
       c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
@@ -255,5 +260,5 @@
     function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
-  window.RMW_ROUTES.MS = TOTAL * 1000;
+  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
 })();
