@@ -80,26 +80,33 @@ window.RM_LOGIN = function (opt) {
 window.RM_STRAVA = function (opt) {
   var $ = function (id) { return document.getElementById(id); };
   var t = opt.t || function (ko) { return ko; }, KEY = 'runimate_strava_token';
+  // 연말 결산은 1년 기록을 한 번에 다 받으므로, 받은 뒤 서버가 스트라바 연결을 바로 끊음 (앱의 최대 연결 인원을 아끼려고)
+  var once = /\/api\/year$/.test(opt.url), REL = 'runimate_strava_released';
+  function rel(name) { // 끊은 뒤에도 '로그인 완료' 표시는 유지. 인자 없이 부르면 읽기, null이면 지움
+    try { if (name === undefined) return once ? sessionStorage.getItem(REL) : null; if (name === null) sessionStorage.removeItem(REL); else sessionStorage.setItem(REL, name); } catch (e) {}
+    return null;
+  }
   function saved() {
     try { var o = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (o && o.t && (!o.exp || o.exp * 1000 > Date.now() + 60000)) return o; } catch (e) {}
     return null;
   }
   function keep(o) { try { if (o) sessionStorage.setItem(KEY, JSON.stringify(o)); else sessionStorage.removeItem(KEY); } catch (e) {} }
   function show() {
-    var o = saved();
-    $('sLogin').classList.toggle('hidden', !!o); $('sDone').classList.toggle('hidden', !o);
-    $('sWho').textContent = o && o.name || '';
+    var o = saved(), r = rel(), on = !!o || r !== null;
+    $('sLogin').classList.toggle('hidden', on); $('sDone').classList.toggle('hidden', !on);
+    $('sWho').textContent = o && o.name || r || '';
   }
   function expired() { keep(null); show(); opt.err(t('스트라바 연결이 만료됐어요. 다시 연결해주세요.', 'Your Strava connection expired. Please reconnect.')); }
   async function send(btn, login) {
     opt.busy(btn, true); opt.err('');
     try {
-      var res = await fetch(opt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, opt.body(), login)) });
+      var res = await fetch(opt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, opt.body(), once ? { release: true } : {}, login)) });
       var json = await res.json().catch(function () { return {}; });
       if (res.status === 401 && login.token) { expired(); return; }
       if (!res.ok || !json.success) throw new Error(json.message || 'server ' + res.status);
       var o = json.token ? { t: json.token, exp: json.tokenExpiresAt || 0 } : saved();
-      if (o) { o.name = json.name || o.name || ''; keep(o); }
+      if (json.released) { keep(null); rel(json.name || ''); }
+      else if (o) { o.name = json.name || o.name || ''; keep(o); }
       show(); opt.done(json);
     } catch (e) {
       console.error(e);
@@ -110,10 +117,10 @@ window.RM_STRAVA = function (opt) {
     finally { opt.busy(btn, false); }
   }
   $('btnStrava').addEventListener('click', function () { opt.auth(); });
-  $('btnStravaRe').addEventListener('click', function () { var o = saved(); if (!o) { expired(); return; } send(this, { token: o.t }); });
-  $('btnStravaOut').addEventListener('click', function () { keep(null); opt.err(''); show(); });
+  $('btnStravaRe').addEventListener('click', function () { var o = saved(); if (!o) { if (rel() !== null) opt.auth(); else expired(); return; } send(this, { token: o.t }); }); // 끊은 뒤 다시 불러오기는 스트라바 승인부터
+  $('btnStravaOut').addEventListener('click', function () { keep(null); rel(null); opt.err(''); show(); });
   show();
-  return { code: function (c) { keep(null); show(); return send($('btnStrava'), { code: c }); }, token: function () { var o = saved(); return o ? o.t : null; } };
+  return { code: function (c) { keep(null); rel(null); show(); return send($('btnStrava'), { code: c }); }, token: function () { var o = saved(); return o ? o.t : null; } };
 };
 
 /* 사용량 집계(stat.js)는 모든 화면이 함께 쓰는 이 파일에서 불러옴. 베타와 로컬에서는 세지 않음 */
