@@ -107,7 +107,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .authorRow .rm-author{border:0;padding:0;margin:0}
 .wbig{font:400 44px/0.9 RMAnton,Impact,sans-serif;letter-spacing:0;margin:18px 0 6px;white-space:nowrap;display:block;width:100%}
 .wsub{font-size:13px;color:var(--mute);line-height:1.55;margin:0 0 6px}
-.stage{padding:0;border:0;background:#262626;display:block;position:relative}
+.stage{padding:0;border:0;background:#000000;display:block;position:relative}
 canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;margin:0 auto;cursor:pointer}
 .tbar{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
 .tbar .btn{flex:0 0 auto;min-width:96px}
@@ -253,8 +253,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
-      <button type="button" data-theme="dark" aria-pressed="true">DARK</button>
-      <button type="button" data-theme="light" aria-pressed="false">LIGHT</button>
+      <button type="button" data-theme="black" aria-pressed="true">BLACK</button>
+      <button type="button" data-theme="white" aria-pressed="false">WHITE</button>
+      <button type="button" data-theme="gray" aria-pressed="false">GRAY</button>
     </div>
   </div>
   <div class="row">
@@ -911,7 +912,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // 상태
   // =========================================================
   var variant = 0, arpMode = 'major';
-  var src = 'strava', style = 'heart', LEN = 30, theme = 'dark', vis = 'strata', melInst = 'none', back = 'cajon';
+  var src = 'strava', style = 'heart', LEN = 30, theme = 'black', vis = 'strata', melInst = 'none', back = 'cajon';
   var data = null, score = null;
   var lists = { strava: [], garmin: [], coros: [] }, picked = null, dateOverride = '';
   var actx = null, eng = null, dest = null, t0 = 0, playing = false, timer = 0, cursor = 0, onEnd = null;
@@ -1039,7 +1040,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     vg.fillStyle = TH().bg; vg.fillRect(0, 0, 1080, 1440);
     vg.drawImage(full, 0, y0, 1080, h, (1080 - w) / 2, 0, w, 1440);
   }
-  function TH() { return theme === 'dark' ? { bg: '#262626', fg: '238,238,232' } : { bg: '#E7E4DE', fg: '22,22,22' }; }
+  function TH() { return { bg: { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }[theme], fg: theme === 'white' ? '22,22,22' : '238,238,232' }; }
   var ACC = '#FC4C02';
   // 카메라 줌: (fx, fy)를 화면 (tx, ty)에 두고 Z배 확대. 끝나면 g.restore()
   function camZoom(Z, fx, fy, tx, ty) { g.save(); g.translate(tx, ty); g.scale(Z, Z); g.translate(-fx, -fy); }
