@@ -431,13 +431,14 @@ body.feLock .overlay{z-index:950}
   <div class="card">
     <label class="fld" id="titleWrap" style="margin:0 0 14px">장소 / 제목<input type="text" id="inTitle" placeholder="예: 북한산 둘레길, 한강 러닝"><span class="small" id="titleHint" style="display:block;margin-top:6px;font-weight:500">결과물에 표시돼요. 비워두면 그 자리에 기록한 날짜가 들어가요.</span></label>
     <div id="gfxWrap" class="hidden">
-      <h3>오브젝트</h3>
-      <div class="seg" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
+      <h3 class="gObjEl">오브젝트</h3>
+      <div class="seg gObjEl" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
         <button type="button" data-gobj="1" aria-pressed="true">MONO</button>
         <button type="button" data-gobj="2" aria-pressed="false">COLOR</button>
       </div>
-      <h3>배경</h3>
-      <div class="seg" style="margin:0" role="group" aria-label="배경 색">
+      <label class="check hidden" id="gPhotoWrap" style="margin:0 0 14px"><input type="checkbox" id="gPhoto" checked>배경에 사진/영상 쓰기</label>
+      <h3 class="gToneEl">배경</h3>
+      <div class="seg gToneEl" style="margin:0" role="group" aria-label="배경 색">
         <button type="button" data-gtone="black" aria-pressed="true">블랙</button>
         <button type="button" data-gtone="white" aria-pressed="false">화이트</button>
         <button type="button" data-gtone="gray" aria-pressed="false">그레이</button>
@@ -604,6 +605,7 @@ body.feLock .overlay{z-index:950}
 </script>
 <script src="/login.js"></script>
 <script src="kaleido.js"></script>
+<script src="board.js"></script>
 <script>
 (function () {
   'use strict';
@@ -656,9 +658,12 @@ body.feLock .overlay{z-index:950}
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
   // 사진 없이 기록만으로 완성되는 디자인 (베타 테스트, GRAPHIC 탭)
-  var GRAPHICS = [{ id: 'kaleido', name: 'KALEIDO', map: true }];
+  var GRAPHICS = [{ id: 'board', name: 'BOARD' }, { id: 'kaleido', name: 'KALEIDO', map: true }];
   var kind = 'photo';
   function isGfx() { return mode !== 'monthly' && kind === 'graphic'; }
+  function takesPhoto() { return !isGfx() || st.layout === 'board'; }                       // 사진을 넣을 수 있는 디자인
+  function usesMedia() { return !isGfx() || (st.layout === 'board' && !!media && st.gPhoto); } // 지금 사진·영상을 쓰는 중
+  function dimNow() { return st.layout === 'board' ? st.dimB : st.dim; }                     // BOARD는 글자가 많아서 더 어둡게(기본 50%)
   var TYPE_LABEL = { run: 'RUN', trail: 'TRAIL RUN', hike: 'HIKE' };
   var TYPE_KO = { run: '러닝', trail: '트레일러닝', hike: '하이킹' };
 
@@ -669,7 +674,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', gPhoto: true, dimB: 0.5, acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -841,8 +846,8 @@ body.feLock .overlay{z-index:950}
     if (!media) { placeholder(c, r); return; }
     var g = coverGeom(r, media.type === 'image' ? extra : 1);
     c.drawImage(exportSrc || media.el, g.x, g.y, g.w, g.h);
-    if (dim && st.dim > 0) { c.fillStyle = 'rgba(0,0,0,' + st.dim + ')'; c.fillRect(r.x, r.y, r.w, r.h); }
-    if (c === ctx) cutLastMG = { g: g, r: { x: r.x, y: r.y, w: r.w, h: r.h }, m: c.getTransform(), dim: dim ? st.dim : 0 }; // 인물 앞으로: 사진 자리 기억
+    if (dim && dimNow() > 0) { c.fillStyle = 'rgba(0,0,0,' + dimNow() + ')'; c.fillRect(r.x, r.y, r.w, r.h); }
+    if (c === ctx) cutLastMG = { g: g, r: { x: r.x, y: r.y, w: r.w, h: r.h }, m: c.getTransform(), dim: dim ? dimNow() : 0 }; // 인물 앞으로: 사진 자리 기억
   }
   var BETA = document.documentElement.classList.contains('rm-beta');
   // 베타: 크고 잘 보이는 '사진/영상 추가' 버튼 (solid=true면 뒤를 어둡게 채워서 경로 위에서도 잘 보이게)
@@ -3174,6 +3179,21 @@ body.feLock .overlay{z-index:950}
       kalR.draw(c, clamp(t / 15000, 0, 1), V, st.gObj, st.gTone); c.restore();
     }
   };
+  // BOARD: 기록을 안내판처럼 (board.js). 사진·영상 배경은 넣어도 되고 안 넣어도 됨
+  var brdR = null, brdKey = '';
+  Lay.board = {
+    still: 9000, rect: full,
+    draw: function (c, f, t, v, d) {
+      var r = current(), smp = src !== 'manual' && !record, mi = curUnit() === 'mi', P = routeNow(), hr = hrProfileNow(), ev = elevProfileNow(), w = wxNow(), tall = f.H > 500;
+      var avg = hr ? hr.reduce(function (a, q) { return a + q[1]; }, 0) / hr.length : 0, peak = ev ? Math.max.apply(null, ev.map(function (q) { return q[1]; })) : 0, wt = w && (mi ? Math.round(w.temp * 9 / 5 + 32) + '°F' : w.temp + '°C');
+      var start = /^\d{1,2}:\d{2}/.test(r.startTime || '') ? r.startTime : smp ? '06:30' : '';
+      var key = [d.ymd, d.type, d.D, d.Tm, d.E, P ? P.length + '/' + P[0][0] : 0, Math.round(avg), Math.round(peak), w ? w.code + wt : '', start, mi].join('|');
+      if (key !== brdKey) { brdKey = key; brdR = window.RMD_BOARD({ d: String(d.ymd || '2026.11.16').replace(/\./g, '-'), type: d.type, start: start, km: d.D || 0.01, sec: d.Tm, elev: d.E, wx: w ? { code: w.code, temp: wt } : null, p: P ? unitRoute(P) : null, hr: avg, peak: peak, u: { dl: mi ? 'MI' : 'KM', el: mi ? 'FT' : 'M' } }); }
+      var V = tall ? { x: 0, y: -120, w: 540, h: 960 } : { x: 0, y: 0, w: 540, h: 720 }; if (f.id === 'R') V.box = { x: 36, w: 426, y0: -2, y1: 610, foot: 640 }; // 릴스: 아래 프로필·오른쪽 버튼을 피해서
+      c.save(); c.scale(f.W / 540, f.W / 540); c.translate(0, -V.y);
+      brdR.draw(c, clamp(t / 10000, 0, 1), V, st.gTone, media && st.gPhoto ? function (x) { x.save(); x.translate(0, V.y); x.scale(540 / f.W, 540 / f.W); drawMedia(x, full(f), kenburns(t), true); x.restore(); } : null); c.restore();
+    }
+  };
   Lay.free = {
     rect: full,
     draw: function (c, f, t, v, d) {
@@ -3501,7 +3521,7 @@ body.feLock .overlay{z-index:950}
     // 화면 포인트 컬러: 기본은 네온, ACG 레이아웃에서만 오렌지
     document.documentElement.style.setProperty('--acc', isAcg() ? '#FC4C02' : '#D7FF3A');
     $('dimWrap').classList.toggle('hidden', id === 'polaroid' || id === 'scrap' || id === 'mreceipt');
-    buildSwatches();
+    buildSwatches(); kindUI();
     restartAnim();
   }
   // PHOTO ↔ GRAPHIC: GRAPHIC에서는 사진 관련 버튼을 모두 숨김
@@ -3510,9 +3530,15 @@ body.feLock .overlay{z-index:950}
     document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kind === kind ? 'true' : 'false'); });
     $('kindSeg').classList.toggle('hidden', mode === 'monthly'); $('kindNote').classList.toggle('hidden', !g);
     if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', mode === 'monthly' || g);
-    document.querySelector('.mediaBar').classList.toggle('hidden', g); $('photoCard').classList.toggle('hidden', g); $('photoNote').classList.toggle('hidden', g);
-    $('videoCard').classList.toggle('hidden', g || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
+var ph = takesPhoto(), on = usesMedia(), brd = g && st.layout === 'board';
+    document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
+    $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
+    $('kindNote').textContent = brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd); }); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
+    var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  $('gPhoto').addEventListener('change', function (e) { st.gPhoto = e.target.checked; kindUI(); restartAnim(); });
   function setKind(k) { if (k === kind) return; kind = k; buildChips(); kindUI(); setLayout(curLayouts()[0].id); updateAcgAvailability(); }
   document.querySelectorAll('[data-kind]').forEach(function (b) { b.addEventListener('click', function () { setKind(b.dataset.kind); }); });
   [['gobj', 'gObj'], ['gtone', 'gTone']].forEach(function (o) {
@@ -3547,8 +3573,7 @@ body.feLock .overlay{z-index:950}
     $('mapNote').textContent = msg;
     $('mapNote').classList.toggle('hidden', !msg || mode === 'monthly');
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
-    document.querySelector('[data-kind=graphic]').disabled = mode !== 'monthly' && !hasRoute; // 지금은 GRAPHIC이 KALEIDO 하나라 경로가 있어야 함
-    if (isGfx() && curBtn && curBtn.disabled) { setKind('photo'); return; }
+    if (isGfx() && curBtn && curBtn.disabled) { setLayout('board'); return; }
     if (isMap() && curBtn && curBtn.disabled) setLayout(/^nk/.test(st.layout) || current().type === 'run' ? 'nkN1' : 'big');
     if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : LAYOUTS[0].id); // 러닝 기록으로 돌아오면 맨 앞 레이아웃
   }
@@ -3608,7 +3633,7 @@ body.feLock .overlay{z-index:950}
   });
   $('safe').addEventListener('change', function (e) { st.safe = e.target.checked; });
   $('nkMap').addEventListener('change', function (e) { st.nkMap = e.target.checked; });
-  $('dim').addEventListener('input', function (e) { st.dim = parseFloat(e.target.value) || 0; });
+  $('dim').addEventListener('input', function (e) { st[st.layout === 'board' ? 'dimB' : 'dim'] = parseFloat(e.target.value) || 0; });
 
   // =========================================================
   // 3. 미디어 불러오기 + 제스처
@@ -3644,7 +3669,7 @@ body.feLock .overlay{z-index:950}
     }
   }
   function afterLoad() {
-    cutReset();
+    cutReset(); st.gPhoto = true; $('gPhoto').checked = true; kindUI();
     $('zoom').value = 1; $('btnReset').disabled = false; $('btnPick').querySelector('.lbl').textContent = '사진/영상 바꾸기';
     $('hint').textContent = '사진을 드래그해서 위치를, 두 손가락으로 크기를 맞춰보세요.';
     if (freeOpen) freeRenderPanel();
@@ -3683,7 +3708,7 @@ body.feLock .overlay{z-index:950}
     var prev = pointers.get(e.pointerId), p = toDesign(e); pointers.set(e.pointerId, p);
     if (freeMove(p)) return;
     if (cut.sel) { if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 8) tapCandidate = null; return; } // 인물 고르는 중: 사진 이동 안 함
-    if (!media || isGfx()) return;
+    if (!media || !usesMedia()) return;
     if (pointers.size === 1) { pan(p.x - prev.x, p.y - prev.y); if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 4) tapCandidate = null; }
     else if (pointers.size === 2 && pinchStart) {
       var a = Array.from(pointers.values());
@@ -3702,7 +3727,7 @@ body.feLock .overlay{z-index:950}
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('wheel', function (e) { if (!media || isGfx()) return; e.preventDefault(); view.zoom *= Math.exp(-e.deltaY * 0.0015); clampView(); $('zoom').value = view.zoom; }, { passive: false });
+  canvas.addEventListener('wheel', function (e) { if (!media || !usesMedia()) return; e.preventDefault(); view.zoom *= Math.exp(-e.deltaY * 0.0015); clampView(); $('zoom').value = view.zoom; }, { passive: false });
 
   // =========================================================
   // 4. 저장
@@ -3872,7 +3897,7 @@ body.feLock .overlay{z-index:950}
   }
   async function exportFrames(vcfg, audio, opt) {
     opt = opt || {};
-    var M = window.Mp4Muxer, W = canvas.width, H = canvas.height, isVid = !isGfx() && !!media && media.type === 'video';
+    var M = window.Mp4Muxer, W = canvas.width, H = canvas.height, isVid = usesMedia() && !!media && media.type === 'video';
     var muxer = new M.Muxer({
       target: new M.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset',
       video: { codec: 'avc', width: W, height: H, frameRate: FPS },
@@ -3958,7 +3983,7 @@ body.feLock .overlay{z-index:950}
     if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     var vcfg = await pickVideoConfig(canvas.width, canvas.height);
     if (!vcfg) { recordRealtime(); return; }
-    var isVid = !isGfx() && !!media && media.type === 'video', wantAudio = isVid && $('withAudio').checked;
+    var isVid = usesMedia() && !!media && media.type === 'video', wantAudio = isVid && $('withAudio').checked;
     busyText.textContent = '영상 만드는 중… 잠시만 기다려주세요'; busyProg.style.width = '0%';
     busy.classList.remove('hidden'); cancelled = false;
     try {
@@ -3995,7 +4020,7 @@ body.feLock .overlay{z-index:950}
     try { await document.fonts.ready; } catch (e) {}
     hideGuides = true; exporting = true; exportT0 = 0; cancelled = false;
     render(0);
-    var stream = canvas.captureStream(30), isVid = !isGfx() && !!media && media.type === 'video';
+    var stream = canvas.captureStream(30), isVid = usesMedia() && !!media && media.type === 'video';
     if (isVid && $('withAudio').checked) {
       try {
         if (!media.audio) { var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), s = ac.createMediaElementSource(media.el), dest = ac.createMediaStreamDestination(); s.connect(dest); media.audio = { ac: ac, dest: dest }; }
