@@ -241,7 +241,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
     </div>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
-    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
+    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, STICKER, REPORT만 만들 수 있어요. 실내 기록이거나 가민에서 코스를 받지 못한 경우예요.</p>
 
     <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
     <div id="tplBox">
@@ -310,6 +310,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="peaks.js"></script>
 <script src="routes.js"></script>
 <script src="play.js"></script>
+<script src="next.js"></script>
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script>
@@ -362,7 +363,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   });
 
-  function cacheKey(src) { return 'rmw3_' + src + '_' + state.year; }
+  function cacheKey(src) { return (src === 'garmin' ? 'rmw4g_' : 'rmw3_') + src + '_' + state.year; }
   function tryCache() {
     try {
       var c = JSON.parse(sessionStorage.getItem(cacheKey(state.src)) || 'null');
@@ -370,15 +371,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     } catch (e) {}
     return false;
   }
-  function busy(btn, on, label) { btn.disabled = on; btn.textContent = on ? K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : label; }
+  function busy(btn, on, label, slow) { btn.disabled = on; btn.textContent = on ? slow ? K('기록과 코스를 불러오는 중… (최대 1분)', 'Loading activities and routes… (up to 1 min)') : K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : label; }
 
   // 로그인·인증번호·완료 표시는 login.js (세 소스가 같은 화면을 씀)
   var btnText = { btnMfa: ['인증하고 불러오기', 'Verify and load'], btnGarmin: ['가민 1년 기록 불러오기', 'Load a year from Garmin'], btnCoros: ['코로스 1년 기록 불러오기', 'Load a year from COROS'],
     btnStrava: ['스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year'], btnStravaRe: ['스트라바 1년 기록 불러오기', 'Load a year from Strava'] };
   btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
   function loginOpt(source, more) {
-    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year, routes: true, rides: true }; },
-      busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id])); }, done: function (json) { setRecords(json, true); } }, more);
+    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return Object.assign({ source: source, year: state.year, routes: true, rides: true }, source === 'garmin' ? { garminRoutes: true } : {}); } /* 가민 코스를 달마다 긴 기록 3개씩 */,
+      busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id]), source === 'garmin'); }, done: function (json) { setRecords(json, true); } }, more);
   }
   window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin' }));
   window.RM_LOGIN(loginOpt('coros', { id: 'c', btn: 'Coros' }));
@@ -415,7 +416,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (json.name && !$('who').value) $('who').value = json.name;
     var n = { run: 0, trail: 0, hike: 0, ride: 0 };
     state.recs.forEach(function (r) { n[r.cat]++; });
-    state.loadedN = n; loadedText();
+    n.gps = state.src === 'garmin' ? json.data.filter(function (r) { return r.track; }).length : 0; state.loadedN = n; loadedText();
     rebuild();
   }
 
@@ -423,8 +424,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var n = state.loadedN, box = $('loaded');
     if (state.demo || !n) { box.textContent = K('지금은 예시 기록이에요. 스트라바·가민·코로스를 연결해서 내 1년 기록을 불러와주세요.', 'This is a sample year. Connect Strava, Garmin or COROS to load your own.'); return; }
     box.innerHTML = EN()
-      ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> · Ride <b>' + n.ride + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '')
-      : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b> · 자전거 <b>' + n.ride + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
+      ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> · Ride <b>' + n.ride + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '') + (n.gps ? '<br><span class="small">' + n.gps + ' Garmin routes loaded, the longest activities of each month.</span>' : '')
+      : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b> · 자전거 <b>' + n.ride + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '') + (n.gps ? '<br><span class="small">가민 코스는 달마다 긴 기록 위주로 ' + n.gps + '개를 불러왔어요.</span>' : '');
   }
   function classify(r) {
     var s = String(r.sport || '').toLowerCase();
@@ -1308,7 +1309,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
@@ -1335,7 +1336,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] ? 1 : 0]) { var f = FREE[t[0]] ? 1 : 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1357,18 +1358,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return;
     }
     var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkAny = function (make) {
-      return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make === window.RMW_PLAY ? window.RMW_ROUTES.shape(ll) : null }; }),
+      return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make !== window.RMW_ROUTES ? window.RMW_ROUTES.shape(ll) : null }; }),
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
-    var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); };
+    var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var tpl = R || FREE[state.tpl] ? state.tpl : 'drop'; // 경로가 없으면(가민) DROP·BURST·REPORT만
     tplUI(tpl, !!R);
-    drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay], wrappedPages(st, opt)[0]); };
+    drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (redrawThumbs !== false) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
       paint(tc.getContext('2d'), one, tpl === 'drop' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
@@ -1628,7 +1629,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
     '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
-    '이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only DROP, BURST and REPORT are available. A full year of Garmin routes isn\u2019t supported yet.',
+    '이 기록에는 코스 경로가 없어서 DROP, BURST, STICKER, REPORT만 만들 수 있어요. 실내 기록이거나 가민에서 코스를 받지 못한 경우예요.': 'These activities have no routes, so only DROP, BURST, STICKER and REPORT are available. They were recorded indoors, or Garmin didn\u2019t return the routes.',
     '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
   var uiNodes = null;
