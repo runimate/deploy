@@ -58,9 +58,9 @@
       if (o.k === 4) { var word = o.mon ? MON[o.r.m] : km1, f = R * (o.mon ? 0.74 : 0.62); c.font = ex(100); f = Math.min(f, R * 1.95 / (c.measureText(word).width / 100)); text(c, word, 0, f * 0.35, ex(f), o.c[1], 'center'); return; }
       if (o.hero) { // 마지막 큰 스티커: 날짜 · 코스 · 거리 KM. 경로가 없으면 거리를 크게
         text(c, MON[o.r.m] + ' ' + o.r.day + ', ' + opt.year, 0, -R * 0.62, mo(R * 0.1), o.c[1], 'center');
-        var N1 = R * (o.P ? 0.27 : 0.46), base = R * (o.P ? 0.72 : 0.16); c.font = ex(100); N1 = Math.min(N1, R * (o.P ? 1.1 : 1.52) / ((c.measureText(km1).width + c.measureText(u.dl).width * 0.42) / 100 + 0.12)); var w1 = c.measureText(km1).width * N1 / 100, w2 = c.measureText(u.dl).width * N1 * 0.42 / 100, x1 = -(w1 + w2 + N1 * 0.12) / 2;
-        text(c, km1, x1, base, ex(N1), o.c[1]); text(c, u.dl, x1 + w1 + N1 * 0.12, base, ex(N1 * 0.42), o.c[1]);
-        if (o.P) { c.beginPath(); o.P.forEach(function (p, i) { var X = p[0] * R * 0.98, Y = p[1] * R * 0.98 - R * 0.05; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = o.c[1]; c.lineWidth = cl(R * 0.07, 2, 9); c.stroke(); } return;
+        var N1 = R * (o.P ? 0.3 : 0.5), base = R * (o.P ? 0.54 : 0.16); c.font = ex(100); N1 = Math.min(N1, R * (o.P ? 1.15 : 1.5) / (c.measureText(km1).width / 100));
+        text(c, km1, 0, base, ex(N1), o.c[1], 'center'); text(c, u.dl, 0, base + R * (o.P ? 0.18 : 0.26), ex(R * (o.P ? 0.13 : 0.19)), o.c[1], 'center');
+        if (o.P) { c.beginPath(); o.P.forEach(function (p, i) { var X = p[0] * R * 0.86, Y = p[1] * R * 0.86 - R * 0.13; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = o.c[1]; c.lineWidth = cl(R * 0.07, 2, 9); c.stroke(); } return;
       }
       if (!o.P) { text(c, km1, 0, R * 0.2, ex(R * 0.5), o.c[1], 'center'); return; }
       var s = R * 1.12, dy = o.tag ? -R * 0.12 : 0; c.beginPath(); o.P.forEach(function (p, i) { if (i) c.lineTo(p[0] * s, p[1] * s + dy); else c.moveTo(p[0] * s, p[1] * s + dy); }); c.strokeStyle = o.c[1]; c.lineWidth = cl(R * 0.075, 2, 9); c.stroke();

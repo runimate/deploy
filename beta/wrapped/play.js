@@ -92,7 +92,7 @@
     function newSim(V) {
       var W = V.w, L = V.x, k = 1, aim = W * (FLOOR - V.y) * 0.85, first = {};
       runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); // 그 달의 첫 공에는 월 이름
-      function size(r) { var R = cl(k, 6, W * 0.17); return r === best && opt.heroBig ? cl(R * 3.4, 84, 122) : r !== best && first[r.m] === r.i ? Math.max(23, R * 1.35) : R * (0.95 + 0.1 * rnd(r.i + 0.17)); } // 모두 같은 크기(기둥처럼 쌓이지 않게 ±5%만 흔듦), 월 이름 공만 조금 크게
+      function size(r) { var R = cl(k, 6, W * 0.17); return r === best ? cl(R * 3.6, 100, 124) : r !== best && first[r.m] === r.i ? Math.max(23, R * 1.35) : R * (0.95 + 0.1 * rnd(r.i + 0.17)); } // 모두 같은 크기(기둥처럼 쌓이지 않게 ±5%만 흔듦), 월 이름 공만 조금 크게, 마지막에 떨어지는 가장 긴 기록은 아주 크게
       for (var q = 0; q < 14; q++) { var A = 0; runs.forEach(function (r) { A += Math.PI * Math.pow(size(r), 2); }); k *= Math.sqrt(aim / A); } // 기록 수에 맞춰 화면을 꽉 채우는 크기
       var B = runs.map(function (r, j) { return { r: r, R: size(r), tag: r !== best && first[r.m] === r.i, at: r === best ? START + DRAW + 0.1 : r.at, x: 0, y: 0, vx: 0, vy: 0, a: rnd(j) * TAU, on: false }; });
       return { top: V.y, V: V.x + ',' + V.w, B: B, L: L, W: W, f: [], hit: -1, hitF: 1e9 };
@@ -104,7 +104,7 @@
       var rs = on.map(function (b) { return b.R; }).sort(function (a, b) { return a - b; }); max = rs.length ? rs[Math.floor((rs.length - 1) * 0.85)] : 1; on.forEach(function (b) { b.big = b.R > max; }); // 유난히 큰 공 15%는 모두와 비교하고, 나머지는 가까운 것끼리만
       function hit(b, o) {
         var dx = o.x - b.x, dy = o.y - b.y, rr = b.R + o.R, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) return;
-        var d = Math.sqrt(d2) || 0.01, mb = b.R * b.R * (b.r.i === best.i ? (opt.heroBig ? 3.5 : 14) : 1), mm = o.R * o.R * (o.r.i === best.i ? (opt.heroBig ? 3.5 : 14) : 1), pen = (rr - d) * 0.85, kb = mm / (mb + mm); dx /= d; dy /= d; b.x -= dx * pen * kb; b.y -= dy * pen * kb; o.x += dx * pen * (1 - kb); o.y += dy * pen * (1 - kb);
+        var d = Math.sqrt(d2) || 0.01, mb = b.R * b.R * (b.r.i === best.i ? 3.5 : 1), mm = o.R * o.R * (o.r.i === best.i ? 3.5 : 1), pen = (rr - d) * 0.85, kb = mm / (mb + mm); dx /= d; dy /= d; b.x -= dx * pen * kb; b.y -= dy * pen * kb; o.x += dx * pen * (1 - kb); o.y += dy * pen * (1 - kb);
         if (S.hit < 0 && (b.r.i === best.i || o.r.i === best.i)) S.hit = n;
       }
       for (var s = 0; s < sub; s++) {
@@ -121,11 +121,11 @@
         }
         on.forEach(function (b) { b.vx = (b.x - b.ox) / h * 0.9985; b.vy = (b.y - b.oy) / h * 0.9985; var v = Math.hypot(b.vx, b.vy); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; } if (v < 9) { b.vx *= 0.8; b.vy *= 0.8; } b.a += (b.x - b.ox) / b.R; });
       }
-      if (S.hit === n && S.hitF > n) { S.hitF = n; on.forEach(function (b, j) { if (b.r.i === best.i) { b.vy = opt.heroBig ? 420 : 700; return; } var q = 1 - cl(Math.abs(b.x - (S.L + S.W / 2)) / S.W); b.vy -= 260 + 900 * q * (0.35 + rnd(j + 0.33)); b.vx += (b.x - S.L - S.W / 2) * 1.1 * rnd(j + 0.6); }); }
+      if (S.hit === n && S.hitF > n) { S.hitF = n; on.forEach(function (b, j) { if (b.r.i === best.i) { b.vy = 420; return; } var q = 1 - cl(Math.abs(b.x - (S.L + S.W / 2)) / S.W); b.vy -= 260 + 900 * q * (0.35 + rnd(j + 0.33)); b.vx += (b.x - S.L - S.W / 2) * 1.1 * rnd(j + 0.6); }); }
       var out = new Float32Array(B.length * 3); B.forEach(function (b, j) { out[j * 3] = b.on ? b.x : NaN; out[j * 3 + 1] = b.y; out[j * 3 + 2] = b.a; }); S.f[n] = out;
     }
     function simFor(V) {
-      var id = 'month' + (opt.heroBig ? 'B' : '') + V.y + ',' + V.w + '|' + N + '|' + km + '|' + sec; // 썸네일·미리보기·저장이 같은 계산을 나눠 씀
+      var id = 'month' + V.y + ',' + V.w + '|' + N + '|' + km + '|' + sec; // 썸네일·미리보기·저장이 같은 계산을 나눠 씀
       if (!SIMS[id]) { var ks = Object.keys(SIMS); if (ks.length > 2) delete SIMS[ks[0]]; SIMS[id] = newSim(V); }
       return SIMS[id];
     }
@@ -147,6 +147,11 @@
         var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r.i === best.i; // 트레일·하이킹·자전거는 어두운 공
         c.save(); c.translate(x, y); var tint = MONTH[b.r.m], line = hero || dark(tint) ? '#FFFFFF' : '#111111'; c.fillStyle = hero ? OR : tint; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
         c.rotate(F[j * 3 + 2]); if (b.tag) { c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); c.font = ex(100); var f = b.R * 1.62 / (c.measureText(MON[b.r.m]).width / 100); text(c, MON[b.r.m], 0, f * 0.36, ex(f), line, 'center'); c.restore(); return; }
+        if (hero) { // 마지막 큰 공: 날짜 · 코스 · 거리 · KM. 경로가 없으면 거리를 크게
+          c.rotate(-F[j * 3 + 2] + 0.2 * Math.sin(F[j * 3 + 2])); var R = b.R, hp = b.r.p, hk = (b.r.km * u.d).toFixed(1), base = R * (hp ? 0.52 : 0.16); c.font = ex(100); var hf = Math.min(R * (hp ? 0.32 : 0.5), R * (hp ? 1.2 : 1.5) / (c.measureText(hk).width / 100));
+          text(c, MON[b.r.m] + ' ' + b.r.day + ', ' + opt.year, 0, -R * 0.62, mo(R * 0.12), line, 'center'); text(c, hk, 0, base, ex(hf), line, 'center'); text(c, u.dl, 0, base + R * (hp ? 0.2 : 0.27), ex(R * (hp ? 0.145 : 0.19)), line, 'center');
+          if (hp) { c.beginPath(); (b.q || (b.q = thin(hp, 120))).forEach(function (q, i) { var X = q[0] * R * 0.88, Y = q[1] * R * 0.88 - R * 0.14; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = line; c.lineWidth = R * 0.055; c.stroke(); } c.restore(); return;
+        }
         if (!b.r.p) { // 경로가 없는 기록(가민)은 그날 거리를 작게
           c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); var kn = (b.r.km * u.d).toFixed(1); c.font = ex(100); var fk = Math.min(b.R * 0.5, b.R * 1.25 / (c.measureText(kn).width / 100)); text(c, kn, 0, fk * 0.36, ex(fk), line, 'center'); c.restore(); return;
         }
