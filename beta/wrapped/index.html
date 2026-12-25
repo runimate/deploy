@@ -138,6 +138,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .sv:active{background:#111;color:#EFEBE3}
 .rm-thumbs #tplChips{gap:6px;padding-right:0;-webkit-mask-image:none;mask-image:none}
 .rm-thumbs #tplChips button{flex:1 1 0;min-width:0;padding:3px 3px 6px;font-size:clamp(8px,2.35vw,10px);letter-spacing:0;overflow:hidden}
+#sportSeg button{flex:1 1 auto;padding-left:6px;padding-right:6px}
 .stageIn{position:relative;line-height:0}
 .stageIn canvas{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;cursor:pointer}
 #fontChips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -226,8 +227,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <p class="err hidden" id="err"></p>
     <div class="seg hidden" role="group" aria-label="합산 종목" id="sportSeg" style="margin:12px 0 0">
       <button type="button" data-sport="all" aria-pressed="false">ALL</button>
-      <button type="button" data-sport="runtrail" aria-pressed="true">RUN + TRAIL</button>
+      <button type="button" data-sport="runtrail" aria-pressed="true">RUN+T-RUN</button>
       <button type="button" data-sport="hike" aria-pressed="false">HIKE</button>
+      <button type="button" data-sport="ride" aria-pressed="false">RIDE</button>
     </div>
     <div class="sel" id="loaded"></div>
   </div>
@@ -358,7 +360,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     });
   });
 
-  function cacheKey(src) { return 'rmw2_' + src + '_' + state.year; }
+  function cacheKey(src) { return 'rmw3_' + src + '_' + state.year; }
   function tryCache() {
     try {
       var c = JSON.parse(sessionStorage.getItem(cacheKey(state.src)) || 'null');
@@ -373,7 +375,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     btnStrava: ['스트라바 연결하고 1년 기록 불러오기', 'Connect Strava and load a year'], btnStravaRe: ['스트라바 1년 기록 불러오기', 'Load a year from Strava'] };
   btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
   function loginOpt(source, more) {
-    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year, routes: true }; },
+    return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return { source: source, year: state.year, routes: true, rides: true }; },
       busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id])); }, done: function (json) { setRecords(json, true); } }, more);
   }
   window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin' }));
@@ -402,12 +404,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var got = (json.data || []).map(function (r) { r.cat = classify(r); return r; }).filter(function (r) { return r.cat; });
     if (!got.length) { loadDemo(); showErr(K(state.year + '년 기록이 없어요.', 'No activities in ' + state.year + '.')); return; }
     state.recs = got; state.demo = false;
+    // 고른 종목에 기록이 하나도 없으면 기록이 있는 종목으로 (자전거만 타는 사람은 바로 RIDE)
+    if (!pick('wrapped', state.sport).length) state.sport = ['runtrail', 'ride', 'hike'].filter(function (s) { return pick('wrapped', s).length; })[0];
     document.querySelectorAll('[data-sport]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.sport === state.sport ? 'true' : 'false'); });
     $('sportSeg').classList.toggle('hidden', state.kind === 'acg');
     state.units = json.units === 'mi' ? 'mi' : 'km';
     state.partialMap = !!json.partialMap;
     if (json.name && !$('who').value) $('who').value = json.name;
-    var n = { run: 0, trail: 0, hike: 0 };
+    var n = { run: 0, trail: 0, hike: 0, ride: 0 };
     state.recs.forEach(function (r) { n[r.cat]++; });
     state.loadedN = n; loadedText();
     rebuild();
@@ -417,11 +421,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var n = state.loadedN, box = $('loaded');
     if (state.demo || !n) { box.textContent = K('지금은 예시 기록이에요. 스트라바·가민·코로스를 연결해서 내 1년 기록을 불러와주세요.', 'This is a sample year. Connect Strava, Garmin or COROS to load your own.'); return; }
     box.innerHTML = EN()
-      ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '')
-      : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
+      ? '<b>' + state.year + '</b> · Run <b>' + n.run + '</b> · Trail <b>' + n.trail + '</b> · Hike <b>' + n.hike + '</b> · Ride <b>' + n.ride + '</b> activities loaded.' + (state.partialMap ? '<br><span class="small">For COROS, the region map uses recent and mountain activities.</span>' : '')
+      : '<b>' + state.year + '</b> · 러닝 <b>' + n.run + '</b> · 트레일러닝 <b>' + n.trail + '</b> · 하이킹 <b>' + n.hike + '</b> · 자전거 <b>' + n.ride + '</b>개 기록을 불러왔어요.' + (state.partialMap ? '<br><span class="small">코로스는 지역 지도를 최근 기록과 산 기록 위주로 계산해요.</span>' : '');
   }
   function classify(r) {
     var s = String(r.sport || '').toLowerCase();
+    if (/ride|cycl|bik|bmx|velomobile/.test(s)) return 'ride'; // 산악자전거(mountain)가 하이킹으로 가지 않게 먼저 확인
     if (s.indexOf('hik') !== -1 || s.indexOf('mountain') !== -1) return 'hike';
     if (s.indexOf('trail') !== -1 || s.indexOf('ultra') !== -1) return 'trail';
     if (s.indexOf('run') !== -1) return r.km >= ULTRA_KM ? 'trail' : 'run';
@@ -564,16 +569,17 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function pick(kind, sport) {
     return state.recs.filter(function (r) {
       if (kind === 'acg') return r.cat === 'trail' || r.cat === 'hike';
-      if (sport === 'runtrail') return r.cat !== 'hike';
-      if (sport === 'hike') return r.cat === 'hike';
+      if (sport === 'runtrail') return r.cat === 'run' || r.cat === 'trail';
+      if (sport === 'hike' || sport === 'ride') return r.cat === sport;
       return true;
     });
   }
 
   function stats(recs) {
     var st = { n: recs.length, km: 0, sec: 0, elev: 0, months: new Array(12).fill(0), days: {}, hours: new Array(24).fill(0), wd: new Array(7).fill(0),
-      prov: {}, provN: 0, maxEl: null, maxElDate: '', starts: [] };
+      prov: {}, provN: 0, maxEl: null, maxElDate: '', starts: [], rides: 0 };
     recs.forEach(function (r) {
+      if (r.cat === 'ride') st.rides++;
       st.km += r.km; st.sec += r.sec; st.elev += r.elev;
       var m = +r.d.slice(5, 7) - 1; st.months[m] += r.km;
       st.days[r.d] = (st.days[r.d] || 0) + r.km;
@@ -637,7 +643,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       var enA = { '새벽형': 'EARLY BIRD', '아침형': 'MORNING', '한낮형': 'MIDDAY', '퇴근형': 'AFTER-WORK', '저녁형': 'EVENING', '심야형': 'NIGHT OWL' };
       var enD = { '새벽형': 'before sunrise', '아침형': 'in the morning', '한낮형': 'at midday', '퇴근형': 'right after work', '저녁형': 'in the evening', '심야형': 'late at night' };
       var dayEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-      return { a: enA[best[0]], b: (wkend >= 0.4 ? 'WEEKEND ' : 'WEEKDAY ') + (who === '하이커' ? 'HIKER' : 'RUNNER'), pct: Math.round(best[1] / tot * 100), desc: enD[best[0]], topDay: dayEn[topDay], range: best[2] };
+      return { a: enA[best[0]], b: (wkend >= 0.4 ? 'WEEKEND ' : 'WEEKDAY ') + ({ '하이커': 'HIKER', '라이더': 'RIDER', '운동러': 'ATHLETE' }[who] || 'RUNNER'), pct: Math.round(best[1] / tot * 100), desc: enD[best[0]], topDay: dayEn[topDay], range: best[2] };
     }
     var dayKo = ['월', '화', '수', '목', '금', '토', '일'];
     return { a: best[0], b: (wkend >= 0.4 ? '주말 ' : '평일 ') + who, pct: Math.round(best[1] / tot * 100), desc: desc, topDay: dayKo[topDay] + '요일', range: best[2] };
@@ -796,10 +802,16 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   function fitPx(c, s, fontFn, maxW, maxPx) { var w = TW(c, s, fontFn(100)); return Math.min(maxPx, 100 * maxW / Math.max(1, w)); }
 
+  // 종목별 문장. all은 러닝·하이킹·자전거가 섞이므로 '움직였어요'
+  var WORDS = {
+    runtrail: { noun: '러너', verb: '달렸어요', adj: '달린', act: '달리기', title: '런말정산', enTitle: 'Run Wrapped', inWhat: 'IN RUNNING', cnt: 'RUNS', type: 'RUNNER', acts: 'runs', did: 'I ran', dist: 'ran ', dur: 'ran for ' },
+    hike: { noun: '하이커', verb: '걸었어요', adj: '걸은', act: '산행', title: '런말정산', enTitle: 'Run Wrapped', inWhat: 'IN HIKING', cnt: 'HIKES', type: 'HIKER', acts: 'hikes', did: 'I hiked', dist: 'hiked ', dur: 'hiked for ' },
+    ride: { noun: '라이더', verb: '달렸어요', adj: '달린', act: '라이딩', title: '라이딩 결산', enTitle: 'Ride Wrapped', inWhat: 'IN RIDING', cnt: 'RIDES', type: 'RIDER', acts: 'rides', did: 'I rode', dist: 'rode ', dur: 'rode for ' },
+    all: { noun: '운동러', verb: '움직였어요', adj: '움직인', act: '운동', title: '런말정산', enTitle: 'Run Wrapped', inWhat: 'IN MOTION', cnt: 'ACTIVITIES', type: 'ATHLETE', acts: 'activities', did: 'I was active', dist: 'covered ', dur: 'moved for ' }
+  };
   function wrappedPages(st, opt) {
     var u = U(), who = opt.who, yr = state.year, pages = [];
-    var noun = opt.sport === 'hike' ? '하이커' : '러너', verb = opt.sport === 'hike' ? '걸었어요' : '달렸어요';
-    var inWhat = opt.sport === 'hike' ? 'IN HIKING' : opt.sport === 'all' ? 'IN MOTION' : 'IN RUNNING';
+    var w = WORDS[opt.sport] || WORDS.runtrail, noun = w.noun, verb = w.verb, inWhat = w.inWhat;
     var korSet = provList(st), total = 8 - (korSet.length ? 0 : 1);
     var idx = function (n) { return String(n).padStart(2, '0') + '/' + String(total).padStart(2, '0'); };
 
@@ -813,12 +825,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       c.font = NFont(px); var asc = c.measureText(ys).actualBoundingBoxAscent || px * 0.72;
       var base = V.y + V.h + 22, dy = (1 - E(p)) * 60;
       c.save(); c.globalAlpha = Math.min(1, p * 3);
-      T(c, EN() ? (who ? who + '\u2019s' : 'My') + ' Run Wrapped' : (who ? who + '의' : '나의') + ' 런말정산', 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
+      T(c, EN() ? (who ? who + '\u2019s' : 'My') + ' ' + w.enTitle : (who ? who + '의' : '나의') + ' ' + w.title, 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
       NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), -14, base + dy, px, '#FFFFFF', 566);
       c.restore();
       // 오른쪽 세로 캡션
       c.save(); c.translate(512, 92); c.rotate(Math.PI / 2);
-      T(c, 'YEAR ' + inWhat + ' — ' + st.n + (opt.sport === 'hike' ? ' HIKES' : ' RUNS') + ' — ' + f0(st.km * u.d) + ' ' + u.dl, 0, 0, MONO(10, 700), 'rgba(255,255,255,0.85)', 'left', 1);
+      T(c, 'YEAR ' + inWhat + ' — ' + st.n + ' ' + w.cnt + ' — ' + f0(st.km * u.d) + ' ' + u.dl, 0, 0, MONO(10, 700), 'rgba(255,255,255,0.85)', 'left', 1);
       c.restore();
     });
 
@@ -901,12 +913,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       } else if (VAR === 'C') {
         // C: 비유 문장이 크게, 그 아래 실제 기록을 작게
         // 영어: 서울–부산·롯데타워 대신 누구나 아는 마라톤(42.195km)·에펠탑(330m)
-        var mar = st.km / 42.195, eif = st.elev / 330, hk = opt.sport === 'hike';
+        var mar = st.km / 42.195, eif = st.elev / 330;
         var nm = mar >= 10 ? f0(mar * E(p)) : (mar * E(p)).toFixed(1), ne = f0(eif * E(p));
         var C = EN() ? [
-          [[[hk ? 'hiked ' : 'ran ', fg], [nm, OR, 1], [' marathons,', fg]], 'DISTANCE', sDist, u.dl],
+          [[[w.dist, fg], [nm, OR, 1], [' marathons,', fg]], 'DISTANCE', sDist, u.dl],
           [[['climbed ', fg], [ne, OR, 1], [' Eiffel Towers,', fg]], 'ELEV. GAIN', sElev, u.el],
-          [[[hk ? 'hiked for ' : 'ran for ', fg], [n3, OR, 1], [' movies\u2019 time', fg]], 'TIME', sTime, 'H']
+          [[[w.dur, fg], [n3, OR, 1], [' movies\u2019 time', fg]], 'TIME', sTime, 'H']
         ] : [
           [[['서울–부산을 ', fg], [n1, OR, 1], ['번 왕복하고', fg]], 'DISTANCE', sDist, u.dl],
           [[['롯데타워를 ', fg], [n2, OR, 1], ['번 오르고', fg]], 'ELEV. GAIN', sElev, u.el],
@@ -937,7 +949,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           [sElev, u.el, [['롯데타워 ', fg], [n2, OR, 1], ['번 오르기', fg]]],
           [sTime, 'HOURS', [['영화 ', fg], [n3, OR, 1], ['편의 시간', fg]]]
         ];
-        T(c, '올해 ' + verb.replace('렸어요', '린').replace('었어요', '은') + ' 기록', 32, 104, F(900, 24, true), fg, 'left', -0.6);
+        T(c, '올해 ' + w.adj + ' 기록', 32, 104, F(900, 24, true), fg, 'left', -0.6);
         B.forEach(function (k, i) {
           var a = fade(i * 1.4), y = 150 + i * 176;
           c.save(); c.globalAlpha = a;
@@ -967,7 +979,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       edHead(c, '03', 'MONTH BY MONTH', INK);
       var KF9 = F(900, 40, true);
       var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      T(c, K('가장 많이 ' + verb.replace('었어요', '은').replace('렸어요', '린') + ' 달은', 'My biggest month'), 32, 118, KF9, INK, 'left', -1.2);
+      T(c, K('가장 많이 ' + w.adj + ' 달은', 'My biggest month'), 32, 118, KF9, INK, 'left', -1.2);
       T(c, K((mi + 1) + '월이었어요', 'was ' + MON_EN[mi]), 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       var base = 586, gw = 476, bw = 10, step = (gw - bw) / 11, MON = 'JFMAMJJASOND';
       mv.forEach(function (v, i) {
@@ -992,13 +1004,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       bg(c, '#0E0E0E'); edHead(c, '04', st.dayList.length + ' DAYS', '#FFFFFF');
       var KF9 = F(900, 40, true);
       if (EN()) {
-        rich(c, [[(opt.sport === 'hike' ? 'I hiked on ' : 'I ran on '), '#FFFFFF'], [st.activeDays + ' days', OR]], 32, 118, KF9);
+        rich(c, [[w.did + ' on ', '#FFFFFF'], [st.activeDays + ' days', OR]], 32, 118, KF9);
         T(c, 'out of ' + st.dayList.length, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       } else {
         rich(c, [['1년 중 ', '#FFFFFF'], [st.activeDays + '일', OR], ['을', '#FFFFFF']], 32, 118, KF9);
         T(c, verb, 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       }
-      var th = u.mi ? [3, 6] : [5, 10], cols = ['#1E1E1E', '#6B2A0E', '#B5400A', OR];
+      var th = opt.sport === 'ride' ? (u.mi ? [12, 30] : [20, 50]) : u.mi ? [3, 6] : [5, 10], cols = ['#1E1E1E', '#6B2A0E', '#B5400A', OR];
       var colOf = function (km) { if (!km) return cols[0]; var d = km * u.d; return d < th[0] ? cols[1] : d < th[1] ? cols[2] : cols[3]; };
       var y0 = 222, lx = 32, gx = 62, cell = (508 - gx + 2) / 31, MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], di = 0;
       for (var m = 0; m < 12; m++) {
@@ -1025,17 +1037,17 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 
     // 05 러너 타입: 종이 바탕, 큰 한 단어 + 24시간 다이얼
     pages.push(function (c, p) {
-      bg(c, PAPER); edHead(c, '05', (opt.sport === 'hike' ? 'HIKER' : 'RUNNER') + ' TYPE', INK);
+      bg(c, PAPER); edHead(c, '05', w.type + ' TYPE', INK);
       var rt = runnerType(st, noun);
       var px = fitPx(c, rt.a, function (s) { return F(900, s, true); }, 476, 150);
       T(c, rt.a, 26, 76 + px * 0.95, F(900, px, true), OR, 'left', -px * 0.04);
       var y2 = 76 + px * 0.95 + 60;
       T(c, rt.b, 32, y2, F(900, 48, true), INK, 'left', -1.4);
       if (EN()) {
-        T(c, rt.pct + '% of my ' + (opt.sport === 'hike' ? 'hikes' : 'runs') + ' started ' + rt.desc + ',', 32, y2 + 36, F(500, 15, true), INK);
+        T(c, rt.pct + '% of my ' + w.acts + ' started ' + rt.desc + ',', 32, y2 + 36, F(500, 15, true), INK);
         T(c, 'and ' + rt.topDay + ' was my busiest day.', 32, y2 + 58, F(500, 15, true), INK);
       } else {
-        T(c, (opt.sport === 'hike' ? '산행' : '달리기') + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
+        T(c, w.act + '의 ' + rt.pct + '%를 ' + rt.desc + ' 시작했고,', 32, y2 + 36, F(500, 15, true), INK);
         T(c, rt.topDay + '에 가장 많이 ' + verb + '.', 32, y2 + 58, F(500, 15, true), INK);
       }
       // 24시간 다이얼
@@ -1069,7 +1081,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       bg(c, '#0E0E0E'); edHead(c, '06', 'TERRITORY', '#FFFFFF');
       var KF9 = F(900, 40, true);
       if (EN()) {
-        rich(c, [[(opt.sport === 'hike' ? 'I hiked in ' : 'I ran in '), '#FFFFFF'], [korSet.length + (korSet.length > 1 ? ' provinces' : ' province'), OR]], 32, 118, KF9);
+        rich(c, [[w.did + ' in ', '#FFFFFF'], [korSet.length + (korSet.length > 1 ? ' provinces' : ' province'), OR]], 32, 118, KF9);
         T(c, 'of Korea this year', 32, 166, KF9, '#FFFFFF', 'left', -1.2);
       } else {
         rich(c, [['올해 ', '#FFFFFF'], [korSet.length + '개 시·도', OR], ['에서', '#FFFFFF']], 32, 118, KF9);
@@ -1104,7 +1116,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       T(c, laps >= 1 ? K('지구 ' + laps.toFixed(1) + '바퀴', laps.toFixed(1) + '× AROUND THE EARTH') : rtl, 508, dy0 + 21, F(700, 13, true), INK, 'right');
       var e = NUM(c, f0(st.km * u.d * E(p)), 28, dy0 + 112, 100, INK, 400); T(c, u.dl, e + 8, dy0 + 112, MONO(14, 700), INK);
       var rt = runnerType(st, noun);
-      var rows = [[opt.sport === 'hike' ? 'HIKES' : 'RUNS', f0(st.n), 0], ['TIME', hms(st.sec), 0], ['AVG. PACE', pace(st.sec / (st.km * u.d)) + '/' + u.dl, 0],
+      // 자전거가 섞이면 페이스 대신 시속
+      var rows = [[w.cnt, f0(st.n), 0], ['TIME', hms(st.sec), 0], st.rides ? ['AVG. SPEED', (st.km * u.d / (st.sec / 3600 || 1)).toFixed(1) + (u.mi ? 'MPH' : 'KM/H'), 0] : ['AVG. PACE', pace(st.sec / (st.km * u.d)) + '/' + u.dl, 0],
         ['ELEV. GAIN', '+' + f0(st.elev * u.e) + u.el, 0], ['TYPE', rt.a + ' ' + rt.b, 1], [korSet.length ? 'TERRITORY' : 'ACTIVE DAYS', korSet.length ? korSet.length + K('/17 시·도', '/17 PROV.') : st.activeDays + K('일', ' DAYS'), 1]];
       var ty = dy0 + 132, rh = Math.min(48, (690 - ty) / 3);
       rows.forEach(function (r, i) {
@@ -1341,8 +1354,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return;
     }
     var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkRoutes = function () {
-      return window.RMW_ROUTES(recs.map(function (r) { return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ll: r.track || (r.poly ? decodePoly(r.poly) : null) }; }),
-        { u: U(), noun: state.sport === 'hike' ? 'hikes' : state.sport === 'all' ? 'activities' : 'runs', lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
+      return window.RMW_ROUTES(recs.map(function (r) { return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', ll: r.track || (r.poly ? decodePoly(r.poly) : null) }; }),
+        { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var tpl = R ? state.tpl : 'report'; // 경로가 없으면 REPORT만

@@ -2,7 +2,7 @@
    사용: var R = RMW_ROUTES(기록들, { u: 단위, noun: 'runs', lastMonth: 11, year: 2026 });
         R.count = 경로가 있는 기록 수
         R.draw(c, p, V, style, light)  p: 0~1, style: 'stack' STACK(겹치기) | 'months' INCURSION(열두 달 → 지구) | 'sheet' GLYPH(글자처럼) | 'rush' WARP(뚫고 달리기)
-   기록: { d:'2026-03-05', t:'06:10', km, sec, elev, ll:[[위도,경도],...] 또는 null }
+   기록: { d:'2026-03-05', t:'06:10', km, sec, elev, ride:true(자전거), ll:[[위도,경도],...] 또는 null }
    좌표는 다른 장과 같은 540 기준. 거리 숫자와 단위(KM)는 EX, 나머지 글자는 REPORT와 같은 Space Mono. */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
 
   window.RMW_ROUTES = function (recs, opt) {
     var u = opt.u, runs = recs.map(function (r) {
-      return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: r.sec, elev: r.elev, p: r.p || shape(r.ll) };
+      return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, p: r.p || shape(r.ll) };
     }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, geo = [], perM = new Array(12).fill(0);
     // 처음엔 하나씩, 가운데는 빠르게, 끝에서 다시 천천히
@@ -223,8 +223,8 @@
         // 코스 수에 맞춰 칸 수를 정함
         var AW = 476, AH = 470, cols = Math.max(4, Math.ceil(Math.sqrt(G * AW / AH))), cs = AW / cols, rows = Math.ceil(G / cols), rh = Math.min(cs, AH / rows), lw = cl(cs / 28, 0.7, 2.6);
         var pos = function (n) { return [32 + cs * (n % cols + 0.5), 70 + rh * (Math.floor(n / cols) + 0.5)]; };
-        var size = function (r) { return Math.min(cs, rh) * (0.55 + 0.45 * Math.sqrt(cl((r.km - 4) / 22))); };
-        while (done < G && geo[done].at + LIVE <= t) { q = geo[done]; var b = pos(done); ink(layer('all', 540, 640), q, b[0], b[1], size(q), q.km >= 21 || q === best ? OR : FG, 1, lw); done++; }
+        var size = function (r) { return Math.min(cs, rh) * (0.55 + 0.45 * Math.sqrt(r.ride ? cl((r.km - 15) / 85) : cl((r.km - 4) / 22))); };
+        while (done < G && geo[done].at + LIVE <= t) { q = geo[done]; var b = pos(done); ink(layer('all', 540, 640), q, b[0], b[1], size(q), q.km >= (q.ride ? 100 : 21) || q === best ? OR : FG, 1, lw); done++; }
         if (layers.all) c.drawImage(layers.all.canvas, 0, 0, 540, 640);
         for (j = 0; j < g; j++) { q = (t - geo[j].at) / LIVE; if (q < 1 + COOL / LIVE) { var d = pos(j); glow(c, geo[j], d[0], d[1], size(geo[j]) * (q < 1 ? 1 + 1.4 * (1 - eo(q)) : 1), q < 1 ? eo(q * 1.3) : 1, q < 1 ? 1 : fade(q), lw * 1.2, light); } }
         headR = i < N ? (i ? MON[r.m] + ' ' + r.day : '') : range;
