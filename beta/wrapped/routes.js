@@ -41,6 +41,13 @@
     return [x + e[0] * s, y + e[1] * s];
   }
 
+  function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
+  // 맨 아래 한 줄: 횟수 · 시간 · 획득고도 · RUNIMATE® (모든 템플릿 공통, 양 끝에 맞춰 고르게)
+  function foot(c, list, color) {
+    list = list.concat('RUNIMATE\u00AE'); var px = 14, w, sum; do { c.font = mo(px); w = list.map(function (s) { return c.measureText(s).width; }); sum = w.reduce(function (a, b) { return a + b; }, 0); } while (sum > 476 - 14 * (list.length - 1) && --px > 9);
+    var x = 32, gap = (476 - sum) / (list.length - 1); list.forEach(function (s, i) { text(c, s, x, 692, mo(px), color); x += w[i] + gap; });
+  }
+
   window.RMW_ROUTES = function (recs, opt) {
     var u = opt.u, runs = recs.map(function (r) {
       return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, p: r.p || shape(r.ll) };
@@ -254,11 +261,10 @@
       // 단위는 숫자가 다 올라간 뒤에 스며들듯 나타남
       var ka = N ? cl((t - runs[N - 1].at - 0.4) / 0.7) : 1;
       if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka * ka * (3 - 2 * ka); text(c, u.dl, kx, 652, ex(px * KM), FG); c.globalAlpha = 1; }
-      text(c, i + ' ' + opt.noun.toUpperCase(), 32, 692, mo(14), FG); text(c, n0(secN / 3600) + ' HOURS', 270, 692, mo(14), FG, 'center'); text(c, '+' + n0(elN * u.e) + ' ' + u.el, 508, 692, mo(14), FG, 'right');
+      foot(c, [i + ' ' + opt.noun.toUpperCase(), n0(secN / 3600) + ' HOURS', '+' + n0(elN * u.e) + ' ' + u.el], FG);
     }
     function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl; }
-    function text(c, s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
-  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
+  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
 })();
