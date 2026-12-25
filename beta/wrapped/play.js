@@ -147,9 +147,12 @@
         var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r.i === best.i; // 트레일·하이킹·자전거는 어두운 공
         c.save(); c.translate(x, y); var tint = MONTH[b.r.m], line = hero || dark(tint) ? '#FFFFFF' : '#111111'; c.fillStyle = hero ? OR : tint; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
         c.rotate(F[j * 3 + 2]); if (b.tag) { c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); c.font = ex(100); var f = b.R * 1.62 / (c.measureText(MON[b.r.m]).width / 100); text(c, MON[b.r.m], 0, f * 0.36, ex(f), line, 'center'); c.restore(); return; }
+        if (!b.r.p) { // 경로가 없는 기록(가민)은 그날 거리를 작게
+          c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); var kn = (b.r.km * u.d).toFixed(1); c.font = ex(100); var fk = Math.min(b.R * 0.5, b.R * 1.25 / (c.measureText(kn).width / 100)); text(c, kn, 0, fk * 0.36, ex(fk), line, 'center'); c.restore(); return;
+        }
         c.strokeStyle = line; c.lineWidth = cl(b.R / 13, 0.9, 3.6);
-        var P = b.q || (b.q = b.r.p ? thin(b.r.p, Math.round(cl(b.R * 2.2, 24, 120))) : null);
-        c.beginPath(); if (P) P.forEach(function (q, i) { var X = q[0] * b.R * 1.42, Y = q[1] * b.R * 1.42; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); else { c.moveTo(0, 0); c.lineTo(0, -b.R * 0.62); } c.stroke(); c.restore();
+        var P = b.q || (b.q = thin(b.r.p, Math.round(cl(b.R * 2.2, 24, 120))));
+        c.beginPath(); P.forEach(function (q, i) { var X = q[0] * b.R * 1.42, Y = q[1] * b.R * 1.42; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); c.restore();
       });
       c.restore();
       // 숫자는 공이 떨어진 만큼. 가장 긴 기록은 부딪히는 순간 더해짐
