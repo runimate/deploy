@@ -1,4 +1,4 @@
-/* 런말정산 베타: SNOW(snow) 눈 결정 | SLAP(slap) 스티커. play.js와 같은 규격 */
+/* 런말정산 베타: SNOW(snow) 눈 결정 | STICKER(sticker) 스티커. play.js와 같은 규격 */
 (function () {
   'use strict';
   var OR = '#FC4C02', TAU = Math.PI * 2, START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END, TALL = 0.9;
@@ -69,8 +69,9 @@
       return e > 1.4 ? { head: [label(best), OR] } : {};
     }
 
-    /* ---------- SLAP: 스티커를 탁탁 붙임 ---------- */
-    var stk = null, POP = [['#FF3B2F', '#FFFFFF'], ['#FFD02E', '#111111'], ['#1557F0', '#FFFFFF'], ['#111111', '#FFD02E'], ['#FF7AC6', '#111111'], ['#1FBF6B', '#FFFFFF'], ['#FFFFFF', '#1557F0'], ['#8A4DFF', '#FFFFFF'], ['#C6F135', '#111111'], ['#35D6E3', '#111111'], ['#FFFFFF', '#FF3B2F']];
+    /* ---------- STICKER: 스티커를 탁탁 붙여 2026을 덮음 ---------- */
+    // 색은 제이에스가 준 스티커 이미지에서 뽑음: [바탕, 그림, 테두리]
+    var stk = null, POP = [['#F1D813', '#111110'], ['#F8020E', '#F9A8D4'], ['#FDFCFD', '#22283C'], ['#0660BA', '#FDFCFD'], ['#EBACDE', '#111110'], ['#017B18', '#FDFCFD'], ['#E8D9B2', '#F8020E'], ['#111118', '#46BCEB'], ['#F1D813', '#0660BA'], ['#46BCEB', '#111110'], ['#F8020E', '#111110'], ['#FDFCFD', '#0660BA'], ['#E8D9B2', '#111110'], ['#017B18', '#F1D813']];
     function outline(c, kind, R) { // 스티커 모양
       var i, a, r; c.beginPath();
       if (kind === 0) c.arc(0, 0, R, 0, TAU);
@@ -82,25 +83,25 @@
     }
     function sticker(c, o, lift, light) {
       var R = o.R, km1 = (o.r.km * u.d).toFixed(1); c.lineJoin = c.lineCap = 'round';
-      c.save(); c.shadowColor = 'rgba(0,0,0,' + (light ? 0.28 : 0.55) + ')'; c.shadowBlur = 6 + 40 * lift; c.shadowOffsetY = 3 + 50 * lift; outline(c, o.k, R); c.fillStyle = c.strokeStyle = '#FFFFFF'; c.lineWidth = cl(R * 0.14, 4, 14); c.stroke(); c.restore();
-      outline(c, o.k, R); c.fillStyle = o.c[0]; c.fill(); if (o.c[0] === '#FFFFFF') { c.strokeStyle = o.c[1]; c.lineWidth = 1.6; c.save(); c.scale(0.93, 0.93); outline(c, o.k, R); c.restore(); c.stroke(); }
+      c.save(); c.shadowColor = 'rgba(0,0,0,' + (light ? 0.34 : 0.6) + ')'; c.shadowBlur = 6 + 40 * lift; c.shadowOffsetY = 3 + 50 * lift; outline(c, o.k, R); c.fillStyle = c.strokeStyle = o.hero || o.w || o.c[0] === '#111118' ? '#FFFFFF' : o.c[0]; c.lineWidth = cl(R * 0.14, 4, 14); c.stroke(); c.restore();
+      outline(c, o.k, R); c.fillStyle = o.c[0]; c.fill(); if (o.c[0] === '#FDFCFD') { c.strokeStyle = o.c[1]; c.lineWidth = 1.6; c.save(); c.scale(0.93, 0.93); outline(c, o.k, R); c.restore(); c.stroke(); }
       if (o.k === 4) { var f = R * 0.62; c.font = ex(100); f = Math.min(f, R * 1.95 / (c.measureText(km1).width / 100)); text(c, km1, 0, f * 0.35, ex(f), o.c[1], 'center'); return; }
       if (!o.P) { text(c, km1, 0, R * 0.2, ex(R * 0.5), o.c[1], 'center'); return; }
       var s = R * (o.hero ? 1.2 : 1.12), dy = o.tag ? -R * 0.12 : 0; c.beginPath(); o.P.forEach(function (p, i) { if (i) c.lineTo(p[0] * s, p[1] * s + dy); else c.moveTo(p[0] * s, p[1] * s + dy); }); c.strokeStyle = o.c[1]; c.lineWidth = cl(R * 0.075, 2, 9); c.stroke();
       if (o.tag) text(c, o.hero ? km1 : MON[o.r.m] + ' ' + o.r.day, 0, R * (o.hero ? 0.72 : 0.74), o.hero ? ex(R * 0.27) : mo(R * 0.21), o.c[1], 'center');
     }
-    function slap(c, t, V, FG, BG, light) {
+    function stickers(c, t, V, FG, BG, light) {
       if (!stk || stk.V !== V.y) {
         // 화면 맨 위부터 숫자 바로 위까지 빈틈없이. 기록이 적으면 스티커를 키움
         var size = function (r) { return 32 + 34 * Math.pow(cl((r.ride ? r.km / 3 : r.km) / 34), 0.8); }, sum = 0; runs.forEach(function (r) { sum += Math.PI * Math.pow(size(r), 2); });
         var big = cl(Math.sqrt(2.6 * V.w * (550 - V.y) / sum), 0.8, 2.6), used = []; stk = runs.map(function (r, j) { // 비어 있는 자리부터 채워 화면을 고르게 덮음
           var R = size(r) * big, b = null; for (var i = 0; i < 34; i++) { var x = V.x + V.w * rnd(j * 3.3 + i), y = V.y + (552 - R - V.y) * rnd(j * 7.1 + i + 0.5), d = 1e9; used.slice(-60).forEach(function (q, n, a) { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) + (a.length - n) * 1.6); }); if (!b || d > b[2]) b = [x, y, d]; } used.push(b);
-          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; return { r: r, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * 0.75, c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], P: r.p ? thin(r.p, 70) : null, tag: R > 42 * big && rnd(j + 0.44) < 0.6, at: r.at };
+          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; return { r: r, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * 0.75, c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], w: rnd(j + 0.63) < 0.3, P: r.p ? thin(r.p, 70) : null, tag: R > 42 * big && rnd(j + 0.44) < 0.6, at: r.at };
         });
         stk.V = V.y; stk.hero = { r: best, x: 270, y: (V.y + 552) / 2 + 6, R: 172, k: 2, a: -0.12, c: [OR, '#FFFFFF'], P: best.p ? thin(best.p, 140) : null, tag: true, hero: true, at: START + DRAW + 0.35 };
       }
-      var b = board(c, 'slap', BG, t), D = 0.17, H = stk.hero, hit = H.at + D, sh = t > hit ? 9 * Math.exp(-(t - hit) * 9) * Math.sin((t - hit) * 80) : 0;
-      function place(g, o, u, lf) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + (1 - u) * 0.35); var z = 1 + (o.hero ? 1.5 : 1.1) * (1 - u) * (1 - u); g.scale(z, z); g.globalAlpha = cl(u * 9); sticker(g, o, lf, light); g.restore(); }
+      var b = board(c, 'sticker', BG, t), D = 0.17, H = stk.hero, hit = H.at + D, sh = t > hit ? 9 * Math.exp(-(t - hit) * 9) * Math.sin((t - hit) * 80) : 0;
+      function place(g, o, u, lf) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + (1 - u) * 0.35); var z = 1 + (o.hero ? 1.5 : 1.1) * (1 - u) * (1 - u); g.scale(z, z); g.globalAlpha = cl(u * 40); sticker(g, o, lf, light); g.restore(); }
       while (b.n < N && stk[b.n].at + D + 0.12 <= t) { place(b.x, stk[b.n], 1, 0); b.n++; }
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(sh, sh * 0.6); put(c, b);
       for (var i = b.n; i < N && stk[i].at <= t; i++) { var o = stk[i], q = (t - o.at) / D, sq = q > 1 ? 1 - 0.07 * Math.sin((q - 1) / 0.7 * Math.PI) : 1; c.save(); if (sq !== 1) { c.translate(o.x, o.y); c.scale(sq, sq); c.translate(-o.x, -o.y); } place(c, o, cl(q), 1 - cl(q)); c.restore(); }
@@ -110,6 +111,11 @@
     }
 
 
+    // 가운데 크게 깔리는 연도. 공과 스티커가 그 위를 덮음
+    function bigYear(c, V, FG) {
+      var y = String(opt.year), rows = [y.slice(0, 2), y.slice(2)], mid = (V.y + 556) / 2; c.font = ex(100); var w = Math.max(c.measureText(rows[0]).width, c.measureText(rows[1]).width) / 100, px = 476 / w, cap = px * 0.72, gap = px * 0.1;
+      text(c, rows[0], 270, mid - gap / 2, ex(px), FG, 'center'); text(c, rows[1], 270, mid + gap / 2 + cap, ex(px), FG, 'center');
+    }
     function tallV(V) { if (V.h / V.w < 1.5) return V; var ox = 270 * (1 - TALL), oy = 360 * (1 - TALL); return { x: (V.x - ox) / TALL, y: (V.y - oy) / TALL, w: V.w / TALL, h: V.h / TALL }; }
     function draw(c, p, V, style, light) {
       light = toneOf(light);
@@ -123,9 +129,9 @@
       var i = 0; while (i < N && runs[i].at <= t) i++;
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, v = i ? [r.km0 + r.km * f, i, r.sec0 + r.sec * f, r.elev0 + r.elev * f] : [0, 0, 0, 0];
       var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] : '', FG], hide = 0, kmA = null, dy = 0, o;
-      if (style === 'slap') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); } // 위쪽 글자는 스티커 뒤에 깔림
-      o = ({ snow: snow, slap: slap })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
-      c.globalAlpha = 1; if (style !== 'slap') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
+      if (style === 'sticker') { if (V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); bigYear(c, V, FG); } // 글자는 모두 스티커 뒤에 깔림
+      o = ({ snow: snow, sticker: stickers })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
+      c.globalAlpha = 1; if (style !== 'sticker') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
       var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
       if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, ex(px * 0.4), FG, 'right'); }
