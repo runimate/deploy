@@ -55,7 +55,7 @@
       var R = o.R, km1 = (o.r.km * u.d).toFixed(1); c.lineJoin = c.lineCap = 'round';
       c.save(); c.shadowColor = 'rgba(0,0,0,' + (light ? 0.34 : 0.6) + ')'; c.shadowBlur = 6 + 40 * lift; c.shadowOffsetY = 3 + 50 * lift; outline(c, o.k, R); c.fillStyle = c.strokeStyle = '#FFFFFF'; c.lineWidth = cl(R * 0.14, 4, 14); c.stroke(); c.restore();
       outline(c, o.k, R); c.fillStyle = o.c[0]; c.fill(); if (o.c[0] === '#FFFFFF') { c.strokeStyle = o.c[1]; c.lineWidth = 1.6; c.save(); c.scale(0.93, 0.93); outline(c, o.k, R); c.restore(); c.stroke(); }
-      if (o.k === 4) { var f = R * 0.62; c.font = ex(100); f = Math.min(f, R * 1.95 / (c.measureText(km1).width / 100)); text(c, km1, 0, f * 0.35, ex(f), o.c[1], 'center'); return; }
+      if (o.k === 4) { var word = o.mon ? MON[o.r.m] : km1, f = R * (o.mon ? 0.74 : 0.62); c.font = ex(100); f = Math.min(f, R * 1.95 / (c.measureText(word).width / 100)); text(c, word, 0, f * 0.35, ex(f), o.c[1], 'center'); return; }
       if (!o.P) { text(c, km1, 0, R * 0.2, ex(R * 0.5), o.c[1], 'center'); return; }
       var s = R * (o.hero ? 1.2 : 1.12), dy = o.tag ? -R * 0.12 : 0; c.beginPath(); o.P.forEach(function (p, i) { if (i) c.lineTo(p[0] * s, p[1] * s + dy); else c.moveTo(p[0] * s, p[1] * s + dy); }); c.strokeStyle = o.c[1]; c.lineWidth = cl(R * 0.075, 2, 9); c.stroke();
       if (o.tag) text(c, o.hero ? km1 : MON[o.r.m] + ' ' + o.r.day, 0, R * (o.hero ? 0.72 : 0.74), o.hero ? ex(R * 0.27) : mo(R * 0.21), o.c[1], 'center');
@@ -64,9 +64,11 @@
       if (!stk || stk.V !== V.y) {
         // 화면 맨 위부터 숫자 바로 위까지 빈틈없이. 기록이 적으면 스티커를 키움
         var size = function (r) { return 32 + 34 * Math.pow(cl((r.ride ? r.km / 3 : r.km) / 34), 0.8); }, sum = 0; runs.forEach(function (r) { sum += Math.PI * Math.pow(size(r), 2); });
-        var big = cl(Math.sqrt(2.6 * V.w * (550 - V.y) / sum), 0.8, 2.6), used = []; stk = runs.map(function (r, j) { // 비어 있는 자리부터 채워 화면을 고르게 덮음
-          var R = size(r) * big, b = null; for (var i = 0; i < 34; i++) { var x = V.x + V.w * rnd(j * 3.3 + i), y = V.y + (552 - R - V.y) * rnd(j * 7.1 + i + 0.5), d = 1e9; used.slice(-60).forEach(function (q, n, a) { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) + (a.length - n) * 1.6); }); if (!b || d > b[2]) b = [x, y, d]; } used.push(b);
-          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; return { r: r, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * 0.75, c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], P: r.p ? thin(r.p, 70) : null, tag: R > 42 * big && rnd(j + 0.44) < 0.6, at: r.at };
+        var big = cl(Math.sqrt(2.6 * V.w * (550 - V.y) / sum), 0.8, 2.6), used = [], months = [], first = {}, HY = (V.y + 552) / 2 + 6; runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); /* 그 달의 첫 스티커에는 월 이름 */ stk = runs.map(function (r, j) { // 비어 있는 자리부터 채워 화면을 고르게 덮음
+          var mon = r !== best && first[r.m] === r.i, R = mon ? cl(56 * big, 46, 78) : size(r) * big, b = null; for (var i = 0; i < (mon ? 160 : 60); i++) { var x = V.x + V.w * rnd(j * 3.3 + i), y = V.y + (552 - R - V.y) * rnd(j * 7.1 + i + 0.5), d = 1e9; used.slice(-60).forEach(function (q, n, a) { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) + (a.length - n) * 1.6); });
+            months.forEach(function (q) { var g = Math.hypot((q[0] - x) / 1.25, (q[1] - y) / 0.62) - R * 0.9 - q[2] * 0.8; if (g < 0) d += g * 25; }); // 월 스티커는 되도록 덮지 않음
+            if (mon) { d -= 6 * Math.max(0, 172 + R * 0.7 - Math.hypot(x - 270, y - HY)); x < V.x + R * 1.3 && (d -= 6 * (V.x + R * 1.3 - x)); x > V.x + V.w - R * 1.3 && (d -= 6 * (x - V.x - V.w + R * 1.3)); y < V.y + R * 0.7 && (d -= 6 * (V.y + R * 0.7 - y)); } if (!b || d > b[2]) b = [x, y, d]; } used.push(b); if (mon) months.push([b[0], b[1], R * 0.6]);
+          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; if (mon) k = 4; return { r: r, mon: mon, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * (mon ? 0.4 : 0.75), c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], P: r.p ? thin(r.p, 70) : null, tag: R > 42 * big && rnd(j + 0.44) < 0.6, at: r.at };
         });
         stk.V = V.y; stk.hero = { r: best, x: 270, y: (V.y + 552) / 2 + 6, R: 172, k: 2, a: -0.12, c: [OR, '#FFFFFF'], P: best.p ? thin(best.p, 140) : null, tag: true, hero: true, at: START + DRAW + 0.35 };
       }
