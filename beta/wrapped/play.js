@@ -4,7 +4,7 @@
    기록: { d, t, km, sec, elev, sport, ride, p:[[x,y]..] 지름 1짜리 코스 모양 또는 null }  경로가 없는 기록(가민)도 모두 그려짐 */
 (function () {
   'use strict';
-  var OR = '#FC4C02', TAU = Math.PI * 2, START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END, TALL = 0.9;
+  var OR = '#FC4C02', TAU = Math.PI * 2, START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END, BURST = START + DRAW + 7.1, TALL = 0.9;
   var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   // 배경 세 가지: black | gray | white (예전 값 true=라이트, false=다크도 받음)
   var TONES = { black: '#000000', gray: '#3D3D3D', white: '#FFFFFF' };
@@ -42,7 +42,7 @@
     // 불꽃 색: [끝, 살]. 두 색이 섞인 불꽃도 있음. 화이트 배경에서는 묻히지 않게 진한 색으로
     var FIRE = [['#FF3B3B', '#FFC247'], ['#FFC93C', '#FFC93C'], ['#3FE08A', '#D9FFE8'], ['#4C8DFF', '#9CC2FF'], ['#C26BFF', '#FF7AC6'], ['#FF5FA8', '#FFD1E6'], ['#35E3EA', '#4C8DFF'], ['#FFFFFF', '#FFC247'], ['#FF7A1A', '#FFD65C'], ['#B8F23C', '#3FE08A']];
     var FIRE_W = [['#E3122B', '#F59A00'], ['#F2A100', '#F2A100'], ['#00A85A', '#6CCB3F'], ['#1557F0', '#5B9BFF'], ['#8A2BE2', '#E84BA6'], ['#EC2F86', '#FF8FC0'], ['#00A9BD', '#1557F0'], ['#111111', '#F2A100'], ['#F26200', '#F2A100'], ['#6FAE00', '#00A85A']];
-    function burst(c, t, V, FG, BG, light) {
+    function shells(c, t, V, FG, BG, light, only) { // only: 0 불꽃들 | 1 마지막 가장 긴 코스
       if (!sky) {
         var px = 270, py = 250;
         sky = runs.map(function (r, j) {
@@ -53,13 +53,14 @@
         var end = START + DRAW, pick = sky.slice().sort(function (a, b) { return b.r.km - a.r.km; }).slice(1, 23); // 피날레: 가장 멀리 간 스물두 번이 한꺼번에
         pick.forEach(function (b, j) { var a = j / 22 * TAU + 0.2, R = 1 - 0.3 * (j % 2); sky.push({ r: b.r, x: 270 + 225 * R * Math.cos(a), y: 300 + 225 * R * Math.sin(a), s: b.s * 0.85, at: end + 0.05 + 1.0 * j / 22, P: b.P, f: j }); });
         for (var z = 0; z < 9; z++) { var bb = pick[z] || sky[0], sd = z % 2; sky.push({ r: bb.r, x: sd ? 440 + 60 * rnd(z) : 40 + 60 * rnd(z), y: z % 3 ? 455 + 60 * rnd(z + 0.5) : 90 + 40 * rnd(z + 0.5), s: 90, at: end + 1.9 + z * 0.22, P: bb.P, f: z * 3 }); }
+        for (z = 0; z < 13; z++) { bb = pick[z % Math.max(1, pick.length)] || sky[0]; sky.push({ r: bb.r, x: 50 + 440 * ((z * 0.618 + 0.1) % 1), y: z % 2 ? 505 + 24 * rnd(z + 0.1) : 88 + 22 * rnd(z + 0.3), s: 74, at: end + 3.9 + z * 0.24, P: bb.P, f: z * 3 + 1 }); } // 문구 위아래에서 계속 터지는 작은 불꽃
         for (var y = 1; y < sky.length; y++) if (sky[y].f % FIRE.length === sky[y - 1].f % FIRE.length) sky[y].f += 3; // 같은 색이 연달아 터지지 않게
         sky.push({ r: best, x: 270, y: 306, s: 440, at: end + 1.15, P: thin(best.p || RING, 150), hero: true });
       }
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.lineCap = c.lineJoin = 'round';
       var UP = 0.62;
       sky.forEach(function (o, j) {
-        var a = t - o.at, fire = (light ? FIRE_W : FIRE)[(o.f || 0) % FIRE.length], col = o.hero ? OR : fire[0], core = o.hero ? (light ? '#F2A100' : '#FFC247') : fire[1], LIFE = o.hero ? 99 : 1.75; if (a < -UP || a > LIFE) return;
+        var a = t - o.at, fire = (light ? FIRE_W : FIRE)[(o.f || 0) % FIRE.length], col = o.hero ? OR : fire[0], core = o.hero ? (light ? '#F2A100' : '#FFC247') : fire[1], LIFE = o.hero ? 99 : 1.75; if (a < -UP || a > LIFE || (o.hero ? 1 : 0) !== only) return;
         if (a < 0) { // 솟아오르기
           var x0 = o.x + (270 - o.x) * 0.35, f = function (k) { k = eo(k); return [x0 + (o.x - x0) * k + 3 * Math.sin(k * 9 + j), 575 + (o.y - 575) * k]; }, k = 1 + a / UP, pts = 9;
           for (var s = 0; s < pts; s++) { var A = f(Math.max(0, k - s * 0.028)), B = f(Math.max(0, k - (s + 1) * 0.028)); c.globalAlpha = (1 - s / pts) * 0.8; c.strokeStyle = core; c.lineWidth = (o.hero ? 4 : 2.2) * (1 - s / pts); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
@@ -85,6 +86,64 @@
       });
       c.restore(); c.globalAlpha = 1;
       return t > START + DRAW + 1.6 ? [label(best), OR] : null;
+    }
+
+    /* ---------- BURST 마지막 문구: 내년 + KEEP RUNNING ---------- */
+    var T2 = START + DRAW + 3.35, msg = null, tmp = null, NEXT = String(+opt.year + 1), LINES = [NEXT, 'KEEP', 'RUNNING'];
+    function burst(c, t, V, FG, BG, light) {
+      var head = shells(c, t, V, FG, BG, light, 0);
+      var fade = 1 - sm((t - T2 + 0.15) / 0.8);
+      if (fade >= 1) shells(c, t, V, FG, BG, light, 1);
+      else if (fade > 0) { // 가장 긴 코스가 서서히 사라짐
+        var cv = c.canvas, m = c.getTransform(); tmp = tmp || document.createElement('canvas'); if (tmp.width !== cv.width || tmp.height !== cv.height) { tmp.width = cv.width; tmp.height = cv.height; }
+        var x = tmp.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, tmp.width, tmp.height); x.setTransform(m); shells(x, t, V, FG, BG, light, 1);
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = fade; c.drawImage(tmp, 0, 0); c.restore();
+      }
+      if (t > T2 - 0.7) { c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.lineCap = c.lineJoin = 'round'; letters(c, t - T2, FG, light); c.restore(); c.globalAlpha = 1; }
+      return t > T2 ? [NEXT, OR] : head;
+    }
+    // 글자 테두리를 따라 일정한 간격의 점 (바깥선과 E·P·R 안쪽 선을 따로)
+    function outline(im, gap, k) {
+      var W = im.width, H = im.height, on = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && im.data[(y * W + x) * 4 + 3] > 128; }, seen = {}, out = [], D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+        if (!on(x, y) || on(x - 1, y) || seen[y * W + x]) continue;
+        var px = x, py = y, d = 6, path = [], n = 0; // 테두리를 한 바퀴 따라감
+        do { path.push([px, py]); seen[py * W + px] = 1; var i = 0, q; for (d = (d + 5) % 8; i < 8; i++, d = (d + 1) % 8) { q = D[d]; if (on(px + q[0], py + q[1])) break; } if (i === 8) break; px += q[0]; py += q[1]; } while ((px !== x || py !== y) && ++n < 20000);
+        if (path.length < 40) continue;
+        var P = path.map(function (_, i) { var a = 0, b = 0; for (var s = -2; s <= 2; s++) { var o = path[(i + s + path.length) % path.length]; a += o[0]; b += o[1]; } return [a / 5 / k, b / 5 / k]; }); P.push(P[0]);
+        var len = 0; for (i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); var m = Math.round(len / gap); out.push(thin(P, m + 1).slice(0, m));
+      }
+      return out;
+    }
+    // 글자마다 불꽃 한 발: 가운데서 터진 불티가 글자 테두리를 따라 멈춤 (제이에스 결정: 점 아웃라인)
+    function letters(c, t, FG, light) {
+      c.font = ex(100); var fw = c.measureText('RUNNING').width; if (!msg || msg.fw !== fw) { // 글꼴이 늦게 도착하면 다시 만듦
+        var k = 3, cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), y = 0, n = 0; msg = []; msg.fw = fw; cv.width = 540 * k; cv.height = 160 * k; x.scale(k, k);
+        var rows = LINES.map(function (w) { x.font = ex(100); var px = Math.min(150, 452 / (x.measureText(w).width / 100)); x.font = ex(px); return { w: w, px: px, cap: x.measureText('E').actualBoundingBoxAscent }; }), all = rows.reduce(function (a, r) { return a + r.cap; }, 0) + 24 * 2; y = 312 - all / 2;
+        rows.forEach(function (r, li) {
+          x.font = ex(r.px); var X = 270 - x.measureText(r.w).width / 2; y += r.cap;
+          r.w.split('').forEach(function (ch, i) {
+            x.font = ex(r.px); var w = x.measureText(ch).width, P = []; x.clearRect(0, 0, 540, 160); x.fillStyle = '#000'; x.textAlign = 'left'; x.fillText(ch, 4, 150);
+            var im = x.getImageData(0, 0, Math.ceil((w + 8) * k), 160 * k); outline(im, 4.1, k).forEach(function (l) { l.forEach(function (q) { P.push([X + q[0] - 4, y + q[1] - 150]); }); });
+            msg.push({ P: P, x: X + w / 2, y: y - r.cap / 2, at: 0.55 * li + 0.13 * i, f: n++ }); X += w;
+          }); y += 24;
+        });
+      }
+      msg.forEach(function (m, j) {
+        var a = t - m.at, F = (light ? FIRE_W : FIRE)[(m.f * 3 + 1) % FIRE.length], col = F[0]; if (j === 2) col = light ? '#EC2F86' : '#FF5FA8'; if (a < -0.55) return;
+        if (a < 0) { var k = eo(1 + a / 0.55); c.strokeStyle = F[1]; for (var s = 0; s < 7; s++) { c.globalAlpha = (1 - s / 7) * 0.8; c.lineWidth = 2.4 * (1 - s / 7); c.beginPath(); c.moveTo(m.x, 575 + (m.y - 575) * Math.max(0, k - s * 0.03)); c.lineTo(m.x, 575 + (m.y - 575) * Math.max(0, k - (s + 1) * 0.03)); c.stroke(); } return; }
+        var g = eo(a / 0.55), tail = Math.max(0, 1 - a / 0.8), near = eo((a - 0.12) / 0.7); c.strokeStyle = F[1]; c.fillStyle = col;
+        if (a < 0.25) { c.globalAlpha = (1 - a / 0.25) * 0.3; c.beginPath(); c.arc(m.x, m.y, 40 * (0.4 + a * 3), 0, TAU); c.fill(); }
+        var ray = new Path2D(), dot = new Path2D(), fl = new Path2D();
+        m.P.forEach(function (p, i) {
+          var q = rnd(i * 1.3 + j * 7), over = 1 + 0.5 * q * Math.sin(Math.PI * cl(a / 0.55)), X = m.x + (p[0] - m.x) * g * over, Y = m.y + (p[1] - m.y) * g * over;
+          if (tail > 0 && i % 3 === 0) { ray.moveTo(m.x + (p[0] - m.x) * near, m.y + (p[1] - m.y) * near); ray.lineTo(X, Y); }
+          var z = 1.15 * (1 + 0.28 * Math.sin(t * 7 + q * 40)); dot.moveTo(X + z, Y); dot.arc(X, Y, z, 0, TAU);
+          if (i % 9 === 0 && a > 0.4) { var L = (a * 0.6 + q) % 1; fl.rect(X + 10 * (q - 0.5) * L, Y + 70 * L * L + 10 * L, 1.8 * (1 - L), 1.8 * (1 - L)); }
+        });
+        if (tail > 0) { c.globalAlpha = 0.45 * tail; c.lineWidth = 1; c.stroke(ray); }
+        c.globalAlpha = 0.8; c.fill(fl); c.globalAlpha = 1; c.fill(dot);
+      });
     }
 
     /* ---------- DROP: 기록 하나가 공 하나, 숫자 위로 쏟아짐 ---------- */
@@ -179,7 +238,7 @@
     }
     function scene(c, p, V, style, tone) {
       var light = tone === 'white';
-      var t = p * TOTAL, FG = light ? '#111111' : '#FFFFFF', BG = TONES[tone]; c.globalAlpha = 1; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
+      var t = p * (style === 'burst' ? BURST : TOTAL), FG = light ? '#111111' : '#FFFFFF', BG = TONES[tone]; c.globalAlpha = 1; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
       var i = 0; while (i < N && runs[i].at <= t) i++;
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, v = i ? [r.km0 + r.km * f, i, r.sec0 + r.sec * f, r.elev0 + r.elev * f] : [0, 0, 0, 0];
       var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] : '', FG], hide = 0, kmA = null, dy = 0, o;
@@ -196,5 +255,5 @@
     }
     return { count: N, draw: draw, ready: ready, ms: TOTAL * 1000 };
   };
-  window.RMW_PLAY.MS = TOTAL * 1000;
+  window.RMW_PLAY.MS = TOTAL * 1000; window.RMW_PLAY.LEN = { burst: BURST * 1000 }; // 템플릿마다 다른 길이
 })();

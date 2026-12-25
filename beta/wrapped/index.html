@@ -290,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" class="btn primary" id="btnTplVid">영상으로 저장</button>
         <button type="button" class="btn" id="btnTplImg">이미지로 저장</button>
       </div>
-      <p class="small">영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
+      <p class="small" id="lenNote">영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.</p>
     </div>
     <div id="repSave" class="hidden">
       <div class="row">
@@ -310,7 +310,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
 <script src="routes.js"></script>
-<script src="play.js"></script>
+<script src="play.js?v=2"></script>
 <script src="next.js"></script><!-- 베타 전용: STICKER -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
@@ -1310,7 +1310,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
@@ -1366,14 +1366,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var tpl = R || FREE[state.tpl] ? state.tpl : 'drop'; // 경로가 없으면(가민) DROP·BURST·REPORT만
     tplUI(tpl, !!R);
+    var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; $('lenNote').textContent = K('영상은 ' + secs + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + secs + ' seconds. On iPhone, open this page in Safari to save straight to Photos.');
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (redrawThumbs !== false) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
-      paint(tc.getContext('2d'), one, tpl === 'drop' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
+      paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
       return;
     }
@@ -1436,7 +1437,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     }, { root: $('slides'), threshold: [0.6] });
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 0); io.observe(s.cv.parentNode); });
   }
-  // 길이: 캐러셀 한 장은 4.5초(대기·움직임·멈춤), 코스 템플릿은 15초 내내 움직임
+  // 길이: 캐러셀 한 장은 4.5초(대기·움직임·멈춤), 코스 템플릿은 15초(BURST는 18.5초) 내내 움직임
   function msOf(s) { return s.ms || SLIDE_MS; }
   function progOf(s, t) { return Math.max(0, Math.min(1, s.ms ? t / s.ms : (t - HOLD) / DUR)); }
   function play(s) {
