@@ -242,7 +242,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
     </div>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
-    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
+    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, SLAP, SNOW, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.</p>
 
     <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
     <div id="tplBox">
@@ -311,6 +311,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="peaks.js"></script>
 <script src="routes.js"></script>
 <script src="play.js"></script>
+<script src="next.js"></script><!-- 베타 전용: SLAP·SNOW -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script>
@@ -1309,7 +1310,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.44], ['slap', 'SLAP', 1], ['snow', 'SNOW', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, slap: 2, snow: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
@@ -1336,7 +1337,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] ? 1 : 0]) { var f = FREE[t[0]] ? 1 : 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1358,18 +1359,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return;
     }
     var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkAny = function (make) {
-      return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make === window.RMW_PLAY ? window.RMW_ROUTES.shape(ll) : null }; }),
+      return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make !== window.RMW_ROUTES ? window.RMW_ROUTES.shape(ll) : null }; }),
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
-    var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); };
+    var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var tpl = R || FREE[state.tpl] ? state.tpl : 'drop'; // 경로가 없으면(가민) DROP·BURST·REPORT만
     tplUI(tpl, !!R);
-    drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay], wrappedPages(st, opt)[0]); };
+    drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (redrawThumbs !== false) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
       paint(tc.getContext('2d'), one, tpl === 'drop' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
@@ -1629,7 +1630,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
     '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
-    '이 기록에는 코스 경로가 없어서 DROP, BURST, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only DROP, BURST and REPORT are available. A full year of Garmin routes isn\u2019t supported yet.',
+    '이 기록에는 코스 경로가 없어서 DROP, BURST, SLAP, SNOW, REPORT만 만들 수 있어요. 가민은 아직 1년 치 경로를 불러오지 못해요.': 'These activities have no routes, so only DROP, BURST, SLAP, SNOW and REPORT are available. A full year of Garmin routes isn\u2019t supported yet.',
     '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
   var uiNodes = null;
