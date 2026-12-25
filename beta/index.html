@@ -391,9 +391,15 @@ body.feLock .overlay{z-index:950}
   </div>
   <div class="guideRow" style="margin:0 0 12px"><label class="check"><input type="checkbox" id="safe" checked>인스타그램 UI 가이드 보기</label><button type="button" class="helpBtn" data-help="guide">사용 매뉴얼</button></div>
   <p class="hint hidden" id="guideNote"></p>
+  <!-- 사진 위에 올리는 레이아웃 / 사진 없이 기록만으로 완성되는 그래픽 -->
+  <div class="seg" role="group" aria-label="디자인 종류" id="kindSeg">
+    <button type="button" data-kind="photo" aria-pressed="true">PHOTO</button>
+    <button type="button" data-kind="graphic" aria-pressed="false">GRAPHIC</button>
+  </div>
+  <p class="small hidden" id="kindNote" style="margin:0 0 10px">사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.</p>
   <div class="chips" role="group" aria-label="레이아웃" id="layoutChips"></div>
   <p class="small" id="acgNote" style="margin:0 0 10px">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.</p>
-  <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
+  <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER · KALEIDO는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
 
   <div class="stage"><div class="stageIn"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas><button type="button" class="cutMini hidden" id="cutDoneMini">선택 완료</button></div></div>
   <!-- 미리보기 바로 아래: 사진 넣기 · 컷아웃 · 초기화 -->
@@ -424,6 +430,19 @@ body.feLock .overlay{z-index:950}
   <h2 class="step"><span class="n">03</span>스타일</h2>
   <div class="card">
     <label class="fld" id="titleWrap" style="margin:0 0 14px">장소 / 제목<input type="text" id="inTitle" placeholder="예: 북한산 둘레길, 한강 러닝"><span class="small" id="titleHint" style="display:block;margin-top:6px;font-weight:500">결과물에 표시돼요. 비워두면 그 자리에 기록한 날짜가 들어가요.</span></label>
+    <div id="gfxWrap" class="hidden">
+      <h3>오브젝트</h3>
+      <div class="seg" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
+        <button type="button" data-gobj="1" aria-pressed="true">MONO</button>
+        <button type="button" data-gobj="2" aria-pressed="false">COLOR</button>
+      </div>
+      <h3>배경</h3>
+      <div class="seg" style="margin:0" role="group" aria-label="배경 색">
+        <button type="button" data-gtone="black" aria-pressed="true">블랙</button>
+        <button type="button" data-gtone="white" aria-pressed="false">화이트</button>
+        <button type="button" data-gtone="gray" aria-pressed="false">그레이</button>
+      </div>
+    </div>
     <div id="accentWrap" style="margin-bottom:14px">
       <h3 id="accentTitle">포인트 컬러</h3>
       <div class="sw" id="swatches" role="group" aria-label="포인트 컬러"></div>
@@ -466,7 +485,7 @@ body.feLock .overlay{z-index:950}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="photoCard">
     <h3 class="hidden">크기</h3>
     <input type="range" class="hidden" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 확대">
     <div id="dimWrap">
@@ -485,7 +504,7 @@ body.feLock .overlay{z-index:950}
     <button type="button" class="btn primary" id="btnVideo">영상으로 저장</button>
     <button type="button" class="btn" id="btnImage">이미지로 저장</button>
   </div>
-  <p class="small">사진과 영상은 서버로 올라가지 않고 이 기기 안에서만 합성돼요.</p>
+  <p class="small" id="photoNote">사진과 영상은 서버로 올라가지 않고 이 기기 안에서만 합성돼요.</p>
 </div>
 
 <div class="overlay hidden" id="helpBox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -502,7 +521,7 @@ body.feLock .overlay{z-index:950}
       <p class="note">2단계 인증(2FA)을 켜둔 계정은 로그인 후 인증번호를 한 번 더 입력하면 돼요. 코로스는 불러올 때 코로스 웹(Training Hub)에서 로그아웃될 수 있어요.</p></section>
     <section><h3><b>02</b> 비율과 레이아웃</h3>
       <p><b>피드 3:4</b>, <b>스토리 9:16</b>, <b>릴스 9:16</b> 중에서 고르고, 썸네일을 눌러 레이아웃을 골라요. 옆으로 넘기면 더 있어요.</p>
-      <p class="note">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만, POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p></section>
+      <p class="note">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만, POSTER · KALEIDO는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p></section>
     <section id="helpGuide"><h3>인스타그램 UI 가이드</h3>
       <p>미리보기 위에만 보이고, 저장한 결과물에는 나오지 않아요.</p>
       <ul><li><i class="g red"></i><span><b>빨간 영역</b> 릴스·스토리 화면에서 버튼·캡션·메시지 창이 덮는 곳</span></li>
@@ -584,6 +603,7 @@ body.feLock .overlay{z-index:950}
 })();
 </script>
 <script src="/login.js"></script>
+<script src="kaleido.js"></script>
 <script>
 (function () {
   'use strict';
@@ -635,6 +655,10 @@ body.feLock .overlay{z-index:950}
     { id: 'acg2', name: 'ACG', acg: true },
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
+  // 사진 없이 기록만으로 완성되는 디자인 (베타 테스트, GRAPHIC 탭)
+  var GRAPHICS = [{ id: 'kaleido', name: 'KALEIDO', map: true }];
+  var kind = 'photo';
+  function isGfx() { return mode !== 'monthly' && kind === 'graphic'; }
   var TYPE_LABEL = { run: 'RUN', trail: 'TRAIL RUN', hike: 'HIKE' };
   var TYPE_KO = { run: '러닝', trail: '트레일러닝', hike: '하이킹' };
 
@@ -645,7 +669,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -2720,7 +2744,7 @@ body.feLock .overlay{z-index:950}
     if (mode !== 'monthly' && Lay[st.layout].over) { ctx.setTransform(S, 0, 0, S, 0, 0); Lay[st.layout].over(ctx, f, t, vals(d, k), d); }
     cutSelHint(ctx, f);
     // 베타: 사진이 없으면 어느 레이아웃이든 화면 가운데에 큰 '사진/영상 추가' 버튼
-    if (BETA && !media && !exporting && st.layout !== 'free') {
+    if (BETA && !media && !exporting && st.layout !== 'free' && !isGfx()) {
       var lb = mode !== 'monthly' && Lay[st.layout].btn ? Lay[st.layout].btn(f) : null;
       if (lb) addMediaButton(ctx, lb.x, lb.y, lb.w, true); else addMediaButton(ctx, f.L + f.BW / 2, f.T + f.BH * 0.5, 190, true);
     }
@@ -2762,7 +2786,7 @@ body.feLock .overlay{z-index:950}
       st.layout = id; exporting = true; // 안내 문구 없이 완성된 모습으로
       try {
         if (mode === 'monthly') Lay[id].draw(c, f, 6000, monthAgg(monthTypes(), 1), palette());
-        else Lay[id].draw(c, f, 6000, vals(d, 1), d, palette());
+        else Lay[id].draw(c, f, Lay[id].still || 6000, vals(d, 1), d, palette());
       } catch (e) { console.warn('thumb', id, e); }
       st.layout = saved; exporting = savedEx;
     });
@@ -2909,8 +2933,8 @@ body.feLock .overlay{z-index:950}
   function setMode(m) {
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'); });
-    buildChips(); if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', m === 'monthly');
-    setLayout(m === 'monthly' ? 'mcal' : LAYOUTS[0].id);
+    buildChips(); kindUI();
+    setLayout(m === 'monthly' ? 'mcal' : curLayouts()[0].id);
     renderList(); onRecordChanged();
   }
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -3133,6 +3157,23 @@ body.feLock .overlay{z-index:950}
     });
     c.restore();
   }
+  // KALEIDO: 오늘 코스가 한 바퀴 돌며 무늬가 되고, 만화경처럼 퍼짐 (kaleido.js)
+  var kalR = null, kalKey = '';
+  function unitRoute(P) { // 가운데가 0, 긴 쪽이 1인 코스 모양
+    var a = 1e9, b = -1e9, x = 1e9, y = -1e9; P.forEach(function (q) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); x = Math.min(x, q[1]); y = Math.max(y, q[1]); });
+    var k = Math.max(b - a, y - x) || 1; return P.map(function (q) { return [(q[0] - (a + b) / 2) / k, (q[1] - (x + y) / 2) / k]; });
+  }
+  Lay.kaleido = {
+    still: 11500, rect: full,
+    draw: function (c, f, t, v, d) {
+      var P = routeNow(), tall = f.H > 500, mi = curUnit() === 'mi'; if (!P) { c.fillStyle = '#000000'; c.fillRect(0, 0, f.W, f.H); return; }
+      var key = [d.ymd, d.D, d.Tm, P.length, P[0][0], mi].join('|');
+      if (key !== kalKey) { kalKey = key; kalR = window.RMD_KALEIDO({ d: String(d.ymd || '2026.11.16').replace(/\./g, '-'), km: d.D || 0.01, sec: d.Tm, elev: d.E, p: unitRoute(P), u: { dl: mi ? 'MI' : 'KM', el: mi ? 'FT' : 'M' } }); }
+      var V = tall ? { x: 0, y: -120, w: 540, h: 960 } : { x: 0, y: 0, w: 540, h: 720 }; if (f.id === 'R') { V.up = 78; V.k = 0.9; } // 릴스: 아래 프로필·오른쪽 버튼을 피해서
+      c.save(); c.scale(f.W / 540, f.W / 540); c.translate(0, -V.y); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip();
+      kalR.draw(c, clamp(t / 15000, 0, 1), V, st.gObj, st.gTone); c.restore();
+    }
+  };
   Lay.free = {
     rect: full,
     draw: function (c, f, t, v, d) {
@@ -3394,7 +3435,7 @@ body.feLock .overlay{z-index:950}
   var chipsEl = $('layoutChips');
   // beta: true 레이아웃은 테스트 버전(/beta/)에서만 보임
   var LAB = document.documentElement.classList.contains('rm-lab');
-  function curLayouts() { return mode === 'monthly' ? MLAYOUTS : LAYOUTS; }
+  function curLayouts() { return mode === 'monthly' ? MLAYOUTS : kind === 'graphic' ? GRAPHICS : LAYOUTS; }
   function buildChips() {
     chipsEl.innerHTML = ''; chipOrderTrail = null;
     curLayouts().forEach(function (l) {
@@ -3426,7 +3467,7 @@ body.feLock .overlay{z-index:950}
     chipsEl.scrollLeft = 0;
   }
   // 레이아웃별 영상 길이: 기본 10초, MAGAZINE은 애니메이션 후 8초 정도 멈춰서 읽을 시간을 줌 (12초)
-  function clipFor(id) { return id === 'mmag' ? 12000 : 10000; }
+  function clipFor(id) { return id === 'kaleido' ? 15000 : id === 'mmag' ? 12000 : 10000; }
   function applyClip(id) {
     var c2 = clipFor(id); if (c2 === CLIP) return;
     CLIP = c2; var sec = CLIP / 1000;
@@ -3463,6 +3504,26 @@ body.feLock .overlay{z-index:950}
     buildSwatches();
     restartAnim();
   }
+  // PHOTO ↔ GRAPHIC: GRAPHIC에서는 사진 관련 버튼을 모두 숨김
+  function kindUI() {
+    var g = isGfx();
+    document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kind === kind ? 'true' : 'false'); });
+    $('kindSeg').classList.toggle('hidden', mode === 'monthly'); $('kindNote').classList.toggle('hidden', !g);
+    if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', mode === 'monthly' || g);
+    document.querySelector('.mediaBar').classList.toggle('hidden', g); $('photoCard').classList.toggle('hidden', g); $('photoNote').classList.toggle('hidden', g);
+    $('videoCard').classList.toggle('hidden', g || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
+  }
+  function setKind(k) { if (k === kind) return; kind = k; buildChips(); kindUI(); setLayout(curLayouts()[0].id); updateAcgAvailability(); }
+  document.querySelectorAll('[data-kind]').forEach(function (b) { b.addEventListener('click', function () { setKind(b.dataset.kind); }); });
+  [['gobj', 'gObj'], ['gtone', 'gTone']].forEach(function (o) {
+    document.querySelectorAll('[data-' + o[0] + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        st[o[1]] = o[0] === 'gobj' ? +b.dataset.gobj : b.dataset.gtone;
+        document.querySelectorAll('[data-' + o[0] + ']').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        queueThumbs();
+      });
+    });
+  });
   function isMap() { var m = curLayouts().filter(function (l) { return l.id === st.layout; })[0]; return !!(m && m.map); }
   function isAcg() { var m = curLayouts().filter(function (l) { return l.id === st.layout; })[0]; return !!(m && m.acg); }
   function updateAcgAvailability() {
@@ -3477,15 +3538,17 @@ body.feLock .overlay{z-index:950}
     $('acgNote').textContent = mode === 'monthly'
       ? 'ACG는 TRAIL RUN, RUN + TRAIL RUN, HIKE에서 고를 수 있어요. (RUN 단독은 불가)'
       : 'ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.';
-    $('acgNote').classList.toggle('hidden', ok);
+    $('acgNote').classList.toggle('hidden', ok || isGfx());
     // 지도 레이아웃: 고른 기록에 GPS 경로가 있어야 함 (기록을 고르기 전엔 예시 경로로 미리보기)
     // ROUTE는 트레일러닝·하이킹 기록에서만
     var hasRoute = mode !== 'monthly' && !!routeNow(), ty2 = current().type, trailOk = ty2 === 'trail' || ty2 === 'hike';
     chipsEl.querySelectorAll('.map').forEach(function (b) { b.disabled = !hasRoute || (b.dataset.id === 'routeelev' && !trailOk); });
-    var msg = !hasRoute ? 'POSTER는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)' : '';
+    var msg = !hasRoute ? 'POSTER · KALEIDO는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)' : '';
     $('mapNote').textContent = msg;
     $('mapNote').classList.toggle('hidden', !msg || mode === 'monthly');
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
+    document.querySelector('[data-kind=graphic]').disabled = mode !== 'monthly' && !hasRoute; // 지금은 GRAPHIC이 KALEIDO 하나라 경로가 있어야 함
+    if (isGfx() && curBtn && curBtn.disabled) { setKind('photo'); return; }
     if (isMap() && curBtn && curBtn.disabled) setLayout(/^nk/.test(st.layout) || current().type === 'run' ? 'nkN1' : 'big');
     if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : LAYOUTS[0].id); // 러닝 기록으로 돌아오면 맨 앞 레이아웃
   }
@@ -3620,7 +3683,7 @@ body.feLock .overlay{z-index:950}
     var prev = pointers.get(e.pointerId), p = toDesign(e); pointers.set(e.pointerId, p);
     if (freeMove(p)) return;
     if (cut.sel) { if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 8) tapCandidate = null; return; } // 인물 고르는 중: 사진 이동 안 함
-    if (!media) return;
+    if (!media || isGfx()) return;
     if (pointers.size === 1) { pan(p.x - prev.x, p.y - prev.y); if (tapCandidate && Math.hypot(p.x - tapCandidate.x, p.y - tapCandidate.y) > 4) tapCandidate = null; }
     else if (pointers.size === 2 && pinchStart) {
       var a = Array.from(pointers.values());
@@ -3634,12 +3697,12 @@ body.feLock .overlay{z-index:950}
     if (pointers.size === 0 && cut.sel && tapCandidate && performance.now() - tapCandidate.time < 600) { var tp = tapCandidate; tapCandidate = null; cutTap(tp); return; }
     // FREE: 편집 화면이 닫혀 있을 때 미리보기를 누르면 편집 화면 열기
     if (pointers.size === 0 && tapCandidate && st.layout === 'free' && !freeOpen && performance.now() - tapCandidate.time < 500) { tapCandidate = null; openFree(); return; }
-    if (pointers.size === 0 && tapCandidate && !media && !freeActive() && performance.now() - tapCandidate.time < 500) fileInput.click();
+    if (pointers.size === 0 && tapCandidate && !media && !isGfx() && !freeActive() && performance.now() - tapCandidate.time < 500) fileInput.click();
     if (pointers.size === 0) tapCandidate = null;
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('wheel', function (e) { if (!media) return; e.preventDefault(); view.zoom *= Math.exp(-e.deltaY * 0.0015); clampView(); $('zoom').value = view.zoom; }, { passive: false });
+  canvas.addEventListener('wheel', function (e) { if (!media || isGfx()) return; e.preventDefault(); view.zoom *= Math.exp(-e.deltaY * 0.0015); clampView(); $('zoom').value = view.zoom; }, { passive: false });
 
   // =========================================================
   // 4. 저장
@@ -3673,7 +3736,7 @@ body.feLock .overlay{z-index:950}
   });
   $('btnClose').addEventListener('click', function () { result.classList.add('hidden'); });
   $('btnImage').addEventListener('click', function () {
-    if (!media) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
+    if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     hideGuides = true; exporting = true; render(CLIP - 1); exporting = false;
     canvas.toBlob(function (b) { hideGuides = false; if (b) showResult(b, fileStamp() + '.png', false); }, 'image/png');
   });
@@ -3809,7 +3872,7 @@ body.feLock .overlay{z-index:950}
   }
   async function exportFrames(vcfg, audio, opt) {
     opt = opt || {};
-    var M = window.Mp4Muxer, W = canvas.width, H = canvas.height, isVid = media.type === 'video';
+    var M = window.Mp4Muxer, W = canvas.width, H = canvas.height, isVid = !isGfx() && !!media && media.type === 'video';
     var muxer = new M.Muxer({
       target: new M.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset',
       video: { codec: 'avc', width: W, height: H, frameRate: FPS },
@@ -3892,10 +3955,10 @@ body.feLock .overlay{z-index:950}
     return new Blob([muxer.target.buffer], { type: 'video/mp4' });
   }
   $('btnVideo').addEventListener('click', async function () {
-    if (!media) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
+    if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     var vcfg = await pickVideoConfig(canvas.width, canvas.height);
     if (!vcfg) { recordRealtime(); return; }
-    var isVid = media.type === 'video', wantAudio = isVid && $('withAudio').checked;
+    var isVid = !isGfx() && !!media && media.type === 'video', wantAudio = isVid && $('withAudio').checked;
     busyText.textContent = '영상 만드는 중… 잠시만 기다려주세요'; busyProg.style.width = '0%';
     busy.classList.remove('hidden'); cancelled = false;
     try {
@@ -3925,14 +3988,14 @@ body.feLock .overlay{z-index:950}
   });
   // 예전 방식: 화면을 실시간으로 녹화 (WebCodecs가 없는 브라우저용)
   async function recordRealtime() {
-    if (!media) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
+    if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     if (!window.MediaRecorder || !canvas.captureStream) { alert('이 브라우저는 영상 저장을 지원하지 않아요. 최신 사파리나 크롬에서 열어주세요.'); return; }
     busyText.textContent = '영상 만드는 중… 화면을 끄지 말고 ' + (CLIP / 1000) + '초만 기다려주세요'; busyProg.style.width = '0%';
     busy.classList.remove('hidden');
     try { await document.fonts.ready; } catch (e) {}
     hideGuides = true; exporting = true; exportT0 = 0; cancelled = false;
     render(0);
-    var stream = canvas.captureStream(30), isVid = media.type === 'video';
+    var stream = canvas.captureStream(30), isVid = !isGfx() && !!media && media.type === 'video';
     if (isVid && $('withAudio').checked) {
       try {
         if (!media.audio) { var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), s = ac.createMediaElementSource(media.el), dest = ac.createMediaStreamDestination(); s.connect(dest); media.audio = { ac: ac, dest: dest }; }
