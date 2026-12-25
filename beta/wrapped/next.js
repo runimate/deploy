@@ -1,4 +1,4 @@
-/* 런말정산 베타: SNOW(snow) 눈 결정 | STICKER(sticker) 스티커. play.js와 같은 규격, routes.js가 먼저 있어야 함 */
+/* 런말정산 베타: STICKER(sticker) 스티커. play.js와 같은 규격, routes.js가 먼저 있어야 함 */
 (function () {
   'use strict';
   var OR = '#FC4C02', TAU = Math.PI * 2, START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END, TALL = 0.9;
@@ -39,35 +39,6 @@
       if (t < b.last || b.tone !== tone) { b.x.setTransform(1, 0, 0, 1, 0, 0); b.x.clearRect(0, 0, b.cv.width, b.cv.height); b.fresh = true; b.n = 0; b.tone = tone; } b.last = t; b.x.setTransform(b.z, 0, 0, b.z, 60 * b.z, 200 * b.z); return b;
     }
     function put(c, b) { c.drawImage(b.cv, -60, -200, 660, 1100); }
-
-    /* ---------- SNOW: 코스를 여섯 방향으로 접은 눈 결정 ---------- */
-    var flakes = null;
-    function crystal(r, j) { // 출발점을 가운데에 두고 가장 먼 곳이 바깥을 보게 돌림. 반지름 1
-      var P;
-      if (r.p) { var q = thin(r.p, N > 400 ? 26 : 44), o = q[0], far = 0, a = 0; q.forEach(function (v) { var d = Math.hypot(v[0] - o[0], v[1] - o[1]); if (d > far) { far = d; a = Math.atan2(v[1] - o[1], v[0] - o[0]); } }); P = [q.map(function (v) { var x = (v[0] - o[0]) / (far || 1), y = (v[1] - o[1]) / (far || 1); return [x * Math.cos(-a) - y * Math.sin(-a), x * Math.sin(-a) + y * Math.cos(-a)]; })]; }
-      else { P = [[[0, 0], [1, 0]]]; for (var i = 1; i < 5; i++) { var x0 = 0.18 * i + 0.1 * rnd(j + i), l = 0.12 + 0.26 * rnd(j * 2 + i); P.push([[x0, 0], [x0 + l * 0.5, l * 0.86]]); } }
-      return P;
-    }
-    function flake(c, P, R, k) { for (var s = 0; s < 6; s++) for (var m = -1; m < 2; m += 2) { var a = s * Math.PI / 3, co = Math.cos(a) * R, si = Math.sin(a) * R; P.forEach(function (L) { var n = Math.max(1, Math.round((L.length - 1) * k)); for (var i = 0; i <= n; i++) { var x = L[i][0], y = L[i][1] * m, X = x * co - y * si, Y = x * si + y * co; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } }); } }
-    function snow(c, t, V, FG, BG, light) {
-      var ICE = light ? ['#1557F0', '#5B9BFF', '#0B2A7A', '#00A9BD', '#8FB8FF'] : ['#FFFFFF', '#CFE4FF', '#8FC1FF', '#FFFFFF', '#A9F0FF'];
-      if (!flakes) flakes = runs.map(function (r, j) {
-        var R = 13 + 40 * Math.pow(cl((r.ride ? r.km / 3 : r.km) / 34), 0.8), f = (r.i + 0.5) / N, x = 540 * ((j * 0.618034 + 0.13 * rnd(j)) % 1);
-        return { r: r, P: crystal(r, j), R: R, x: x, y: 546 - 185 * f * (0.82 + 0.18 * Math.cos((x - 270) / 120)) - 14 * rnd(j + 0.3) + R * 0.1, d: 1.5 + 0.9 * rnd(j + 0.6), sw: 14 + 30 * rnd(j + 0.8), a: rnd(j) * TAU, c: j % 5 };
-      });
-      var b = board(c, 'snow', BG, t), e = t - START - DRAW, dim = sm((e - 0.7) / 0.8);
-      function one(g, o, x, y, a, al, sc) { // 결정은 한 번만 그려 두고 그림처럼 옮겨 다님. 쌓이고 나면 바로 비움
-        var h = o.R + 3, k = 1.3 * b.z; if (!o.im) { var m = o.im = document.createElement('canvas'); m.width = m.height = Math.ceil(h * 2 * k); var x2 = m.getContext('2d'); x2.setTransform(k, 0, 0, k, h * k, h * k); x2.strokeStyle = ICE[o.c]; x2.lineWidth = cl(o.R / 26, 0.8, 1.9); x2.lineJoin = x2.lineCap = 'round'; x2.beginPath(); flake(x2, o.P, o.R, 1); x2.stroke(); }
-        g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc); g.globalAlpha = al; g.drawImage(o.im, -h, -h, h * 2, h * 2); g.restore(); }
-      if (b.fresh) { b.fresh = false; flakes.forEach(function (o) { o.im = null; }); }
-      while (b.n < N && flakes[b.n].r.at + 2.4 <= t) { var o = flakes[b.n]; one(b.x, o, o.x, o.y, o.a + 1.6, 0.92, 1); o.im.width = 0; o.im = null; b.n++; }
-      c.globalAlpha = 1 - 0.58 * dim; put(c, b);
-      for (var i = b.n; i < N; i++) { var q = flakes[i], u = (t - q.r.at) / q.d; if (u < 0) break; u = Math.min(1, u); var k = u * (1.12 - 0.12 * u), y0 = V.y - q.R; one(c, q, q.x + q.sw * Math.sin(u * 5 + q.a) * (1 - u), y0 + (q.y - y0) * k, q.a + 1.6 * u, (1 - 0.58 * dim) * 0.95 * (0.22 + 0.78 * cl((Math.abs(y0 + (q.y - y0) * k - 38) - 26) / 34)), 1 + 0.35 * (1 - u)); }
-      // 계속 흩날리는 작은 눈
-      c.fillStyle = ICE[1]; for (i = 0; i < 90; i++) { var sp = 34 + 60 * rnd(i + 0.2), yy = V.y + ((rnd(i) * V.h + sp * t) % V.h); if (yy > 566) continue; c.globalAlpha = (0.25 + 0.5 * rnd(i + 0.5)) * cl((566 - yy) / 60); c.beginPath(); c.arc(V.x + ((rnd(i + 0.7) * V.w + 14 * Math.sin(t * 0.8 + i)) % V.w), yy, 0.8 + 1.5 * rnd(i + 0.9), 0, TAU); c.fill(); }
-      if (e > 0.6) { var H = memo.hero || (memo.hero = crystal(best, best.i)), g = io((e - 0.6) / 1.9); c.save(); c.translate(270, 300); c.rotate(-0.5 + 0.5 * eo((e - 0.6) / 3) + Math.PI / 6); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = OR; c.beginPath(); flake(c, H, 212 * (0.8 + 0.2 * eo((e - 0.6) / 2)), g); [[13, 0.07], [7, 0.13], [2.6, 1]].forEach(function (w) { c.globalAlpha = w[1]; c.lineWidth = w[0]; c.stroke(); }); c.restore(); }
-      return e > 1.4 ? { head: [label(best), OR] } : {};
-    }
 
     /* ---------- STICKER: 스티커를 탁탁 붙여 2026을 덮음 ---------- */
     var stk = null, POP = [['#FF3B2F', '#FFFFFF'], ['#FFD02E', '#111111'], ['#1557F0', '#FFFFFF'], ['#111111', '#FFD02E'], ['#FF7AC6', '#111111'], ['#1FBF6B', '#FFFFFF'], ['#FFFFFF', '#1557F0'], ['#8A4DFF', '#FFFFFF'], ['#C6F135', '#111111'], ['#35D6E3', '#111111'], ['#FFFFFF', '#FF3B2F']]; // [바탕, 그림]
@@ -129,7 +100,7 @@
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, v = i ? [r.km0 + r.km * f, i, r.sec0 + r.sec * f, r.elev0 + r.elev * f] : [0, 0, 0, 0];
       var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] : '', FG], hide = 0, kmA = null, dy = 0, o;
       if (style === 'sticker') { if (V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); bigYear(c, V, FG); } // 글자는 모두 스티커 뒤에 깔림
-      o = ({ snow: snow, sticker: stickers })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
+      o = ({ sticker: stickers })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
       c.globalAlpha = 1; if (style !== 'sticker') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
       var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
