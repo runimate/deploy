@@ -443,6 +443,10 @@ body.feLock .overlay{z-index:950}
         <button type="button" data-gtone="white" aria-pressed="false">화이트</button>
         <button type="button" data-gtone="gray" aria-pressed="false">그레이</button>
       </div>
+      <div class="gColorEl" style="margin-top:14px">
+        <h3>배경 컬러</h3>
+        <div class="sw" id="gSwatches" role="group" aria-label="배경 컬러"></div>
+      </div>
     </div>
     <div id="accentWrap" style="margin-bottom:14px">
       <h3 id="accentTitle">포인트 컬러</h3>
@@ -605,7 +609,7 @@ body.feLock .overlay{z-index:950}
 </script>
 <script src="/login.js"></script>
 <script src="kaleido.js"></script>
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -674,7 +678,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', gPhoto: true, dimB: 0.5, acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', gColor: '', gPhoto: true, dimB: 0.5, acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -3191,7 +3195,7 @@ body.feLock .overlay{z-index:950}
       if (key !== brdKey) { brdKey = key; brdR = window.RMD_BOARD({ d: String(d.ymd || '2026.11.16').replace(/\./g, '-'), type: d.type, start: start, km: d.D || 0.01, sec: d.Tm, elev: d.E, wx: w ? { code: w.code, temp: wt } : null, p: P ? unitRoute(P) : null, hr: avg, peak: peak, u: { dl: mi ? 'MI' : 'KM', el: mi ? 'FT' : 'M' } }); }
       var V = tall ? { x: 0, y: -120, w: 540, h: 960 } : { x: 0, y: 0, w: 540, h: 720 }; if (f.id === 'R') V.box = { x: 36, w: 426, y0: -2, y1: 610, foot: 640 }; // 릴스: 아래 프로필·오른쪽 버튼을 피해서
       c.save(); c.scale(f.W / 540, f.W / 540); c.translate(0, -V.y);
-      brdR.draw(c, clamp(t / 10000, 0, 1), V, st.gTone, media && st.gPhoto ? function (x) { x.save(); x.translate(0, V.y); x.scale(540 / f.W, 540 / f.W); drawMedia(x, full(f), kenburns(t), true); x.restore(); } : null); c.restore();
+      brdR.draw(c, clamp(t / 10000, 0, 1), V, st.gColor || st.gTone, media && st.gPhoto ? function (x) { x.save(); x.translate(0, V.y); x.scale(540 / f.W, 540 / f.W); drawMedia(x, full(f), kenburns(t), true); x.restore(); } : null); c.restore();
     }
   };
   Lay.free = {
@@ -3530,13 +3534,23 @@ body.feLock .overlay{z-index:950}
     document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kind === kind ? 'true' : 'false'); });
     $('kindSeg').classList.toggle('hidden', mode === 'monthly'); $('kindNote').classList.toggle('hidden', !g);
     if ($('feModeWrap')) $('feModeWrap').classList.toggle('hidden', mode === 'monthly' || g);
-var ph = takesPhoto(), on = usesMedia(), brd = g && st.layout === 'board';
+    var ph = takesPhoto(), on = usesMedia(), brd = g && st.layout === 'board';
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
     document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd); }); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  // 배경: 블랙·화이트·그레이 또는 컬러(BOARD만). 컬러를 고르면 코스도 화이트
+  var G_COLORS = ['#FC4C02', '#E0262B', '#FF1692', '#6B3FD1', '#1F5BFF', '#0B7A4B'];
+  function setTone(tone, color) {
+    st.gTone = tone; st.gColor = color; toneUI(); queueThumbs();
+  }
+  function toneUI() {
+    document.querySelectorAll('[data-gtone]').forEach(function (x) { x.setAttribute('aria-pressed', !(st.gColor && st.layout === 'board') && x.dataset.gtone === st.gTone ? 'true' : 'false'); });
+    if (!st.gColor || !$('gSwatches').firstChild) { swatchRow($('gSwatches'), G_COLORS, function () { return st.gColor || ''; }, function (a) { setTone(st.gTone, a); }, '배경 컬러'); if (!st.gColor) { var pk = $('gSwatches').querySelector('.picker'); pk.classList.remove('on'); pk.style.background = ''; } }
   }
   $('gPhoto').addEventListener('change', function (e) { st.gPhoto = e.target.checked; kindUI(); restartAnim(); });
   function setKind(k) { if (k === kind) return; kind = k; buildChips(); kindUI(); setLayout(curLayouts()[0].id); updateAcgAvailability(); }
@@ -3544,7 +3558,8 @@ var ph = takesPhoto(), on = usesMedia(), brd = g && st.layout === 'board';
   [['gobj', 'gObj'], ['gtone', 'gTone']].forEach(function (o) {
     document.querySelectorAll('[data-' + o[0] + ']').forEach(function (b) {
       b.addEventListener('click', function () {
-        st[o[1]] = o[0] === 'gobj' ? +b.dataset.gobj : b.dataset.gtone;
+        if (o[0] === 'gtone') { setTone(b.dataset.gtone, ''); return; }
+        st[o[1]] = +b.dataset.gobj;
         document.querySelectorAll('[data-' + o[0] + ']').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
         queueThumbs();
       });

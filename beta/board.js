@@ -39,10 +39,10 @@
       c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.arc(0, 0, 21, 0, TAU); c.fill(); c.rotate(t * 0.35); for (var j = 0; j < 8; j++) { c.rotate(TAU / 8); if (!half || Math.cos((j - 4) * TAU / 8) < 0.1) c.fillRect(-4.5 / Math.sqrt(k), -49, 9 / Math.sqrt(k), 18); } c.restore(); }
     function icon(c, k, x, y, h, t, FG) { // (x, y)에서 시작하는 칸. 코스만 폭이 다름
       c.save(); c.translate(x + h * (k === 'route' ? BX.w : 1) / 2, y + h / 2); c.scale(h / 100, h / 100); c.strokeStyle = c.fillStyle = FG; c.lineWidth = 9; c.lineCap = 'butt'; c.lineJoin = 'miter'; var a, j;
-      if (k === 'route') { var P = BX.p, n = Math.floor((P.length - 1) * io((t - 0.6) / 2)); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 8.5; c.strokeStyle = OR; c.beginPath(); for (j = 0; j <= n; j++) c.lineTo(P[j][0] * 88, P[j][1] * 88); if (n) c.stroke(); var q = P[t < 2.6 ? n : Math.floor(((t - 2.6) / 5 % 1) * (P.length - 1))]; c.beginPath(); c.arc(q[0] * 88, q[1] * 88, 8.5, 0, TAU); c.fill(); }
+      if (k === 'route') { var P = BX.p, n = Math.floor((P.length - 1) * io((t - 0.6) / 2)); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 8.5; c.strokeStyle = AC; c.beginPath(); for (j = 0; j <= n; j++) c.lineTo(P[j][0] * 88, P[j][1] * 88); if (n) c.stroke(); var q = P[t < 2.6 ? n : Math.floor(((t - 2.6) / 5 % 1) * (P.length - 1))]; c.beginPath(); c.arc(q[0] * 88, q[1] * 88, 8.5, 0, TAU); if (solo) { c.lineWidth = 6; c.stroke(); c.fillStyle = BG; } c.fill(); }
       if (k === 'pace') { c.beginPath(); c.arc(0, 5, 40.5, 0, TAU); c.stroke(); c.fillRect(-13, -50, 26, 9); c.fillRect(-4.5, -44, 9, 12); a = t * TAU / 3; c.lineWidth = 9; c.beginPath(); c.moveTo(0, 5); c.lineTo(Math.sin(a) * 27, 5 - Math.cos(a) * 27); c.stroke(); }
       if (k === 'heart') { a = (t * hrA / 60) % 1; var s = 1 + 0.13 * Math.exp(-a * 7) * Math.sin(Math.min(1, a * 9) * Math.PI / 2 + 0.2); c.scale(s, s); c.beginPath(); c.moveTo(0, 44); c.bezierCurveTo(-30, 20, -50, 4, -50, -17); c.bezierCurveTo(-50, -34, -38, -44, -25, -44); c.bezierCurveTo(-13, -44, -4, -37, 0, -27); c.bezierCurveTo(4, -37, 13, -44, 25, -44); c.bezierCurveTo(38, -44, 50, -34, 50, -17); c.bezierCurveTo(50, 4, 30, 20, 0, 44); c.fill(); }
-      if (k === 'climb') { c.beginPath(); c.moveTo(-50, 48); c.lineTo(-12, -44); c.lineTo(8, 2); c.lineTo(20, -20); c.lineTo(50, 48); c.closePath(); c.fill(); a = (t / 4) % 1; c.fillStyle = OR; c.beginPath(); c.arc(-46 + 32 * a, 36 - 76 * a, 8, 0, TAU); c.fill(); }
+      if (k === 'climb') { c.beginPath(); c.moveTo(-50, 48); c.lineTo(-12, -44); c.lineTo(8, 2); c.lineTo(20, -20); c.lineTo(50, 48); c.closePath(); c.fill(); a = (t / 4) % 1; c.fillStyle = solo ? BG : AC; c.beginPath(); c.arc(-46 + 32 * a, 36 - 76 * a, 8, 0, TAU); c.fill(); }
       if (k === 'peak') { c.fillRect(-34, -48, 9, 96); c.beginPath(); c.moveTo(-28, -47); for (j = 0; j <= 20; j++) c.lineTo(-25 + j * 3.4, -46 + 5 * Math.sin(j * 0.45 - t * 4) * j / 20); for (j = 20; j >= 0; j--) c.lineTo(-25 + j * 3.4, 2 + 5 * Math.sin(j * 0.45 - t * 4) * j / 20); c.lineTo(-28, 2); c.closePath(); c.fill(); }
       if (k === 'sun') { sun(c, 0, 0, 1, t); }
       if (/cloud|partly|rain|snow/.test(k)) c.lineWidth = 11; // 옆의 굵은 숫자와 무게를 맞춤
@@ -91,9 +91,11 @@
       c.globalAlpha = sm((t - 1.6) / 0.6); foot(c, B, [day, LAB, 'RUNIMATE\u00AE'], FG); c.globalAlpha = 1;
     }
 
-    function draw(c, p, V, tone, photo) {
-      if (photo) tone = 'black'; var E = { FG: tone === 'white' ? '#111111' : '#FFFFFF', tall: V.h / V.w > 1.5 };
-      c.save(); c.globalAlpha = 1; c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.fillStyle = TONES[tone]; c.fillRect(V.x, V.y, V.w, V.h); if (photo) photo(c); board(c, p * TOTAL, V, E); c.restore();
+    function pale(h) { var v = [1, 3, 5].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 0.5; }
+    var AC = OR, BG = '#000000', solo = false; // solo: 배경 컬러를 골랐을 때. 코스까지 글자와 같은 색(화이트) 하나로
+    function draw(c, p, V, tone, photo) { // tone: black | white | gray | '#RRGGBB'
+      if (photo) tone = 'black'; BG = TONES[tone] || tone; solo = !TONES[tone]; var E = { FG: tone === 'white' || (solo && pale(BG)) ? '#111111' : '#FFFFFF', tall: V.h / V.w > 1.5 };
+      c.save(); c.globalAlpha = 1; c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); AC = solo ? E.FG : OR; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); if (photo) photo(c); board(c, p * TOTAL, V, E); c.restore();
     }
     return { draw: draw };
   };
