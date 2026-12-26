@@ -59,9 +59,13 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn:disabled{opacity:.4}
 /* 스트라바 파일로 만들기 */
 .arc{margin-top:12px;font-size:14px;line-height:1.55;word-break:keep-all}
-.arc summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer;list-style:none}
+.arc summary{min-height:68px;padding:12px 16px;background:#111;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.arc summary b{display:block;font-size:18px;line-height:1.35;font-weight:800}
+.arc summary small{display:block;margin-top:2px;font-size:14px;line-height:1.4;font-weight:500;color:#fff}
+.arc summary:focus-visible{outline:3px solid #FC4C02;outline-offset:3px}
+.arc[open] summary{margin-bottom:16px}
 .arc summary::-webkit-details-marker{display:none}
-.arc summary::after{content:'+';font:400 22px/1 RMInter,sans-serif}
+.arc summary::after{content:'+';font:500 30px/1 RMInter,sans-serif;color:#FC4C02}
 .arc[open] summary::after{content:'\2212'}
 .arc p{margin:4px 0 12px}
 .arc ol{margin:0 0 12px;padding-left:20px}
@@ -200,7 +204,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       </div>
     </div>
     <details id="arc" class="arc">
-      <summary>스트라바 연결이 안 되나요? 파일로 만들기</summary>
+      <summary><span><b>스트라바 연결이 안 되나요?</b><small>내 기록 파일(ZIP)로 만들기</small></span></summary>
       <p>스트라바에서 내 기록 파일(ZIP)을 받아 올리면 연결 없이도 만들 수 있어요. 코스까지 그대로 나와요.</p>
       <ol>
         <li>PC 브라우저에서 strava.com에 로그인하고 Settings → My Account를 열어요. 스트라바 앱에서는 받을 수 없어요.</li>
@@ -1686,7 +1690,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
     '이 기록에는 코스 경로가 없어서 DROP, BURST, STICKER, REPORT만 만들 수 있어요. 실내 기록이거나 가민에서 코스를 받지 못한 경우예요.': 'These activities have no routes, so only DROP, BURST, STICKER and REPORT are available. They were recorded indoors, or Garmin didn\u2019t return the routes.',
-    '스트라바 연결이 안 되나요? 파일로 만들기': 'Can\'t connect Strava? Use your file',
+    '스트라바 연결이 안 되나요?': 'Can\'t connect to Strava?', '내 기록 파일(ZIP)로 만들기': 'Use your Strava ZIP file instead',
     '스트라바에서 내 기록 파일(ZIP)을 받아 올리면 연결 없이도 만들 수 있어요. 코스까지 그대로 나와요.': 'Download your data from Strava as a ZIP and upload it here. No connection needed, and your routes come with it.',
     'PC 브라우저에서 strava.com에 로그인하고 Settings → My Account를 열어요. 스트라바 앱에서는 받을 수 없어요.': 'On a computer, sign in at strava.com and open Settings → My Account. The Strava app can\'t do this.',
     'Download or Delete Your Account의 Get Started를 누르고, 다음 화면에서 다운로드 요청(Request) 버튼만 눌러요.': 'Under Download or Delete Your Account, click Get Started. On the next page, click only the download request button.',
