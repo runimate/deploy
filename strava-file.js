@@ -1,7 +1,8 @@
-/* 스트라바 파일로 1년 기록 만들기 — 스트라바에서 받은 보관함(ZIP)을 이 기기 안에서만 읽음. 서버로 보내지 않고 스트라바 연결 자리·한도도 쓰지 않음
+/* 스트라바 파일로 1년 기록 만들기 — 스트라바에서 받은 보관함(ZIP)이나 기록 파일(GPX·FIT·TCX) 여러 개를 이 기기 안에서만 읽음. 서버로 보내지 않고 스트라바 연결 자리·한도도 쓰지 않음
    RM_STRAVA_FILE.read(파일 목록, 연도, { progress(읽은 수, 전체), stop() → 멈출지 }) → /api/year 응답과 같은 모양 { data, units, name }
    ZIP 안에서 읽는 것: activities.csv(기록 목록), 그 해 기록의 코스 파일(.fit .gpx .tcx, .gz 포함), profile.csv의 이름. 사진·메시지는 읽지 않음
-   못 읽으면 Error.message가 nozip(ZIP이 아님) · nocsv(기록 목록 없음) · stop(멈춤) */
+   기록 파일만 올리면 거리·시간·고도를 파일에서 직접 계산함 (FIT·TCX는 적힌 값, GPX는 위치로 계산해서 스트라바와 조금 다를 수 있음)
+   못 읽으면 Error.message가 nozip(쓸 수 있는 파일이 아님) · nofile(그 해 기록이 없음) · nocsv(기록 목록 없음) · stop(멈춤) */
 window.RM_STRAVA_FILE = (function () {
   'use strict';
   var LIB = '/lib/fflate.js', PTS = 200, MAX = 80 * 1048576, DAY = 864e5;
@@ -108,7 +109,7 @@ window.RM_STRAVA_FILE = (function () {
   // ---------- 코스 파일 ----------
   var SEMI = 180 / 2147483648, FIT0 = Date.UTC(1989, 11, 31);
   function fit(u) { // → { ll, t0(ms), off(현지 시각 차이 ms), sport }
-    var v = dv(u), p = u[0], end = Math.min(u.length, p + v.getUint32(4, true)), defs = {}, r = { ll: [], t0: null, off: null, sport: '' };
+    var v = dv(u), p = u[0], end = Math.min(u.length, p + v.getUint32(4, true)), defs = {}, r = { ll: [], t0: null, t1: null, off: null, sport: '', m: 0, sec: 0, up: 0, hi: null };
     if (u[8] !== 0x2e || u[9] !== 0x46) return null; // ".F"IT
     while (p < end) {
       var h = u[p++], id, k;
@@ -127,13 +128,17 @@ window.RM_STRAVA_FILE = (function () {
       var at = function (no, len) { var a = m.f[no]; return a && a[1] === len ? p + a[0] : -1; };
       if (m.g === 20) {
         var a = at(0, 4), b = at(1, 4), c = at(253, 4);
-        if (r.t0 === null && c >= 0) r.t0 = FIT0 + v.getUint32(c, m.le) * 1000;
+        if (c >= 0) { r.t1 = FIT0 + v.getUint32(c, m.le) * 1000; if (r.t0 === null) r.t0 = r.t1; }
         if (a >= 0 && b >= 0) { var la = v.getInt32(a, m.le), lo = v.getInt32(b, m.le); if (la !== 0x7fffffff && lo !== 0x7fffffff && (la || lo)) r.ll.push([la * SEMI, lo * SEMI]); }
       } else if (m.g === 34) {
         var x = at(5, 4), y = at(253, 4); // 현지 시각 - UTC
         if (x >= 0 && y >= 0) { var o = (v.getUint32(x, m.le) - v.getUint32(y, m.le)) * 1000; if (Math.abs(o) <= 14 * 36e5) r.off = Math.round(o / 9e5) * 9e5; }
       } else if (m.g === 18) {
         var s1 = at(5, 1), s2 = at(6, 1), a1 = s1 >= 0 ? u[s1] : 255, a2 = s2 >= 0 ? u[s2] : 255;
+        var big = function (no, k) { var q = at(no, 4), n = q < 0 ? 0xffffffff : v.getUint32(q, m.le); return n === 0xffffffff ? 0 : n / k; }, up = at(22, 2), hi = at(50, 2);
+        r.m += big(9, 100); r.sec += big(59, 1000) || big(8, 1000); // 거리, 움직인 시간(없으면 기록 시간)
+        if (up >= 0 && v.getUint16(up, m.le) !== 0xffff) r.up += v.getUint16(up, m.le);
+        if (hi >= 0 && v.getUint16(hi, m.le) !== 0xffff) r.hi = Math.max(r.hi === null ? -1e9 : r.hi, v.getUint16(hi, m.le) / 5 - 500);
         if (!r.sport) r.sport = a1 === 1 ? a2 === 3 ? 'trail run' : 'run' : a1 === 2 || a1 === 21 ? 'ride' : a1 === 17 ? 'hike' : 'other';
       }
       p += m.size;
@@ -156,11 +161,39 @@ window.RM_STRAVA_FILE = (function () {
     r.ll = r.ll.filter(function (q) { return isFinite(q[0]) && isFinite(q[1]) && (q[0] || q[1]); });
     return r;
   }
-  function course(u, name) {
-    if (u[0] === 0x1f && u[1] === 0x8b) { // .gz: 풀린 크기는 마지막 4바이트
-      if (dv(u).getUint32(u.length - 4, true) > MAX) return null;
-      u = window.fflate.gunzipSync(u); name = name.replace(/\.gz$/i, '');
+  function hav(a, b) { var R = Math.PI / 180, x = Math.sin((b[0] - a[0]) * R / 2), y = Math.sin((b[1] - a[1]) * R / 2); return 12742000 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(a[0] * R) * Math.cos(b[0] * R) * y * y))); }
+  // 목록(CSV) 없이 기록 파일 하나만 있을 때: 거리·시간·고도까지 구함
+  function whole(u, name) {
+    u = gun(u); if (!u) return null; name = name.replace(/\.gz$/i, '');
+    if (/\.fit$/i.test(name)) {
+      var f = fit(u); if (!f) return null;
+      if (!f.m) for (var i = 1; i < f.ll.length; i++) f.m += hav(f.ll[i - 1], f.ll[i]);
+      if (!f.sec && f.t1) f.sec = (f.t1 - f.t0) / 1000;
+      return f;
     }
+    var s = dec.decode(u), r = xml(u), m, re; r.m = r.sec = r.up = 0; r.hi = null;
+    if (/<trkpt/.test(s)) {
+      m = /<type>\s*([^<]+?)\s*</.exec(s.slice(0, 4000)); if (m) r.sport = { 1: 'ride', 4: 'hike', 9: 'run', 10: 'walk' }[m[1]] || m[1]; // 예전 스트라바 GPX는 종목을 숫자로 적음
+      re = /<trkpt\b([^>]*)>([\s\S]*?)<\/trkpt>/g; var a = null, base = null;
+      while ((m = re.exec(s))) {
+        var la = /\blat=["']([^"']+)/.exec(m[1]), lo = /\blon=["']([^"']+)/.exec(m[1]), e = /<ele>([^<]+)/.exec(m[2]), t = /<time>([^<]+)/.exec(m[2]); if (!la || !lo) continue;
+        var b = [+la[1], +lo[1], t ? Date.parse(t[1]) : NaN], h = e ? +e[1] : NaN;
+        if (a) { var d = hav(a, b), dt = (b[2] - a[2]) / 1000; r.m += d; if (dt > 0 && d / dt > 0.4) r.sec += dt; }
+        a = b;
+        if (isFinite(h)) { if (r.hi === null || h > r.hi) r.hi = h; if (base === null || h < base) base = h; else if (h - base >= 3) { r.up += h - base; base = h; } } // 3m보다 작은 흔들림은 오르막으로 세지 않음
+      }
+    } else {
+      re = /<Lap\b[\s\S]*?<TotalTimeSeconds>([\d.]+)[\s\S]*?<DistanceMeters>([\d.]+)/g;
+      while ((m = re.exec(s))) { r.sec += +m[1]; r.m += +m[2]; }
+    }
+    return r;
+  }
+  function gun(u) {
+    if (u[0] !== 0x1f || u[1] !== 0x8b) return u;
+    return dv(u).getUint32(u.length - 4, true) > MAX ? null : window.fflate.gunzipSync(u); // 풀린 크기는 마지막 4바이트
+  }
+  function course(u, name) {
+    u = gun(u); if (!u) return null; name = name.replace(/\.gz$/i, '');
     return /\.fit$/i.test(name) ? fit(u) : xml(u);
   }
   function thin(ll) {
@@ -176,13 +209,33 @@ window.RM_STRAVA_FILE = (function () {
     return here;
   }
 
+  // 기록 파일 여러 개(GPX·FIT·TCX). 같은 기록을 GPX와 FIT로 두 번 올려도 한 번만 셈
+  var ONE = /\.(fit|gpx|tcx)(\.gz)?$/i;
+  async function singles(box, year, opt) {
+    var names = box.names.filter(function (n) { return ONE.test(n) && !/(^|\/)\._/.test(n); }), out = [], seen = [], bad = 0; if (!names.length) throw new Error('nocsv');
+    for (var i = 0; i < names.length; i++) {
+      if (opt.stop && opt.stop()) throw new Error('stop');
+      if (opt.progress) opt.progress(i + 1, names.length); await new Promise(function (ok) { setTimeout(ok, 0); });
+      var c = null; try { var u = await box.get(names[i]); c = u && whole(u, names[i]); } catch (e) { console.warn('file skipped', e && e.message); }
+      if (!c || !c.t0) { bad++; continue; }
+      var s = c.sport ? sport(c.sport.replace(/_/g, ' '), true) : 'Run', d = new Date(c.t0 + offset(c, c.t0)).toISOString();
+      if (!s || +d.slice(0, 4) !== +year || !(c.m > 0) || seen.some(function (x) { return Math.abs(x - c.t0) < 12e4; })) continue;
+      seen.push(c.t0); var ll = c.ll.length > 1 ? thin(c.ll) : null;
+      out.push({ d: d.slice(0, 10), t: d.slice(11, 16), km: +(c.m / 1000).toFixed(3), sec: Math.round(c.sec), elev: Math.round(c.up), sport: s, start: ll ? ll[0] : null, maxEl: c.hi === null ? null : Math.round(c.hi), race: false, poly: null, track: ll });
+    }
+    if (opt.stop && opt.stop()) throw new Error('stop');
+    if (!out.length) throw new Error(bad === names.length ? 'nozip' : 'nofile');
+    out.sort(function (x, y) { return x.d + x.t < y.d + y.t ? 1 : -1; });
+    return { data: out, units: 'km', name: '', files: out.length };
+  }
+
   async function read(files, year, opt) {
     opt = opt || {}; files = Array.from(files); await lib();
     var zip = files.filter(function (f) { return /\.zip$/i.test(f.name) || /^application\/(x-)?zip(-compressed)?$/.test(f.type); })[0];
-    var box = zip ? await openZip(zip) : files.some(function (f) { return /\.csv$/i.test(f.name); }) ? openFiles(files) : null;
+    var box = zip ? await openZip(zip) : files.some(function (f) { return /\.csv$/i.test(f.name) || ONE.test(f.name); }) ? openFiles(files) : null;
     if (!box) throw new Error('nozip');
     var list = box.names.filter(function (n) { return /(^|\/)activities(\s?\(\d+\))?\.csv$/i.test(n); }).sort(function (a, b) { return a.length - b.length; })[0];
-    if (!list) throw new Error('nocsv');
+    if (!list) return singles(box, year, opt);
     var base = list.slice(0, list.lastIndexOf('/') + 1), has = new Set(box.names), raw = await box.get(list);
     var rows = raw ? csv(dec.decode(raw)) : [], head = rows.shift() || [];
     if (head.length < 7) throw new Error('nocsv');
@@ -223,5 +276,5 @@ window.RM_STRAVA_FILE = (function () {
     try { if (has.has(base + 'profile.csv')) { var p = csv(dec.decode(await box.get(base + 'profile.csv'))), k = p[0].indexOf('First Name'); if (k >= 0 && p[1]) who = p[1][k].trim(); } } catch (e) {}
     return { data: out, units: mi ? 'mi' : 'km', name: who };
   }
-  return { read: read, _test: { when: when, sport: sport } };
+  return { read: read, one: function (n) { return ONE.test(n); }, _test: { when: when, sport: sport, whole: whole } };
 })();
