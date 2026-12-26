@@ -431,6 +431,14 @@ body.feLock .overlay{z-index:950}
         <button type="button" data-gobj="1" aria-pressed="true">MONO</button>
         <button type="button" data-gobj="2" aria-pressed="false">COLOR</button>
       </div>
+      <div class="gAlignEl" style="margin-bottom:14px">
+        <h3>정렬</h3>
+        <div class="seg" style="margin:0" role="group" aria-label="정렬">
+          <button type="button" data-galign="left" aria-pressed="false">왼쪽</button>
+          <button type="button" data-galign="center" aria-pressed="true">가운데</button>
+          <button type="button" data-galign="right" aria-pressed="false">오른쪽</button>
+        </div>
+      </div>
       <label class="check hidden" id="gPhotoWrap" style="margin:0 0 14px"><input type="checkbox" id="gPhoto" checked>배경에 사진/영상 쓰기</label>
       <h3 class="gToneEl">배경</h3>
       <div class="seg gToneEl" style="margin:0" role="group" aria-label="배경 색">
@@ -604,7 +612,7 @@ body.feLock .overlay{z-index:950}
 </script>
 <script src="/login.js"></script>
 <script src="kaleido.js"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -639,7 +647,7 @@ body.feLock .overlay{z-index:950}
   //   { id: 'panel', name: 'PANEL' },
   //   { id: 'routeelev', name: 'ROUTE', map: true, trailOnly: true },
   var LAYOUTS = [
-    { id: 'board', name: 'BOARD', gfx: true, tag: 'NEW' }, // 맨 앞, 처음 들어오면 기본 선택
+    { id: 'board', name: 'BOARD', gfx: true, cut: true, tag: 'NEW' }, // 맨 앞, 처음 들어오면 기본 선택
     { id: 'kaleido', name: 'KALEIDO', gfx: true, map: true }, // 베타 테스트
     // 컷아웃 레이아웃 (베타 테스트) — 맨 앞
     { id: 'cTicker', name: 'TICKER', cut: true },
@@ -673,7 +681,7 @@ body.feLock .overlay{z-index:950}
   // =========================================================
   // 상태
   // =========================================================
-  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gTone: 'black', gColor: '', gPhoto: true, dimB: 0.5, acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
+  var st = { thFont: 'anton', coFont: 'heros', fmt: FMT.F, layout: 'cTicker', accent: ACCENTS[0], acgAccent: ACG_ACCENTS[0], numColor: NUM_COLORS[0], gObj: 1, gAlign: 'center', gTone: 'black', gColor: '', gPhoto: true, dimB: 0.5, acgInk: '#FFFFFF', dark: true, safe: true, dim: 0.12, nk: 0, n1c: '#F4F4F0', nkMap: true };
   var src = 'strava', sportFilter = 'all', manualType = 'trail';
   // 거리 단위: 기록을 불러온 서비스의 사용자 설정을 따라감 (km / mi). 직접 입력은 km
   var unitsBy = {}, NORM_UNIT = 'km';
@@ -2721,6 +2729,7 @@ body.feLock .overlay{z-index:950}
     $('cutPick').addEventListener('click', function () {
       if (cut.sel) { cutFinish(); return; }
       if (!cutPrep()) return;
+      if (st.layout === 'board' && !st.gPhoto) { st.gPhoto = true; $('gPhoto').checked = true; kindUI(); } // BOARD에서 사진을 꺼 뒀으면 다시 켜고 고르기
       cut.sel = true; cut.brush = 1; cutUI(); cutLoad().catch(function () {});
     });
     $('cutDone').addEventListener('click', cutFinish); $('cutDoneMini').addEventListener('click', cutFinish);
@@ -3188,7 +3197,7 @@ body.feLock .overlay{z-index:950}
       var start = /^\d{1,2}:\d{2}/.test(r.startTime || '') ? r.startTime : smp ? '06:30' : '';
       var key = [d.ymd, d.type, d.D, d.Tm, d.E, P ? P.length + '/' + P[0][0] : 0, Math.round(avg), Math.round(peak), w ? w.code + wt : '', start, mi].join('|');
       if (key !== brdKey) { brdKey = key; brdR = window.RMD_BOARD({ d: String(d.ymd || '2026.11.16').replace(/\./g, '-'), type: d.type, start: start, km: d.D || 0.01, sec: d.Tm, elev: d.E, wx: w ? { code: w.code, temp: wt } : null, p: P ? unitRoute(P) : null, hr: avg, peak: peak, u: { dl: mi ? 'MI' : 'KM', el: mi ? 'FT' : 'M' } }); }
-      var V = tall ? { x: 0, y: -120, w: 540, h: 960 } : { x: 0, y: 0, w: 540, h: 720 }; var top = f.T * 1.5 + V.y, bot = top + f.BH * 1.5; V.box = { x: f.L * 1.5 + 3, w: f.BW * 1.5 - 6, y0: top + 5, y1: bot - 40, foot: bot - 7 }; // 인스타그램 가이드의 점선 박스 안쪽
+      var V = tall ? { x: 0, y: -120, w: 540, h: 960 } : { x: 0, y: 0, w: 540, h: 720 }; var top = f.T * 1.5 + V.y, bot = top + f.BH * 1.5; V.box = { x: f.L * 1.5 + 3, w: f.BW * 1.5 - 6, y0: top + 5, y1: bot - 40, foot: bot - 7 }; V.align = st.gAlign; // 인스타그램 가이드의 점선 박스 안쪽
       c.save(); c.scale(f.W / 540, f.W / 540); c.translate(0, -V.y);
       brdR.draw(c, clamp(t / 10000, 0, 1), V, st.gColor || st.gTone, media && st.gPhoto ? function (x) { x.save(); x.translate(0, V.y); x.scale(540 / f.W, 540 / f.W); drawMedia(x, full(f), kenburns(t), true); x.restore(); } : null); c.restore();
     }
@@ -3533,12 +3542,17 @@ body.feLock .overlay{z-index:950}
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
     document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd); }); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
-    document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
+    document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
   }
   // 배경: 블랙·화이트·그레이 또는 컬러(BOARD만). 컬러를 고르면 코스도 화이트
   var G_COLORS = ['#FC4C02', '#E0262B', '#FF1692', '#6B3FD1', '#1F5BFF', '#0B7A4B'];
+  document.querySelectorAll('[data-galign]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      st.gAlign = b.dataset.galign; document.querySelectorAll('[data-galign]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs();
+    });
+  });
   function setTone(tone, color) {
     st.gTone = tone; st.gColor = color; toneUI(); queueThumbs();
   }

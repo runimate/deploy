@@ -2,6 +2,7 @@
    var R = RMD_BOARD(run); R.draw(c, p, V, tone, photo)
    run: { d, start:'08:10', type:'run|trail|hike', km, sec, elev, wx:{code,temp:'12°C'}, p:지름 1짜리 코스, hr:평균 심박, peak:최고 고도, u:{dl,el} }  없는 값은 그 줄을 뺌
    V.box = { x, w, y0, y1, foot } 글자가 들어갈 자리 (릴스처럼 가려지는 곳이 있을 때)
+   V.align: 'left' | 'center'(기본) | 'right' 줄 정렬
    photo: function (c) 배경 사진을 그리는 함수. 있으면 글자는 항상 흰색 */
 (function () {
   'use strict';
@@ -70,8 +71,11 @@
       var wide = L.map(function (row) { return measure(row, H); }), k = Math.min(1, B.w / Math.max.apply(null, wide)); if (k < 1) { H *= k; g = Math.min(H * 0.3, (Y1 - Y0 - H * L.length) / Math.max(1, L.length - 1)); Y0 += (Y1 - Y0 - H * L.length - g * (L.length - 1)) / 2; } // 줄이 적으면 가운데로 모음
       function part(o, h) { if (o.i) return h * (o.i === 'route' ? BX.w : 1.02); c.font = cn(100); if (o.s) return c.measureText(o.s).width / 100 * (h / 0.73) * 0.5; return Array.from(o.t).reduce(function (a, s) { return a + c.measureText(s).width; }, 0) / 100 * (h / 0.73) * 0.985; }
       function measure(row, h) { return row.reduce(function (a, o) { return a + part(o, h) + h * 0.085; }, -h * 0.085); }
+      // 글자와 그림마다 다른 옆 여백을 빼서, 왼쪽·오른쪽 끝선이 눈으로도 똑바로 맞게
+      function gapL(o, h) { if (o.i) return h * ({ peak: 0.16, pace: 0.05, route: 0.02 }[o.i] || 0.01); c.font = cn(100); c.textAlign = 'left'; var s = o.s || o.t; return -c.measureText(s[0]).actualBoundingBoxLeft / 100 * h / 0.73 * (o.s ? 0.5 : 1); }
+      function gapR(o, h) { if (o.i) return 0; c.font = cn(100); c.textAlign = 'left'; var s = o.s || o.t, m = c.measureText(s[s.length - 1]); return (m.width - m.actualBoundingBoxRight) / 100 * h / 0.73 * (o.s ? 0.5 : 1); }
       L.forEach(function (row, n) {
-        var y = Y0 + n * (H + g), x = B.x + B.w / 2 - measure(row, H) / 2, t0 = 0.15 + n * 0.16, a = eo((t - t0) / 0.5); if (a <= 0) return;
+        var y = Y0 + n * (H + g), x = V.align === 'left' ? B.x + 1 - gapL(row[0], H) : V.align === 'right' ? B.x + B.w - 1 - measure(row, H) + gapR(row[row.length - 1], H) : B.x + B.w / 2 - measure(row, H) / 2, t0 = 0.15 + n * 0.16, a = eo((t - t0) / 0.5); if (a <= 0) return;
         row.forEach(function (o) {
           var w = part(o, H), px = H / 0.73, j = 0;
           if (o.i) { c.save(); c.beginPath(); c.rect(x - 8, y - 6, w + 16, H + 12); c.clip(); icon(c, o.i, x + w * 0.01, y + H * (1 - a) * 1.1, H, t, FG); c.restore(); }
