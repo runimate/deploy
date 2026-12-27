@@ -18,13 +18,15 @@
       return r;
     });
   };
+  var OLD = ['RUNBWSPPGDJ']; // 예전 키 (기호 빼고 대문자). 키를 바꿀 때마다 여기에 추가하면 '키가 변경되었어요' 안내가 뜸. 서버에 묻지 않아 틀린 횟수에도 안 들어감
   function check(k) {
+    if (OLD.indexOf(String(k).toUpperCase().replace(/[^A-Z0-9]/g, '')) >= 0) return Promise.resolve('changed');
     return real(API + 'access', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k }) })
       .then(function (r) { return r.ok ? 'ok' : r.status === 429 ? 'many' : r.status === 401 ? 'wrong' : 'down'; }, function () { return 'down'; });
   }
   var MSG = {
     wrong: ['키가 맞지 않아요. 다시 확인해주세요.', 'That key isn’t right. Please check it.'],
-    changed: ['키가 바뀌었어요. 새 키를 입력해주세요.', 'The key has changed. Please enter the new one.'],
+    changed: ['키가 변경되었어요. @runarchive.js 프로필에서 새 키를 확인해주세요.', 'The key has changed. Check the @runarchive.js profile for the new one.'],
     many: ['여러 번 틀려서 잠시 막혔어요. 10분 뒤에 다시 해주세요.', 'Too many tries. Please wait 10 minutes.'],
     down: ['서버에 연결하지 못했어요. 잠시 후 다시 해주세요.', 'Couldn’t reach the server. Please try again soon.']
   };
