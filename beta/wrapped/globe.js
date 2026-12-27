@@ -1,10 +1,10 @@
-/* 지구본 로딩 (베타): 기록을 불러오는 동안 ATLAS 지도와 같은 가는 선으로 그린 지구가 돌고,
-   기록이 도착하면 자주 뛰는 곳으로 줌인 → 실제 ATLAS 지도 → 미리보기 칸으로 이어짐.
+/* 지구본 로딩: 기록을 불러오는 동안 EARTH 지도와 같은 가는 선으로 그린 지구가 돌고,
+   기록이 도착하면 자주 뛰는 곳으로 줌인 → 실제 EARTH 지도 → 미리보기 칸으로 이어짐.
    RMW_GLOBE.start({text}) 시작 · arrive({lat, lon, runs}) 도착 · land({A, V, tone, stage}, cb) 지도 준비됨(없으면 null) · close() 실패나 취소
-   선 자료는 globe/ 폴더 (Natural Earth, 공개 자료) */
+   선 자료는 /lib/globe/ 폴더 (Natural Earth, 공개 자료) */
 (function () {
   var OR = '#FC4C02', PI = Math.PI, D = PI / 180, KM = 6371, V0 = 48, TILT = 18, T1 = 2.7, HOLD = 1.25; // HOLD: 나라가 보이는 크기(1km에 몇 px)에서 지도를 기다림
-  var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^\/]*$/, '') + 'globe/';
+  var BASE = '/lib/globe/';
   function cl(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.max(a, Math.min(b, x)); } function P(t, a, b) { return cl((t - a) / (b - a)); } function mix(a, b, p) { return a + (b - a) * p; }
   function ss(p) { p = cl(p); return p * p * (3 - 2 * p); } function io(p) { p = cl(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; } function out(p) { return 1 - Math.pow(1 - cl(p), 4); }
   function unit(lon, lat) { var a = lon * D, b = lat * D, c = Math.cos(b); return [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; }
@@ -97,7 +97,7 @@
       if (ma > 0) landing(u, kk, ma, pit);
     }
 
-    // 실제 ATLAS 지도의 첫 장면과 크기·기울기·방향을 맞춤
+    // 실제 EARTH 지도의 첫 장면과 크기·기울기·방향을 맞춤
     function prepLand() {
       var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
       var top = y0 / s, VV = { x: 0, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리

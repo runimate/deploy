@@ -283,7 +283,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
     </div>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
-    <p class="small hidden" id="routeNote" style="margin:0 0 10px">이 기록에는 코스 경로가 없어서 DROP, BURST, STICKER, REPORT만 만들 수 있어요. 실내 기록이거나 가민에서 코스를 받지 못한 경우예요.</p>
+    <p class="small hidden" id="routeNote" style="margin:0 0 10px"></p>
 
     <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
     <div id="tplBox">
@@ -303,6 +303,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" data-tone="black" aria-pressed="true">블랙</button>
         <button type="button" data-tone="white" aria-pressed="false">화이트</button>
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
+      </div>
+      <div class="hidden" id="atlasOpt" style="margin-top:14px">
+        <div class="hidden" id="atlasRegWrap" style="margin:0 0 10px"><p class="small" style="margin:0 0 6px">지역</p><div class="chips" id="atlasReg" role="group" aria-label="지역"></div></div>
+        <label class="check"><input type="checkbox" id="atlasHide" checked>출발·도착 지점 가리기</label>
+        <p class="small" id="atlasNote" style="margin:6px 0 0"></p>
       </div>
     </div>
     <div class="card hidden" id="repStyle">
@@ -353,9 +358,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="routes.js"></script>
 <script src="play.js?v=2"></script>
 <script src="next.js"></script>
-<script src="/strava-file.js?v=4"></script><!-- 기록 파일(GPX·FIT·ZIP) 읽기 -->
+<script src="/lib/earcut.js"></script>
+<script src="globe.js?v=4"></script><!-- 지구본 로딩 -->
+<script src="atlas.js?v=8"></script><!-- EARTH (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
+<script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
 <script>
 (function () {
   'use strict';
@@ -401,6 +409,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       document.querySelectorAll('[data-src]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       $('srcStrava').classList.toggle('hidden', state.src !== 'strava');
       $('arc').classList.toggle('hidden', state.src === 'coros'); document.querySelectorAll('[data-arc]').forEach(function (x) { x.classList.toggle('hidden', x.dataset.arc !== state.src); }); arcRun++; arcIdle(); // 읽던 파일은 멈춤
+      if (state.demo) rebuild(); // 예시도 그 플랫폼에서 되는 테마 순서로
       $('srcGarmin').classList.toggle('hidden', state.src !== 'garmin');
       $('srcCoros').classList.toggle('hidden', state.src !== 'coros');
       showErr('');
@@ -423,7 +432,23 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   btnText.btnGarminRe = btnText.btnGarmin; btnText.btnCorosRe = btnText.btnCoros;
   function loginOpt(source, more) {
     return Object.assign({ url: SERVER + '/api/year', err: showErr, t: K, body: function () { return Object.assign({ source: source, year: state.year, routes: true, rides: true }, source === 'garmin' ? { garminRoutes: true } : {}); } /* 가민 코스를 달마다 긴 기록 3개씩 */,
-      busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id]), source === 'garmin'); }, done: function (json) { setRecords(json, true); } }, more);
+      busy: function (btn, on) { busy(btn, on, K.apply(null, btnText[btn.id]), source === 'garmin'); globeBusy(on, source); }, done: function (json) { globeDone(json, source); } }, more);
+  }
+  // 지구본 로딩: 0.6초 넘게 걸릴 때만 띄움. 기록이 오면 자주 뛰는 곳으로 줌인해서 EARTH 미리보기로 이어짐
+  var globeT = 0;
+  function globeTitle() { return [[String(state.year), ''], ['', 'YEAR IN RUNNING']]; /* 로딩 화면은 언제나 영어 (제이에스 결정) */ }
+  function globeBusy(on, source) {
+    var G = window.RMW_GLOBE; clearTimeout(globeT); if (!G) return;
+    if (!on) { if (!G.arrived) G.close(); return; } // 실패했거나 인증번호가 필요할 때
+    G.arrived = false; globeT = setTimeout(function () { G.start({ title: globeTitle(), text: source === 'garmin' ? 'LOADING YOUR YEAR AND ROUTES. UP TO 1 MIN.' : 'LOADING YOUR YEAR', slow: 'STILL LOADING. PLEASE KEEP THE SCREEN ON.' }); }, 600);
+  }
+  function globeDone(json, source) {
+    var G = window.RMW_GLOBE; clearTimeout(globeT); if (!G || !G.on()) { setRecords(json, true, source); return; }
+    if (!state.picked && (json.data || []).length) { state.tpl = 'earth'; state.picked = state.auto = true; } // 직접 고른 테마가 없으면 지도로 이어지게
+    G.arrived = true; setRecords(json, true, source); if (state.demo) { G.close(); return; } // 그 해 기록이 없음
+    var recs = pick(state.kind, state.sport), a = atlasOf && recs.some(function (r) { return r.track || r.poly; }) ? atlasOf().area : null, at = {}, best = null;
+    if (!a) recs.forEach(function (r) { var q = r.start; if (!q || q[0] == null) return; var k = Math.round(q[0] * 10) + ',' + Math.round(q[1] * 10), o = at[k] = at[k] || { n: 0, lat: q[0], lon: q[1] }; o.n++; if (!best || o.n > best.n) best = o; });
+    a = a || best; G.arrive(a ? { lat: a.lat, lon: a.lon, runs: (a.runs || []).map(function (r) { return r.ll; }).filter(Boolean) } : null);
   }
   window.RM_LOGIN(loginOpt('garmin', { id: 'g', btn: 'Garmin', err: function (m) { showErr(m); if (m) $('arc').open = true; } }));
   window.RM_LOGIN(loginOpt('coros', { id: 'c', btn: 'Coros' }));
@@ -435,7 +460,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     try {
       var got = await window.RM_STRAVA_FILE.read(arcFiles, state.year, { stop: function () { return run !== arcRun; },
         progress: function (i, n) { b.textContent = label + ' ' + i + ' / ' + n; } });
-      if (run === arcRun) setRecords(got, true);
+      if (run === arcRun) setRecords(got, true, state.src);
     } catch (e) {
       if (run === arcRun) {
         console.error(e); if (e.message !== 'nofile') arcFiles = null;
@@ -475,11 +500,17 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     state.recs = window.RMW_DEMO(state.year).data.map(function (r) { r.cat = classify(r); return r; });
     $('sportSeg').classList.add('hidden'); loadedText(); rebuild();
   }
-  function setRecords(json, fresh) {
-    if (fresh) { try { sessionStorage.setItem(cacheKey(state.src), JSON.stringify({ data: json.data, units: json.units, name: json.name, partialMap: json.partialMap, files: json.files })); } catch (e) {} }
+  // 시험용: 주소 끝에 ?globe 를 붙이면 로그인 없이 예시 기록으로 지구본 로딩을 볼 수 있음
+  if (/[?&]globe\b/.test(location.search) && window.RMW_GLOBE) setTimeout(function () {
+    if (!window.RMW_GLOBE.start({ title: globeTitle(), text: 'LOADING YOUR YEAR' })) return;
+    setTimeout(function () { window.RMW_GLOBE.arrived = true; state.tpl = 'earth'; state.picked = true; loadDemo(); var a = atlasOf().area; window.RMW_GLOBE.arrive({ lat: a.lat, lon: a.lon, runs: [] }); }, 6000);
+  }, 700);
+  function setRecords(json, fresh, src) {
+    src = src || state.src;
+    if (fresh) { try { sessionStorage.setItem(cacheKey(src), JSON.stringify({ data: json.data, units: json.units, name: json.name, partialMap: json.partialMap, files: json.files })); } catch (e) {} }
     var got = (json.data || []).map(function (r) { r.cat = classify(r); return r; }).filter(function (r) { return r.cat; });
     if (!got.length) { loadDemo(); showErr(K(state.year + '년 기록이 없어요.', 'No activities in ' + state.year + '.')); return; }
-    state.recs = got; state.demo = false;
+    state.recs = got; state.demo = false; state.from = src; // from: 이 기록을 불러온 곳 (테마 순서와 사용 가능 여부가 달라짐)
     // 고른 종목에 기록이 하나도 없으면 기록이 있는 종목으로 (자전거만 타는 사람은 바로 RIDE)
     if (!pick('wrapped', state.sport).length) state.sport = ['runtrail', 'ride', 'hike'].filter(function (s) { return pick('wrapped', s).length; })[0];
     document.querySelectorAll('[data-sport]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.sport === state.sport ? 'true' : 'false'); });
@@ -489,7 +520,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (json.name && !$('who').value) $('who').value = json.name;
     var n = { run: 0, trail: 0, hike: 0, ride: 0 };
     state.recs.forEach(function (r) { n[r.cat]++; });
-    n.gps = state.src === 'garmin' && !json.files ? json.data.filter(function (r) { return r.track; }).length : 0; state.loadedN = n; loadedText();
+    n.gps = src === 'garmin' && !json.files ? json.data.filter(function (r) { return r.track; }).length : 0; state.loadedN = n; loadedText();
     rebuild();
   }
 
@@ -1382,21 +1413,49 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['earth', 'EARTH', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
       var cv = document.createElement('canvas'); cv.className = 'th'; b.appendChild(cv); b.appendChild(document.createTextNode(t[1]));
-      b.addEventListener('click', function () { state.tpl = t[0]; rebuild(false); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      b.addEventListener('click', function () { state.tpl = t[0]; state.picked = true; state.auto = false; rebuild(false); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
       $('tplChips').appendChild(b);
     });
   }
-  function tplUI(tpl, hasRoutes) {
-    var rep = tpl === 'report';
-    document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !hasRoutes && !FREE[b.dataset.tpl]; b.style.order = b.disabled ? 1 : 0; }); // 경로가 없으면 쓸 수 있는 템플릿을 앞으로
+  // 플랫폼별 테마: 확실히 잘 나오는 순서. 스트라바는 1년 코스를 모두 주므로 원래 순서 그대로
+  //  가민(달마다 긴 기록 3개)·코로스(최대 100개)는 코스가 일부뿐이라 WARP·STACK·GLYPH는 코스가 90% 이상 있을 때만, INCURSION은 기록이 있는 달마다 코스가 있을 때만
+  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['drop', 'sticker', 'burst', 'report', 'earth', 'months', 'stack', 'sheet', 'rush'], ORDER = {}; // 플랫폼별 순서는 베타에서만 { garmin: SOME, coros: SOME }
+  function tplPlan(recs, hasRoutes) {
+    var src = state.demo ? state.src : state.from, part = !!ORDER[src], mon = {}, on = {}, n = 0;
+    recs.forEach(function (r) { var m = r.d.slice(5, 7), g = !!(r.track || r.poly); mon[m] = mon[m] || g; if (g) n++; });
+    var full = !part || (!state.demo && n >= recs.length * 0.9), each = !part || Object.keys(mon).every(function (m) { return mon[m]; });
+    BASE.forEach(function (t) { on[t] = !!FREE[t] || (hasRoutes && (t === 'earth' || (t === 'months' ? each || full : full))); }); // EARTH는 가져온 코스만으로도 됨
+    var list = ORDER[src] || BASE;
+    return { src: src, part: part, on: on, list: list.filter(function (t) { return on[t]; }).concat(list.filter(function (t) { return !on[t]; })) };
+  }
+  var ATL = null, atlasOf = null, ATLREG = { k: '', i: -1 }; // i: -1 전체 | 고른 지역
+  function atlasRegions(A) {
+    var L = A.areas(), box = $('atlasReg'); $('atlasRegWrap').classList.toggle('hidden', L.length < 2); box.innerHTML = '';
+    if (L.length > 1) [null].concat(L).forEach(function (a, k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a ? (EN() ? a.en : a.ko) ? (EN() ? a.en : a.ko) + ' ' + a.n : K('지역 ', 'AREA ') + k + ' (' + a.n + ')' : K('기본', 'DEFAULT'); b.setAttribute('aria-pressed', ATLREG.i === k - 1 ? 'true' : 'false'); b.addEventListener('click', function () { ATLREG.i = k - 1; rebuild(false); }); box.appendChild(b); });
+  }
+  function atlasUI(A, ok) { // ok: null 불러오는 중 | true | false
+    $('btnTplVid').disabled = $('btnTplImg').disabled = !!A && ok !== true; $('atlasOpt').classList.toggle('hidden', !A); if (!A) return;
+    var i = A.info(); $('atlasNote').textContent = ok === false ? K('지도를 불러오지 못했어요. 인터넷 연결을 확인하고 EARTH를 다시 눌러주세요.', 'Couldn\'t load the map. Check your connection and tap EARTH again.')
+      : ok === null ? K('지도를 불러오는 중이에요. 몇 초 걸려요.', 'Loading the map. This takes a few seconds.')
+      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 뛴 지역으로 바뀌어요.', 'Sample map. Load your activities to see where you run.') : K((A.tour() ? '자주 뛰는 곳에서 1년을 쌓고, 마지막에 가장 길게 뛴 코스가 있는 곳으로 날아가요. ' : '') + '숫자는 항상 1년 총합이에요. 코스 ' + i.total + '개 중 ' + i.inside + '개가 이 지도에 나와요.', (A.tour() ? 'Builds up your year where you run most often, then flies to your longest route. ' : '') + 'Totals always cover the whole year. ' + i.inside + ' of ' + i.total + ' routes are on this map.'))
+        + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
+  }
+  function tplUI(tpl, plan) {
+    var rep = tpl === 'report', box = $('tplChips');
+    if (Array.from(box.children).map(function (b) { return b.dataset.tpl; }).join() !== plan.list.join()) { plan.list.forEach(function (t) { box.appendChild(box.querySelector('[data-tpl="' + t + '"]')); }); box.scrollLeft = 0; }
+    document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !plan.on[b.dataset.tpl]; });
     ['tplBox', 'tplStyle', 'tplSave'].forEach(function (i) { $(i).classList.toggle('hidden', rep); });
     ['repBox', 'repStyle', 'repSave'].forEach(function (i) { $(i).classList.toggle('hidden', !rep); });
-    $('routeNote').classList.toggle('hidden', hasRoutes);
+    var off = TPLS.filter(function (t) { return !plan.on[t[0]]; }).map(function (t) { return t[1]; }).join(', '), who = { garmin: ['가민', 'Garmin'], coros: ['코로스', 'COROS'] }[plan.src];
+    $('routeNote').classList.toggle('hidden', !off);
+    if (off) $('routeNote').textContent = plan.part
+      ? K(who[0] + '에서 확실히 잘 나오는 테마 순서예요. ' + off + ' 테마는 1년 코스가 충분해야 해서 지금은 쓸 수 없어요.', 'Themes that work best with ' + who[1] + ' come first. ' + off + (off.indexOf(',') > 0 ? ' need' : ' needs') + ' more of your routes, so ' + (off.indexOf(',') > 0 ? 'they\'re' : 'it\'s') + ' off for now.')
+      : K('이 기록에는 코스 경로가 없어서 ' + off + ' 테마는 쓸 수 없어요.', 'These activities have no routes, so ' + off + ' can\'t be used.');
   }
   // 썸네일: 완성된 모습을 하나씩 나눠 그려서 화면이 멈추지 않게 함. 5개 반이 보여서 옆에 더 있다는 걸 알 수 있는 크기
   function queueThumbs(mkRoutes, cover) {
@@ -1409,7 +1468,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1434,18 +1493,32 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make !== window.RMW_ROUTES ? window.RMW_ROUTES.shape(ll) : null }; }),
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
+    atlasOf = function () { // 같은 기록이면 만들어 둔 지도를 다시 씀
+      var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs.length ? recs[0].d + recs[recs.length - 1].d : '', JSON.stringify(U()), state.sport, state.year].join('|'), base = k; if (ATLREG.k !== base) ATLREG = { k: base, i: -1 }; k += '|' + ATLREG.i + '|' + $('atlasHide').checked;
+      if (!ATL || ATL.k !== k) ATL = { k: k, A: mkAny(function (rs, o) { o.demo = !!state.demo; o.hide = $('atlasHide').checked; o.region = ATLREG.i; return window.RMW_ATLAS(rs, o); }) };
+      return ATL.A;
+    };
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
-    var tpl = R || FREE[state.tpl] ? state.tpl : 'drop'; // 경로가 없으면(가민) DROP·BURST·REPORT만
-    tplUI(tpl, !!R);
+    var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : plan.list[0]; // 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
+    tplUI(tpl, plan);
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; $('lenNote').textContent = K('영상은 ' + secs + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + secs + ' seconds. On iPhone, open this page in Safari to save straight to Photos.');
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
-    if (redrawThumbs !== false) drawThumbs();
+    var GL = window.RMW_GLOBE && window.RMW_GLOBE.on() ? window.RMW_GLOBE : null; // 지구본이 떠 있으면 썸네일은 줌인이 끝난 뒤에
+    if (redrawThumbs !== false && !GL) drawThumbs();
+    if (GL && tpl === 'report') GL.land(null, drawThumbs);
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = tpl === 'earth' ? atlasOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
+      if (tpl === 'earth') {
+        var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null); atlasRegions(A);
+        if (!was) { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
+        document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, function (ok) { if (myBuild !== built) return; if (!ok && state.auto) { state.picked = state.auto = false; state.noMap = true; rebuild(); return; } atlasUI(A, ok); atlasRegions(A); if (GL && ok) { paint(tc.getContext('2d'), one, 0); GL.land({ A: A, V: V, tone: state.tone, stage: tc }, function () { if (myBuild === built) { play(one); drawThumbs(); } }); return; } if (GL) GL.land(null, drawThumbs); if (ok) { play(one); if (!was) drawThumbs(); } else paint(tc.getContext('2d'), one, 1); }); });
+        return;
+      }
+      atlasUI(null); if (GL) GL.land(null, function () { if (myBuild === built) { play(one); drawThumbs(); } });
       paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
       return;
@@ -1703,7 +1776,6 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
     '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
-    '이 기록에는 코스 경로가 없어서 DROP, BURST, STICKER, REPORT만 만들 수 있어요. 실내 기록이거나 가민에서 코스를 받지 못한 경우예요.': 'These activities have no routes, so only DROP, BURST, STICKER and REPORT are available. They were recorded indoors, or Garmin didn\u2019t return the routes.',
     '스트라바 연결이 안 되나요?': 'Can\'t connect to Strava?', '기록 파일(GPX·FIT)로 만들기': 'Use your activity files (GPX, FIT)',
     '스트라바에서 받은 기록 파일을 한꺼번에 올리면 연결 없이도 만들 수 있어요. 올린 기록만으로 만들고, 코스도 나와요.': 'Upload activity files from Strava, no connection needed. Your recap uses only the files you add, routes included.',
     '휴대폰이나 PC 브라우저에서 strava.com에 로그인하고 기록 하나를 열어요. 스트라바 앱에서는 받을 수 없어요.': 'In your phone or computer browser, sign in at strava.com and open an activity. The Strava app can\'t do this.',
@@ -1725,7 +1797,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     document.documentElement.lang = LANG;
     if (!uiNodes) {
       uiNodes = [];
-      var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /[가-힣]/.test(n.nodeValue) && !n.parentNode.closest('script,style,#loaded,#err,#readyText') ? 1 : 2; } });
+      var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /[가-힣]/.test(n.nodeValue) && !n.parentNode.closest('script,style,#loaded,#err,#readyText,#routeNote') ? 1 : 2; } });
       for (var n; (n = walk.nextNode());) uiNodes.push({ n: n, ko: n.nodeValue });
       document.querySelectorAll('[placeholder],[aria-label]').forEach(function (el) {
         ['placeholder', 'aria-label'].forEach(function (at) { var v = el.getAttribute(at); if (v && /[가-힣]/.test(v)) uiNodes.push({ el: el, at: at, ko: v }); });
@@ -1748,6 +1820,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
+  $('atlasHide').addEventListener('change', function () { rebuild(false); });
   document.querySelectorAll('[data-tone]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.tone = b.dataset.tone;

@@ -1,4 +1,4 @@
-/* 런말정산 ATLAS — 내가 가장 많이 뛴 동네를 어두운 3D 지도로 그리고, 1년 코스를 날짜순으로 쌓음 (나중에 월말정산에서도 그대로 쓸 수 있게 기간에 기대지 않음)
+/* 런말정산 EARTH (만들 때 이름은 ATLAS) — 내가 가장 많이 뛴 동네를 어두운 3D 지도로 그리고, 1년 코스를 날짜순으로 쌓음 (나중에 월말정산에서도 그대로 쓸 수 있게 기간에 기대지 않음)
    사용: var A = RMW_ATLAS(기록들, { u, noun, lastMonth, year, demo:예시인지, hide:출발·도착 가리기(기본 켬) });
         A.ready(V, style, cb)  지도를 받고 나면 cb(성공 여부)   A.loaded()  지도가 준비됐는지
         A.draw(c, p, V, style, 배경)  p: 0~1, 배경: 'black'|'gray'|'white'   A.thumb(c, V, 배경)  지도 없이 그리는 작은 그림
@@ -370,8 +370,8 @@
       cam: function () { return cam; }, stat: function () { return sc && sc.stat; },
       // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
       where: function () { turn(0); var o = view(0, 1080, 1440, 0.4); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F }; },
-      intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'atlas', tone); } } finally { near = null; c.restore(); } return s; },
-      thumb: function (c, V, tone) { draw(c, 1, V, 'atlas', tone); },
+      intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'earth', tone); } } finally { near = null; c.restore(); } return s; },
+      thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }
         try { if (!initGL()) throw new Error('webgl2'); } catch (e) { fail = String(e.message || e); console.warn(e); cb(false); return; }
