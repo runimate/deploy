@@ -315,8 +315,8 @@
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } upload(sc, seg, key); gl.viewport(0, 0, W, H); gl.clearColor(BG[0], BG[1], BG[2], 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
       function use(n, x) { var P = pr[n], U = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(U.M, false, o.M); if (U.eye) gl.uniform3fv(U.eye, o.eye); if (U.fog) gl.uniform2fv(U.fog, o.fog); if (U.px) gl.uniform2f(U.px, W / 2, H / 2); if (U.pk) gl.uniform1f(U.pk, o.pk); if (U.cs) gl.uniform1f(U.cs, 34 * Math.max(1, Math.pow(2, 13 - sc.area.z))); if (U.BG) gl.uniform3fv(U.BG, BG); if (U.FG) gl.uniform3fv(U.FG, FG); if (U.amp) gl.uniform1f(U.amp, amp * (x || 1)); return U; }
       var g = bound, normal = function () { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); };
-      gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); use('land'); gl.bindVertexArray(g.land.v); gl.drawElements(gl.TRIANGLES, g.land.n, gl.UNSIGNED_INT, 0); gl.polygonOffset(1, 2);
-      use('mesh'); gl.bindVertexArray(g.water.v); gl.drawArrays(gl.TRIANGLES, 0, g.water.n); gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); use('land'); gl.bindVertexArray(g.land.v); gl.drawElements(gl.TRIANGLES, g.land.n, gl.UNSIGNED_INT, 0); gl.polygonOffset(-1, -2400); // 넓은 바다에서 땅이 물 위로 비치지 않게 물을 살짝 앞으로
+      use('mesh'); gl.bindVertexArray(g.water.v); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, g.water.n); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL);
       use('mesh'); gl.bindVertexArray(g.bld.v); gl.drawArrays(gl.TRIANGLES, 0, g.bld.n);
       gl.enable(gl.BLEND); normal(); gl.depthMask(false); use('thin'); gl.bindVertexArray(g.thin.v); gl.drawArrays(gl.LINES, 0, g.thin.n); use('road'); gl.bindVertexArray(g.road.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.road.n);
       // 코스: 번지는 빛 → 선. 어두운 배경에서는 겹칠수록 밝아짐
