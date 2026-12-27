@@ -349,7 +349,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="play.js?v=2"></script>
 <script src="next.js"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
-<script src="atlas.js?v=3"></script><!-- 베타 전용: ATLAS (3D 지도) -->
+<script src="atlas.js?v=4"></script><!-- 베타 전용: ATLAS (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1403,13 +1403,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var ATL = null, atlasOf = null, ATLREG = { k: '', i: -1 }; // i: -1 전체 | 고른 지역
   function atlasRegions(A) {
     var L = A.areas(), box = $('atlasReg'); $('atlasRegWrap').classList.toggle('hidden', L.length < 2); box.innerHTML = '';
-    if (L.length > 1) [null].concat(L).forEach(function (a, k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a ? (EN() ? a.en : a.ko) ? (EN() ? a.en : a.ko) + ' ' + a.n : K('지역 ', 'AREA ') + k + ' (' + a.n + ')' : K('전체', 'ALL'); b.setAttribute('aria-pressed', ATLREG.i === k - 1 ? 'true' : 'false'); b.addEventListener('click', function () { ATLREG.i = k - 1; rebuild(false); }); box.appendChild(b); });
+    if (L.length > 1) [null].concat(L).forEach(function (a, k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a ? (EN() ? a.en : a.ko) ? (EN() ? a.en : a.ko) + ' ' + a.n : K('지역 ', 'AREA ') + k + ' (' + a.n + ')' : K('기본', 'DEFAULT'); b.setAttribute('aria-pressed', ATLREG.i === k - 1 ? 'true' : 'false'); b.addEventListener('click', function () { ATLREG.i = k - 1; rebuild(false); }); box.appendChild(b); });
   }
   function atlasUI(A, ok) { // ok: null 불러오는 중 | true | false
     $('btnTplVid').disabled = $('btnTplImg').disabled = !!A && ok !== true; $('atlasOpt').classList.toggle('hidden', !A); if (!A) return;
     var i = A.info(); $('atlasNote').textContent = ok === false ? K('지도를 불러오지 못했어요. 인터넷 연결을 확인하고 ATLAS를 다시 눌러주세요.', 'Couldn\'t load the map. Check your connection and tap ATLAS again.')
       : ok === null ? K('지도를 불러오는 중이에요. 몇 초 걸려요.', 'Loading the map. This takes a few seconds.')
-      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 뛴 지역으로 바뀌어요.', 'Sample map. Load your activities to see where you run.') : K((ATLREG.i >= 0 ? '이 지역에서 뛴 기록만 더한 숫자예요. ' : A.legs() > 1 ? '뛴 지역 ' + A.legs() + '곳을 차례로 보여주고, 가장 많이 뛴 곳에서 끝나요. ' : '') + '코스 ' + i.total + '개 중 ' + i.inside + '개가 지도에 나와요.' + (i.total > i.inside ? ' 나머지는 숫자에만 더해져요.' : ''), (ATLREG.i >= 0 ? 'Totals are for this area only. ' : A.legs() > 1 ? 'Visits ' + A.legs() + ' areas and ends where you run most. ' : '') + i.inside + ' of ' + i.total + ' routes are on the map; the rest count toward the totals.'))
+      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 뛴 지역으로 바뀌어요.', 'Sample map. Load your activities to see where you run.') : K((A.tour() ? '자주 뛰는 곳에서 1년을 쌓고, 마지막에 가장 길게 뛴 코스가 있는 곳으로 날아가요. ' : '') + '숫자는 항상 1년 총합이에요. 코스 ' + i.total + '개 중 ' + i.inside + '개가 이 지도에 나와요.', (A.tour() ? 'Builds up your year where you run most often, then flies to your longest route. ' : '') + 'Totals always cover the whole year. ' + i.inside + ' of ' + i.total + ' routes are on this map.'))
         + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
   }
   function tplUI(tpl, plan) {
