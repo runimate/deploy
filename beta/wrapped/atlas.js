@@ -157,11 +157,11 @@
     // 건물: 크고 높은 것부터 입체로, 나머지는 바닥 선으로
     B.sort(function (a, b) { return b.s - a.s; }); var bld = [], used = 0, big = B.length ? B[Math.floor(B.length * 0.02)].h : 30, LX = 0.55, LY = -0.83;
     B.forEach(function (o) {
-      var P = o.p, n = P.length, z = 1e9; P.forEach(function (p) { z = Math.min(z, hAt(p[0], p[1])); }); var top = z + Math.max(5, o.h * 1.25), bot = z + (o.lo || 0) * 1.25 - 3, tall = cl(o.h / Math.max(30, big));
+      var P = o.p, n = P.length, z = 1e9; P.forEach(function (p) { z = Math.min(z, hAt(p[0], p[1])); }); var top = z + Math.max(6, o.h * 1.7), bot = z + (o.lo || 0) * 1.7 - 3, tall = cl(o.h / Math.max(30, big));
       if (used > 420000) { if (thin.length < 2400000) for (var q = 0; q < n; q++) { var a = P[q], b = P[(q + 1) % n]; thin.push(a[0], a[1], z + 1, 0.12, b[0], b[1], z + 1, 0.12); } return; }
       var area2 = 0; for (var i = 0; i < n; i++) area2 += P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1]; var ccw = area2 > 0 ? 1 : -1;
-      for (i = 0; i < n; i++) { a = P[i]; b = P[(i + 1) % n]; var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = dy / L * ccw, ny = -dx / L * ccw, sh = 0.13 + 0.12 * tall + 0.13 * (nx * LX + ny * LY), s0 = sh * 0.35; bld.push(a[0], a[1], bot, s0, b[0], b[1], bot, s0, b[0], b[1], top, sh, a[0], a[1], bot, s0, b[0], b[1], top, sh, a[0], a[1], top, sh); used += 6; }
-      if (window.earcut) { var fl = []; P.forEach(function (p) { fl.push(p[0], p[1]); }); var rt = 0.24 + 0.24 * tall; window.earcut(fl).forEach(function (v) { bld.push(fl[v * 2], fl[v * 2 + 1], top, rt); used++; }); }
+      for (i = 0; i < n; i++) { a = P[i]; b = P[(i + 1) % n]; var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = dy / L * ccw, ny = -dx / L * ccw, sh = 0.17 + 0.16 * tall + 0.16 * (nx * LX + ny * LY), s0 = sh * 0.35; bld.push(a[0], a[1], bot, s0, b[0], b[1], bot, s0, b[0], b[1], top, sh, a[0], a[1], bot, s0, b[0], b[1], top, sh, a[0], a[1], top, sh); used += 6; }
+      if (window.earcut) { var fl = []; P.forEach(function (p) { fl.push(p[0], p[1]); }); var rt = 0.3 + 0.3 * tall; window.earcut(fl).forEach(function (v) { bld.push(fl[v * 2], fl[v * 2 + 1], top, rt); used++; }); }
     });
     // 땅
     var gv = new Float32Array((GN + 1) * (GN + 1) * 3), gi = new Uint32Array(GN * GN * 6), k = 0;
@@ -290,8 +290,8 @@
       var hf = hero ? cl((t - hero.at) / LIVE) : 0, h2 = hero ? io((t - START - DRAW - 0.5) / 1.7) : 0, ash = OR.map(function (x, i) { return mix(x, dark ? mix(x, 1, 0.82) : 0.62, e); }), fade = 1 - 0.55 * e;
       // 번지는 빛은 겹쳐도 더 밝아지지 않게 가장 밝은 값만 남김 → 같은 길을 수십 번 뛰어도 오렌지가 유지됨
       function glow(only, w, A, C) { gl.blendEquation(dark ? gl.MAX : gl.MIN); pass(only, w, A, dark ? 2 : 3, C); gl.blendEquation(gl.FUNC_ADD); }
-      normal(); glow(0, 24, fade, ash); pass(0, 3.6, dense * fade, 0, ash);
-      if (hero) { hf = 1 - Math.pow(1 - hf, 2); if (e < 1) { glow(1, 24, 1 - e, OR); pass(1, 3.6, dense * (1 - e), 0, OR); } if (h2 > 0) { hf = h2; gl.disable(gl.DEPTH_TEST); glow(1, 54, 1, OR); pass(1, 8.5, 1, 0, OR); gl.enable(gl.DEPTH_TEST); } }
+      normal(); glow(0, 24, fade, ash); pass(0, 3.1, dense * fade, 0, ash);
+      if (hero) { hf = 1 - Math.pow(1 - hf, 2); if (e < 1) { glow(1, 24, 1 - e, OR); pass(1, 3.1, dense * (1 - e), 0, OR); } if (h2 > 0) { hf = h2; gl.disable(gl.DEPTH_TEST); glow(1, 54, 1, OR); pass(1, 8.5, 1, 0, OR); gl.enable(gl.DEPTH_TEST); } }
       gl.bindVertexArray(null); gl.depthMask(true);
       o.h2 = h2; o.W = W; o.H = H; return o;
     }
