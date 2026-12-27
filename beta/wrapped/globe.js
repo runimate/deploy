@@ -25,12 +25,21 @@
   var FS = 'precision mediump float;varying float al;void main(){gl_FragColor=vec4(vec3(al),1.);}';
   var run = null;
 
-  function make(text) {
+  // 제목: 글자가 아래에서 올라왔다가 위로 사라짐. 떠 있는 동안 지구본은 살짝 어두워짐
+  var TS = 0.7, TE = 3.7; // 나타나는 때, 사라지기 시작하는 때(초)
+  var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:800 min(11vw,52px)/1.22 RMInter,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.02em}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 1.42em/1 RMEX,sans-serif;letter-spacing:0;margin-right:.06em}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
+  function titleOn(el, T) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
+    var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt';
+    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
+    el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
+    setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
+  }
+  function make(text, title) {
     var g = { t0: performance.now(), d: null, B: {}, dead: false }, el = document.createElement('div'), W, H, k = Math.min(2, window.devicePixelRatio || 1);
     el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;touch-action:none;opacity:0;transition:opacity .35s;overflow:hidden';
     var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
     msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;color:#fff;text-align:center;font:600 14px/1.5 RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;transition:opacity .4s'; msg.textContent = text;
-    el.appendChild(cv); el.appendChild(top); el.appendChild(msg);
+    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title) titleOn(el, title);
     var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
@@ -66,7 +75,7 @@
       if (to) {
         var l0 = 150 - V0 * g.d, x = to.lon; while (x > l0 - 60) x -= 360; var h = P(m, 0, 1.7), hh = 3 * h * h - 2 * h * h * h; lon = l0 * (1 - hh) + x * hh - V0 * 1.7 * (h * h * h - 2 * h * h + h); lat = mix(TILT, to.lat, ss(h));
         var r1 = KM * HOLD; R = R0 * Math.exp(Math.log(r1 / R0) * ss(P(m, 0.8, T1))) * (1 + 0.02 * Math.max(0, m - T1)); // 기다리는 동안에도 아주 천천히 다가감
-        if (m >= T1 && Ld !== undefined) {
+        if (m >= T1 && t > TE + 0.3 && Ld !== undefined) {
           if (g.t2 == null) { g.t2 = t; g.R2 = R; if (!Ld) { finish(0.7); return; } prepLand(); }
           u = t - g.t2; var S = g.S, q = ss(P(u, 0, 2.1)); F = S.F; R = g.R2 * Math.exp(Math.log(S.R / g.R2) * q); kk = S.R / R;
           var el0 = mix(S.pit, PI / 2, ss(Math.log(Math.max(1, kk)) / Math.log(9))); pit = PI / 2 - el0; bea = S.yaw * ss(q); cx = mix(W / 2, S.x, q); cy = mix(H / 2, S.y, q); lon = mix(lon, x + S.dlon, q); lat = mix(lat, to.lat + S.dlat, q);
@@ -114,7 +123,7 @@
   var api = window.RMW_GLOBE = {
     ok: function () { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, // 움직임 줄이기를 켠 기기에서는 쓰지 않음
     on: function () { return !!run; },
-    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
+    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
     arrive: function (o) { if (run) run.arrive(o); },
     land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
     close: function () { if (run) { run.cb = null; run.finish(0.3); } },

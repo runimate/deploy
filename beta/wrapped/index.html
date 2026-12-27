@@ -349,7 +349,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="play.js?v=2"></script>
 <script src="next.js"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
-<script src="globe.js?v=1"></script><!-- 베타 전용: 지구본 로딩 -->
+<script src="globe.js?v=2"></script><!-- 베타 전용: 지구본 로딩 -->
 <script src="atlas.js?v=7"></script><!-- 베타 전용: ATLAS (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
@@ -426,10 +426,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // 지구본 로딩: 0.6초 넘게 걸릴 때만 띄움. 기록이 오면 자주 뛰는 곳으로 줌인해서 ATLAS 미리보기로 이어짐
   var globeT = 0;
+  function globeTitle() { return EN() ? [[String(state.year), ''], ['', 'Year in Running']] : [[String(state.year), '년'], ['', '러닝 기록']]; }
   function globeBusy(on, source) {
     var G = window.RMW_GLOBE; clearTimeout(globeT); if (!G) return;
     if (!on) { if (!G.arrived) G.close(); return; } // 실패했거나 인증번호가 필요할 때
-    G.arrived = false; globeT = setTimeout(function () { G.start({ text: source === 'garmin' ? K('1년 기록과 코스를 불러오고 있어요. 최대 1분 걸려요.', 'Loading your year and routes. This can take up to a minute.') : K('1년 기록을 불러오고 있어요.', 'Loading your year.'), slow: K('조금 더 걸리고 있어요. 화면을 끄지 말고 기다려주세요.', 'Taking a little longer. Please keep the screen on.') }); }, 600);
+    G.arrived = false; globeT = setTimeout(function () { G.start({ title: globeTitle(), text: source === 'garmin' ? K('1년 기록과 코스를 불러오고 있어요. 최대 1분 걸려요.', 'Loading your year and routes. This can take up to a minute.') : K('1년 기록을 불러오고 있어요.', 'Loading your year.'), slow: K('조금 더 걸리고 있어요. 화면을 끄지 말고 기다려주세요.', 'Taking a little longer. Please keep the screen on.') }); }, 600);
   }
   function globeDone(json, source) {
     var G = window.RMW_GLOBE; clearTimeout(globeT); if (!G || !G.on()) { setRecords(json, true, source); return; }
@@ -490,7 +491,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // 시험용: 주소 끝에 ?globe 를 붙이면 로그인 없이 예시 기록으로 지구본 로딩을 볼 수 있음
   if (/[?&]globe\b/.test(location.search) && window.RMW_GLOBE) setTimeout(function () {
-    if (!window.RMW_GLOBE.start({ text: K('1년 기록을 불러오고 있어요.', 'Loading your year.') })) return;
+    if (!window.RMW_GLOBE.start({ title: globeTitle(), text: K('1년 기록을 불러오고 있어요.', 'Loading your year.') })) return;
     setTimeout(function () { window.RMW_GLOBE.arrived = true; state.tpl = 'atlas'; state.picked = true; loadDemo(); var a = atlasOf().area; window.RMW_GLOBE.arrive({ lat: a.lat, lon: a.lon, runs: [] }); }, 6000);
   }, 700);
   function setRecords(json, fresh, src) {
