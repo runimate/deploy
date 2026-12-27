@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#EFEBE3">
 <title>런말정산 비밀 키 · RUNIMATE</title>
-<!-- 비밀 키 안내 페이지 (인스타그램 프로필 링크용). 키를 바꿀 때는 아래 KEY 한 줄과 Railway의 ACCESS_KEYS를 함께 바꿈 -->
+<!-- 비밀 키 안내 페이지 (인스타그램 프로필 링크용). 키를 바꿀 때는 아래 KEY 한 줄과 garmin-server/access.py의 FIRST(암호값) 또는 Railway의 ACCESS_KEYS를 함께 바꿈 -->
 <style>
 @font-face{font-family:RMAnton;src:url(/fonts/Anton.woff2) format("woff2")}
 @font-face{font-family:RMInter;src:url(/fonts/Inter.woff2) format("woff2");font-weight:100 900}
@@ -31,12 +31,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #FC4C02;outline-offset:3p
 <p id="key" translate="no"></p>
 <button id="copy" type="button" aria-live="polite">키 복사하기 / Copy key</button>
 <a class="go" id="go" href="/wrapped/">런말정산 바로 열기 / Open</a>
-<p class="note"><b>@runarchive.js</b>를 팔로우하고 새 소식을 받아보세요.</p>
-<p class="en" lang="en">Follow @runarchive.js on Instagram for updates.</p>
+<p class="note"><b>앞으로 재미난 것들이 많이 업데이트될 예정이에요.</b><br>@runarchive.js를 팔로우하고 스테이 튠!</p>
+<p class="en" lang="en"><b>Lots of fun updates are on the way.</b><br>Follow @runarchive.js and stay tuned!</p>
 <a href="https://www.instagram.com/runarchive.js" target="_blank" rel="noopener">@runarchive.js 열기 / Open Instagram</a>
 </main>
 <script>
-var KEY = 'RUN-BWSP-PGDJ';
+var KEY = 'RUN-WYSK-NPSP';
 var k = document.getElementById('key'), c = document.getElementById('copy'), t;
 k.textContent = KEY;
 document.getElementById('go').href = '/wrapped/#key=' + encodeURIComponent(KEY);
