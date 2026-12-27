@@ -294,6 +294,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" data-tone="white" aria-pressed="false">화이트</button>
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
       </div>
+      <div class="hidden" id="atlasOpt" style="margin-top:14px">
+        <label class="check"><input type="checkbox" id="atlasHide" checked>출발·도착 지점 가리기</label>
+        <p class="small" id="atlasNote" style="margin:6px 0 0"></p>
+      </div>
     </div>
     <div class="card hidden" id="repStyle">
       <div class="seg hidden" role="group" aria-label="결산 종류" id="kindSeg">
@@ -343,6 +347,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="routes.js"></script>
 <script src="play.js?v=2"></script>
 <script src="next.js"></script><!-- 베타 전용: STICKER -->
+<script src="/lib/earcut.js"></script>
+<script src="atlas.js"></script><!-- 베타 전용: ATLAS (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1373,7 +1379,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['months', 'INCURSION', 1], ['atlas', 'ATLAS', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
@@ -1384,14 +1390,22 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // 플랫폼별 테마: 확실히 잘 나오는 순서. 스트라바는 1년 코스를 모두 주므로 원래 순서 그대로
   //  가민(달마다 긴 기록 3개)·코로스(최대 100개)는 코스가 일부뿐이라 WARP·STACK·GLYPH는 코스가 90% 이상 있을 때만, INCURSION은 기록이 있는 달마다 코스가 있을 때만
-  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['drop', 'sticker', 'burst', 'report', 'months', 'stack', 'sheet', 'rush'], ORDER = { garmin: SOME, coros: SOME };
+  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['drop', 'sticker', 'burst', 'report', 'atlas', 'months', 'stack', 'sheet', 'rush'], ORDER = { garmin: SOME, coros: SOME };
   function tplPlan(recs, hasRoutes) {
     var src = state.demo ? state.src : state.from, part = !!ORDER[src], mon = {}, on = {}, n = 0;
     recs.forEach(function (r) { var m = r.d.slice(5, 7), g = !!(r.track || r.poly); mon[m] = mon[m] || g; if (g) n++; });
     var full = !part || (!state.demo && n >= recs.length * 0.9), each = !part || Object.keys(mon).every(function (m) { return mon[m]; });
-    BASE.forEach(function (t) { on[t] = !!FREE[t] || (hasRoutes && (t === 'months' ? each || full : full)); });
+    BASE.forEach(function (t) { on[t] = !!FREE[t] || (hasRoutes && (t === 'atlas' || (t === 'months' ? each || full : full))); }); // ATLAS는 가져온 코스만으로도 됨
     var list = ORDER[src] || BASE;
     return { src: src, part: part, on: on, list: list.filter(function (t) { return on[t]; }).concat(list.filter(function (t) { return !on[t]; })) };
+  }
+  var ATL = null, atlasOf = null;
+  function atlasUI(A, ok) { // ok: null 불러오는 중 | true | false
+    $('btnTplVid').disabled = $('btnTplImg').disabled = !!A && ok !== true; $('atlasOpt').classList.toggle('hidden', !A); if (!A) return;
+    var i = A.info(); $('atlasNote').textContent = ok === false ? K('지도를 불러오지 못했어요. 인터넷 연결을 확인하고 ATLAS를 다시 눌러주세요.', 'Couldn\'t load the map. Check your connection and tap ATLAS again.')
+      : ok === null ? K('지도를 불러오는 중이에요. 몇 초 걸려요.', 'Loading the map. This takes a few seconds.')
+      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 가장 많이 뛴 동네로 바뀌어요.', 'Sample map. Load your activities to see the area where you run most.') : K('가장 많이 뛴 동네를 보여줘요. 코스 ' + i.total + '개 중 ' + i.inside + '개가 이 지도 안에 있고, 나머지는 숫자에만 더해져요.', 'Shows the area where you run most. ' + i.inside + ' of ' + i.total + ' routes are on this map; the rest count toward the totals.'))
+        + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
   }
   function tplUI(tpl, plan) {
     var rep = tpl === 'report', box = $('tplChips');
@@ -1416,7 +1430,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'atlas' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1441,6 +1455,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make !== window.RMW_ROUTES ? window.RMW_ROUTES.shape(ll) : null }; }),
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
+    atlasOf = function () { // 같은 기록이면 만들어 둔 지도를 다시 씀
+      var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs.length ? recs[0].d + recs[recs.length - 1].d : '', JSON.stringify(U()), state.sport, state.year, $('atlasHide').checked].join('|');
+      if (!ATL || ATL.k !== k) ATL = { k: k, A: mkAny(function (rs, o) { o.demo = !!state.demo; o.hide = $('atlasHide').checked; return window.RMW_ATLAS(rs, o); }) };
+      return ATL.A;
+    };
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : plan.list[0]; // 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
@@ -1450,9 +1469,16 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (redrawThumbs !== false) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = tpl === 'atlas' ? atlasOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
+      if (tpl === 'atlas') {
+        var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null);
+        if (!was) { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
+        document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, function (ok) { if (myBuild !== built) return; atlasUI(A, ok); if (ok) { play(one); if (!was) drawThumbs(); } else paint(tc.getContext('2d'), one, 1); }); });
+        return;
+      }
+      atlasUI(null);
       paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
       return;
@@ -1748,6 +1774,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   applyLang();
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
+  $('atlasHide').addEventListener('change', function () { rebuild(false); });
   document.querySelectorAll('[data-tone]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.tone = b.dataset.tone;
