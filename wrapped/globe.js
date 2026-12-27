@@ -1,6 +1,5 @@
-/* 지구본 로딩: 기록을 불러오는 동안 EARTH 지도와 같은 가는 선으로 그린 지구가 돌고,
-   기록이 도착하면 자주 뛰는 곳으로 줌인 → 실제 EARTH 지도 → 미리보기 칸으로 이어짐.
-   RMW_GLOBE.start({text}) 시작 · arrive({lat, lon, runs}) 도착 · land({A, V, tone, stage}, cb) 지도 준비됨(없으면 null) · close() 실패나 취소
+/* EARTH 지도 로딩: 지도를 받는 동안 미리보기 칸 안에서 선으로 그린 지구가 돌고, 뛴 곳으로 줌인해 실제 EARTH 지도의 첫 장면으로 이어짐 (제이에스 결정: 스트라바·가민 불러오기에는 쓰지 않음)
+   RMW_GLOBE.start({text, title, box: 미리보기 칸, cv: 미리보기 캔버스}) 시작 · arrive({lat, lon, runs}) 줌인할 곳 · land({A, V, tone, stage}, cb) 지도 준비됨 · close() 실패나 취소
    선 자료는 /lib/globe/ 폴더 (Natural Earth, 공개 자료) */
 (function () {
   var OR = '#FC4C02', PI = Math.PI, D = PI / 180, KM = 6371, V0 = 48, TILT = 18, T1 = 2.7, HOLD = 1.25; // HOLD: 나라가 보이는 크기(1km에 몇 px)에서 지도를 기다림
@@ -26,29 +25,29 @@
   var run = null;
 
   // 제목: 글자가 아래에서 올라왔다가 위로 사라짐. 떠 있는 동안 지구본은 살짝 어두워짐
-  var TS = 0.7, TE = 3.7; // 나타나는 때, 사라지기 시작하는 때(초)
-  var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:700 min(6.4vw,30px)/1.3 "Space Mono",ui-monospace,monospace}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 min(17vw,80px)/1.05 RMEX,sans-serif}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
+  var TS = 0.45, TE = 2.7; // 나타나는 때, 사라지기 시작하는 때(초)
+  var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:700 calc(var(--w)*.064)/1.3 "Space Mono",ui-monospace,monospace}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 calc(var(--w)*.17)/1.05 RMEX,sans-serif}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
   function titleOn(el, T) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
     var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt';
     T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
     el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
     setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
   }
-  function make(text, title) {
+  function make(text, title, box, pic) {
     var g = { t0: performance.now(), d: null, B: {}, dead: false }, el = document.createElement('div'), W, H, k = Math.min(2, window.devicePixelRatio || 1);
-    el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;touch-action:none;opacity:0;transition:opacity .35s;overflow:hidden';
+    el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;z-index:2;background:#000;cursor:pointer;opacity:0;transition:opacity .35s;overflow:hidden';
     var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-    msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;color:#fff;text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
+    msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:#fff;text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
     el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title) titleOn(el, title);
     var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
     function buf(n, a) { if (g.dead) return; var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); g.B[n] = { b: b, n: a.length / 5 }; }
     function dl(n) { var b = g.B[n]; if (!b) return; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(ap, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(ak, 1, gl.FLOAT, false, 20, 16); [0, 0.5].forEach(function (x) { gl.uniform1f(U.nud, x); gl.drawArrays(gl.LINES, 0, b.n); }); }
-    function size() { W = window.innerWidth; H = window.innerHeight; cv.width = top.width = Math.round(W * k); cv.height = top.height = Math.round(H * k); }
-    size(); window.addEventListener('resize', size); el.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+    function size() { var q = pic.getBoundingClientRect(), z = box.getBoundingClientRect(); W = q.width; H = q.height; el.style.left = (q.left - z.left - box.clientLeft) + 'px'; el.style.top = (q.top - z.top - box.clientTop) + 'px'; el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.setProperty('--w', W + 'px'); cv.width = top.width = Math.round(W * k); cv.height = top.height = Math.round(H * k); }
+    box.style.position = 'relative'; size(); window.addEventListener('resize', size);
     el.addEventListener('click', function () { if (g.d != null && g.cb) finish(); }); // 도착한 뒤에는 누르면 바로 건너뜀
-    var c = top.getContext('2d'); document.body.appendChild(el); requestAnimationFrame(function () { el.style.opacity = 1; });
+    var c = top.getContext('2d'); box.appendChild(el); requestAnimationFrame(function () { el.style.opacity = 1; });
     world().then(function (a) { buf('world', a); g.tw = (performance.now() - g.t0) / 1000; }).catch(function (e) { console.warn(e); g.tw = 0; });
     var slow = setTimeout(function () { if (g.d == null) msg.textContent = g.slow || text; }, 20000);
 
@@ -103,19 +102,18 @@
       var top = y0 / s, VV = { x: 0, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
       g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + (300 - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
       g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
-      L.stage.scrollIntoView({ block: 'center' });
     }
     function landing(u, kk, ma, pit) {
       var L = g.land, S = g.S, V = L.V, VV = S.VV, oc = g.off.getContext('2d'), e = io(P(u, 2.35, 3.15)), done = kk <= 1.0005;
       if (!g.full) { oc.setTransform(2, 0, 0, 2, 0, -VV.y * 2); L.A.intro(oc, VV, L.tone, kk, PI / 2 - pit, false); if (done) { g.full = true; var lc = g.last.getContext('2d'); lc.setTransform(2, 0, 0, 2, 0, -V.y * 2); L.A.intro(lc, V, L.tone, 1, PI / 2 - pit, true); } }
-      var r = L.stage.getBoundingClientRect(), s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
+      var r = { left: 0, top: 0, width: W, height: H }, s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
       if (e > 0) { el.style.background = 'none'; cv.style.display = 'none'; } // 뒤의 화면이 드러남
       c.save(); c.globalAlpha = ma; c.beginPath(); c.rect(mix(0, r.left, e), mix(0, r.top, e), mix(W, r.width, e), mix(H, V.h * r.width / V.w, e)); c.clip();
       if (ma >= 1) { c.fillStyle = L.tone === 'white' ? '#fff' : L.tone === 'gray' ? '#3D3D3D' : '#000'; c.fillRect(0, 0, W, H); }
       c.drawImage(g.off, x, y - (V.y - VV.y) * s, VV.w * s, VV.h * s);
       if (wide && e < 1 && L.tone === 'black') { var fw = V.w * s * 0.2; [[x - 1, x + fw], [x + V.w * s + 1, x + V.w * s - fw]].forEach(function (q) { var gr = c.createLinearGradient(q[0], 0, q[1], 0); gr.addColorStop(0, 'rgba(0,0,0,' + (1 - e) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(Math.min(q[0], q[1]) - 1, 0, fw + 2, H); }); } // PC: 지도 양옆이 잘려 보이지 않게
       var f = P(u, 2.0, 2.45); if (g.full && f > 0) { c.globalAlpha = f; c.drawImage(g.last, x, y, V.w * s, V.h * s); } c.restore();
-      if (u > 3.2) finish(0.12);
+      if (u > 2.5) finish(0.12);
     }
     requestAnimationFrame(frame); return g;
   }
@@ -123,7 +121,7 @@
   var api = window.RMW_GLOBE = {
     ok: function () { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, // 움직임 줄이기를 켠 기기에서는 쓰지 않음
     on: function () { return !!run; },
-    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
+    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title, o.box, o.cv); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
     arrive: function (o) { if (run) run.arrive(o); },
     land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
     close: function () { if (run) { run.cb = null; run.finish(0.3); } },
