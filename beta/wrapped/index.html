@@ -295,6 +295,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
       </div>
       <div class="hidden" id="atlasOpt" style="margin-top:14px">
+        <div class="hidden" id="atlasRegWrap" style="margin:0 0 10px"><p class="small" style="margin:0 0 6px">지역</p><div class="chips" id="atlasReg" role="group" aria-label="지역"></div></div>
         <label class="check"><input type="checkbox" id="atlasHide" checked>출발·도착 지점 가리기</label>
         <p class="small" id="atlasNote" style="margin:6px 0 0"></p>
       </div>
@@ -348,7 +349,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="play.js?v=2"></script>
 <script src="next.js"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
-<script src="atlas.js?v=2"></script><!-- 베타 전용: ATLAS (3D 지도) -->
+<script src="atlas.js?v=3"></script><!-- 베타 전용: ATLAS (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1399,12 +1400,16 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var list = ORDER[src] || BASE;
     return { src: src, part: part, on: on, list: list.filter(function (t) { return on[t]; }).concat(list.filter(function (t) { return !on[t]; })) };
   }
-  var ATL = null, atlasOf = null;
+  var ATL = null, atlasOf = null, ATLREG = { k: '', i: -1 }; // i: -1 전체 | 고른 지역
+  function atlasRegions(A) {
+    var L = A.areas(), box = $('atlasReg'); $('atlasRegWrap').classList.toggle('hidden', L.length < 2); box.innerHTML = '';
+    if (L.length > 1) [null].concat(L).forEach(function (a, k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a ? (EN() ? a.en : a.ko) ? (EN() ? a.en : a.ko) + ' ' + a.n : K('지역 ', 'AREA ') + k + ' (' + a.n + ')' : K('전체', 'ALL'); b.setAttribute('aria-pressed', ATLREG.i === k - 1 ? 'true' : 'false'); b.addEventListener('click', function () { ATLREG.i = k - 1; rebuild(false); }); box.appendChild(b); });
+  }
   function atlasUI(A, ok) { // ok: null 불러오는 중 | true | false
     $('btnTplVid').disabled = $('btnTplImg').disabled = !!A && ok !== true; $('atlasOpt').classList.toggle('hidden', !A); if (!A) return;
     var i = A.info(); $('atlasNote').textContent = ok === false ? K('지도를 불러오지 못했어요. 인터넷 연결을 확인하고 ATLAS를 다시 눌러주세요.', 'Couldn\'t load the map. Check your connection and tap ATLAS again.')
       : ok === null ? K('지도를 불러오는 중이에요. 몇 초 걸려요.', 'Loading the map. This takes a few seconds.')
-      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 가장 많이 뛴 동네로 바뀌어요.', 'Sample map. Load your activities to see the area where you run most.') : K('가장 많이 뛴 동네를 보여줘요. 코스 ' + i.total + '개 중 ' + i.inside + '개가 이 지도 안에 있고, 나머지는 숫자에만 더해져요.', 'Shows the area where you run most. ' + i.inside + ' of ' + i.total + ' routes are on this map; the rest count toward the totals.'))
+      : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 뛴 지역으로 바뀌어요.', 'Sample map. Load your activities to see where you run.') : K((ATLREG.i >= 0 ? '이 지역에서 뛴 기록만 더한 숫자예요. ' : A.legs() > 1 ? '뛴 지역 ' + A.legs() + '곳을 차례로 보여주고, 가장 많이 뛴 곳에서 끝나요. ' : '') + '코스 ' + i.total + '개 중 ' + i.inside + '개가 지도에 나와요.' + (i.total > i.inside ? ' 나머지는 숫자에만 더해져요.' : ''), (ATLREG.i >= 0 ? 'Totals are for this area only. ' : A.legs() > 1 ? 'Visits ' + A.legs() + ' areas and ends where you run most. ' : '') + i.inside + ' of ' + i.total + ' routes are on the map; the rest count toward the totals.'))
         + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
   }
   function tplUI(tpl, plan) {
@@ -1456,8 +1461,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year });
     };
     atlasOf = function () { // 같은 기록이면 만들어 둔 지도를 다시 씀
-      var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs.length ? recs[0].d + recs[recs.length - 1].d : '', JSON.stringify(U()), state.sport, state.year, $('atlasHide').checked].join('|');
-      if (!ATL || ATL.k !== k) ATL = { k: k, A: mkAny(function (rs, o) { o.demo = !!state.demo; o.hide = $('atlasHide').checked; return window.RMW_ATLAS(rs, o); }) };
+      var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs.length ? recs[0].d + recs[recs.length - 1].d : '', JSON.stringify(U()), state.sport, state.year].join('|'), base = k; if (ATLREG.k !== base) ATLREG = { k: base, i: -1 }; k += '|' + ATLREG.i + '|' + $('atlasHide').checked;
+      if (!ATL || ATL.k !== k) ATL = { k: k, A: mkAny(function (rs, o) { o.demo = !!state.demo; o.hide = $('atlasHide').checked; o.region = ATLREG.i; return window.RMW_ATLAS(rs, o); }) };
       return ATL.A;
     };
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
@@ -1473,9 +1478,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { play(one); });
       if (tpl === 'atlas') {
-        var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null);
+        var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null); atlasRegions(A);
         if (!was) { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
-        document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, function (ok) { if (myBuild !== built) return; atlasUI(A, ok); if (ok) { play(one); if (!was) drawThumbs(); } else paint(tc.getContext('2d'), one, 1); }); });
+        document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, function (ok) { if (myBuild !== built) return; atlasUI(A, ok); atlasRegions(A); if (ok) { play(one); if (!was) drawThumbs(); } else paint(tc.getContext('2d'), one, 1); }); });
         return;
       }
       atlasUI(null);
