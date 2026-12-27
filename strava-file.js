@@ -3,6 +3,7 @@
    ZIP 안에서 읽는 것: activities.csv(기록 목록), 그 해 기록의 코스 파일(.fit .gpx .tcx, .gz 포함), profile.csv의 이름. 사진·메시지는 읽지 않음
    기록 파일만 올리면 거리·시간·고도를 파일에서 직접 계산함 (FIT·TCX는 적힌 값, GPX는 위치로 계산해서 스트라바와 조금 다를 수 있음)
    못 읽으면 Error.message가 nozip(쓸 수 있는 파일이 아님) · nofile(그 해 기록이 없음) · nocsv(기록 목록 없음) · stop(멈춤) */
+/* 가민 전체 내보내기 ZIP도 읽음: ZIP 안의 ZIP(DI-Connect-Fitness-Uploaded-Files)을 열어 활동 파일만, 고른 해의 것만 씀. 걸음·수면 같은 파일은 앞부분만 보고 건너뜀 */
 window.RM_STRAVA_FILE = (function () {
   'use strict';
   var LIB = '/lib/fflate.js', PTS = 200, MAX = 80 * 1048576, DAY = 864e5;
@@ -44,7 +45,22 @@ window.RM_STRAVA_FILE = (function () {
       var e = map.get(name); if (!e || e.us > MAX || e.cs > MAX) return null;
       var h = dv(await bytes(f, e.at, e.at + 30)), s = e.at + 30 + h.getUint16(26, true) + h.getUint16(28, true), raw = await bytes(f, s, s + e.cs);
       return e.how === 0 ? raw : e.how === 8 ? window.fflate.inflateSync(raw, { out: new Uint8Array(e.us) }) : null;
+    }, sub: async function (name) { // ZIP 안의 ZIP. 메모리에 다 올리지 않고 조각으로 다룸
+      var e = map.get(name), h = dv(await bytes(f, e.at, e.at + 30)), s = e.at + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = f.slice(s, s + e.cs);
+      if (e.how === 0) return part;
+      if (e.how !== 8) throw new Error('nozip');
+      if (window.DecompressionStream) { try { return await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); } catch (x) {} }
+      return new Blob([window.fflate.inflateSync(new Uint8Array(await part.arrayBuffer()), { out: new Uint8Array(e.us) })]);
     } };
+  }
+  function join(boxes) { // 여러 ZIP을 하나처럼
+    var map = new Map(); boxes.forEach(function (b, i) { b.names.forEach(function (n) { map.set(boxes.length > 1 ? i + '/' + n : n, [b, n]); }); });
+    return { names: Array.from(map.keys()), get: function (n) { var q = map.get(n); return q[0].get(q[1]); }, sub: function (n) { var q = map.get(n); return q[0].sub(q[1]); } };
+  }
+  async function inner(box, opt) { // 기록 파일이 든 안쪽 ZIP들
+    var z = box.names.filter(function (n) { return /\.zip$/i.test(n); }), up = z.filter(function (n) { return /upload/i.test(n); }), out = []; if (up.length) z = up;
+    for (var i = 0; i < z.length; i++) { if (opt.stop && opt.stop()) throw new Error('stop'); try { out.push(await openZip(await box.sub(z[i]))); } catch (e) { console.warn('inner zip skipped', z[i], e && e.message); } }
+    return out.length ? join(out.concat(box.names.some(function (n) { return ONE.test(n); }) ? [box] : [])) : box;
   }
   function openFiles(list) { // 압축이 이미 풀린 폴더, 또는 activities.csv 하나만
     var map = new Map(); list.forEach(function (f) { map.set(f.webkitRelativePath || f.name, f); });
@@ -136,6 +152,7 @@ window.RM_STRAVA_FILE = (function () {
       } else if (m.g === 18) {
         var s1 = at(5, 1), s2 = at(6, 1), a1 = s1 >= 0 ? u[s1] : 255, a2 = s2 >= 0 ? u[s2] : 255;
         var big = function (no, k) { var q = at(no, 4), n = q < 0 ? 0xffffffff : v.getUint32(q, m.le); return n === 0xffffffff ? 0 : n / k; }, up = at(22, 2), hi = at(50, 2);
+        var st = at(2, 4), sv = st < 0 ? 0xffffffff : v.getUint32(st, m.le); if (r.t0 === null) { var se = at(253, 4); if (sv === 0xffffffff && se >= 0) sv = v.getUint32(se, m.le); if (sv !== 0xffffffff) r.t0 = FIT0 + sv * 1000; } // 위치·심박 기록이 없는 활동은 요약의 시작 시각으로
         r.m += big(9, 100); r.sec += big(59, 1000) || big(8, 1000); // 거리, 움직인 시간(없으면 기록 시간)
         if (up >= 0 && v.getUint16(up, m.le) !== 0xffff) r.up += v.getUint16(up, m.le);
         if (hi >= 0 && v.getUint16(hi, m.le) !== 0xffff) r.hi = Math.max(r.hi === null ? -1e9 : r.hi, v.getUint16(hi, m.le) / 5 - 500);
@@ -144,6 +161,14 @@ window.RM_STRAVA_FILE = (function () {
       p += m.size;
     }
     return r;
+  }
+  function other(u, year) { // FIT 앞부분만 보고 활동 파일이 아니거나 다른 해면 true (전체를 읽지 않아 빠름)
+    if (u.length < 40 || u[8] !== 0x2e || u[9] !== 0x46) return false; var v = dv(u), p = u[0], h = u[p]; if ((h & 0xc0) !== 0x40) return false;
+    var le = u[p + 2] === 0; if (v.getUint16(p + 3, le) !== 0) return false; var n = u[p + 5], q = p + 6, o = 0, ty = -1, at = -1;
+    for (var i = 0; i < n; i++, q += 3) { if (u[q] === 0) ty = o; if (u[q] === 4 && u[q + 1] === 4) at = o; o += u[q + 1]; }
+    if (h & 0x20) q += 1 + u[q] * 3; q += 1; if (q + o > u.length) return false;
+    if (ty >= 0 && u[q + ty] !== 4) return true;
+    var t = at < 0 ? 0xffffffff : v.getUint32(q + at, le); if (t === 0xffffffff || t < 0x10000000) return false; var y = new Date(FIT0 + t * 1000); return y < Date.UTC(year, 0, 1) - 3 * DAY || y > Date.UTC(year + 1, 0, 1) + 3 * DAY;
   }
   function xml(u) {
     var s = dec.decode(u), r = { ll: [], t0: null, off: null, sport: '' }, re, m;
@@ -212,11 +237,11 @@ window.RM_STRAVA_FILE = (function () {
   // 기록 파일 여러 개(GPX·FIT·TCX). 같은 기록을 GPX와 FIT로 두 번 올려도 한 번만 셈
   var ONE = /\.(fit|gpx|tcx)(\.gz)?$/i;
   async function singles(box, year, opt) {
-    var names = box.names.filter(function (n) { return ONE.test(n) && !/(^|\/)\._/.test(n); }), out = [], seen = [], bad = 0; if (!names.length) throw new Error('nocsv');
+    var names = box.names.filter(function (n) { return ONE.test(n) && !/(^|\/)\._/.test(n); }), out = [], seen = [], bad = 0, last = 0; if (!names.length) throw new Error('nocsv');
     for (var i = 0; i < names.length; i++) {
       if (opt.stop && opt.stop()) throw new Error('stop');
-      if (opt.progress) opt.progress(i + 1, names.length); await new Promise(function (ok) { setTimeout(ok, 0); });
-      var c = null; try { var u = await box.get(names[i]); c = u && whole(u, names[i]); } catch (e) { console.warn('file skipped', e && e.message); }
+      if (Date.now() - last > 60) { if (opt.progress) opt.progress(i + 1, names.length); await new Promise(function (ok) { setTimeout(ok, 0); }); last = Date.now(); }
+      var c = null; try { var u = await box.get(names[i]); if (u && /\.fit$/i.test(names[i]) && other(u, year)) continue; c = u && whole(u, names[i]); } catch (e) { console.warn('file skipped', e && e.message); }
       if (!c || !c.t0) { bad++; continue; }
       var s = c.sport ? sport(c.sport.replace(/_/g, ' '), true) : 'Run', d = new Date(c.t0 + offset(c, c.t0)).toISOString();
       if (!s || +d.slice(0, 4) !== +year || !(c.m > 0) || seen.some(function (x) { return Math.abs(x - c.t0) < 12e4; })) continue;
@@ -231,10 +256,11 @@ window.RM_STRAVA_FILE = (function () {
 
   async function read(files, year, opt) {
     opt = opt || {}; files = Array.from(files); await lib();
-    var zip = files.filter(function (f) { return /\.zip$/i.test(f.name) || /^application\/(x-)?zip(-compressed)?$/.test(f.type); })[0];
-    var box = zip ? await openZip(zip) : files.some(function (f) { return /\.csv$/i.test(f.name) || ONE.test(f.name); }) ? openFiles(files) : null;
+    var zips = files.filter(function (f) { return /\.zip$/i.test(f.name) || /^application\/(x-)?zip(-compressed)?$/.test(f.type); }), zip = zips[0];
+    var box = zip ? join(await Promise.all(zips.map(openZip))) : files.some(function (f) { return /\.csv$/i.test(f.name) || ONE.test(f.name); }) ? openFiles(files) : null;
     if (!box) throw new Error('nozip');
     var list = box.names.filter(function (n) { return /(^|\/)activities(\s?\(\d+\))?\.csv$/i.test(n); }).sort(function (a, b) { return a.length - b.length; })[0];
+    if (!list && zip) box = await inner(box, opt);
     if (!list) return singles(box, year, opt);
     var base = list.slice(0, list.lastIndexOf('/') + 1), has = new Set(box.names), raw = await box.get(list);
     var rows = raw ? csv(dec.decode(raw)) : [], head = rows.shift() || [];
