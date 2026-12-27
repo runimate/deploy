@@ -79,13 +79,17 @@
     return b.w > a.w * 1.45 ? { lat: b.lat, lon: b.lon, z: 13 } : { lat: a.lat, lon: a.lon, z: 14 };
   }
 
+  function around(r) { // 코스 하나가 다 들어오는 지도. 울트라처럼 길면 더 넓은 지도로
+    var a = 90, b = -90, c = 180, d = -180; r.ll.forEach(function (q) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); });
+    var la = (a + b) / 2, rad = Math.max((b - a) * 111, (d - c) * 111 * Math.cos(la * Math.PI / 180)) / 2; return { lat: la, lon: (c + d) / 2, z: rad < 3.6 ? 14 : rad < 7.2 ? 13 : rad < 14.5 ? 12 : rad < 29 ? 11 : 10 };
+  }
   // 뛴 지역 여러 곳: 가장 많이 뛴 곳을 하나 찾고, 거기 들어간 코스를 뺀 나머지로 다시 찾기를 되풀이 (자주 뛴 순)
   function pickAreas(runs) {
     var left = runs.filter(function (r) { return r.ll; }), out = [];
     while (left.length && out.length < 6) {
       var a = pickArea(left); if (!a) break; var R = a.z < 14 ? 9 : 4.6, k = Math.cos(a.lat * Math.PI / 180), mine = [], rest = [];
       left.forEach(function (r) { var st = Math.max(1, Math.floor(r.ll.length / 60)), n = 0, m = 0; for (var i = 0; i < r.ll.length; i += st) { n++; if (Math.hypot((r.ll[i][0] - a.lat) * 111, (r.ll[i][1] - a.lon) * 111 * k) < R) m++; } (m / n > 0.4 ? mine : rest).push(r); });
-      if (!mine.length) { left = left.slice().sort(function (x, y) { return y.km - x.km; }).slice(1); continue; } // 한 화면에 안 들어가는 아주 긴 코스
+      if (!mine.length) { var far = left.reduce(function (p, q) { return q.km > p.km ? q : p; }); a = around(far); mine = [far]; rest = left.filter(function (r) { return r !== far; }); } // 한 화면에 안 들어가는 아주 긴 코스는 그 코스에 맞춘 넓은 지도로
       a.runs = mine; a.km = mine.reduce(function (q, r) { return q + r.km; }, 0); out.push(a); left = rest;
     }
     return out.sort(function (a, b) { return b.runs.length - a.runs.length || b.km - a.km; });
@@ -264,10 +268,6 @@
     var top = runs.reduce(function (a, r) { return (r.ll || opt.demo) && (!a || r.km > a.km) ? r : a; }, null), most = runs.reduce(function (a, r) { return Math.max(a, r.km); }, 0);
     if (opt.demo && !opt.area) { runs.forEach(function (r) { var y = r.ll ? r.ll[0][0] : 37; r.ak = r === top ? 1 : y < 34 ? 2 : y < 36 ? 1 : 0; }); areas.forEach(function (a, k) { a.runs = runs.filter(function (r) { return r.ak === k; }); }); }
     function inside(a, r) { var R = a.z < 14 ? 8.4 : 4.3, k = Math.cos(a.lat * Math.PI / 180), n = 0; r.ll.forEach(function (q) { if (Math.hypot((q[0] - a.lat) * 111, (q[1] - a.lon) * 111 * k) < R) n++; }); return n / r.ll.length; }
-    function around(r) { // 코스 하나가 다 들어오는 지도. 울트라처럼 길면 더 넓은 지도로
-      var a = 90, b = -90, c = 180, d = -180; r.ll.forEach(function (q) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); });
-      var la = (a + b) / 2, rad = Math.max((b - a) * 111, (d - c) * 111 * Math.cos(la * Math.PI / 180)) / 2; return { lat: la, lon: (c + d) / 2, z: rad < 3.6 ? 14 : rad < 7.2 ? 13 : rad < 14.5 ? 12 : rad < 29 ? 11 : 10 };
-    }
     // 기본: 자주 뛰는 곳에서 1년을 쌓고 → 마지막에 가장 길게 뛴 코스가 있는 곳으로 (제이에스 결정). 지역을 고르면 그곳만. 숫자는 언제나 1년 총합
     var pickd = opt.region >= 0 && areas[opt.region] ? +opt.region : -1, area = areas[Math.max(0, pickd)] || null, far = null, DR = DRAW;
     if (area && pickd < 0 && top && !opt.area && (opt.demo ? top.ak !== 0 : inside(area, top) < 0.75)) { far = opt.demo ? areas[top.ak] : around(top); DR = 9.9; tour = true; }
