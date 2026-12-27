@@ -57,6 +57,11 @@ window.RM_STRAVA_FILE = (function () {
     var map = new Map(); boxes.forEach(function (b, i) { b.names.forEach(function (n) { map.set(boxes.length > 1 ? i + '/' + n : n, [b, n]); }); });
     return { names: Array.from(map.keys()), get: function (n) { var q = map.get(n); return q[0].get(q[1]); }, sub: function (n) { var q = map.get(n); return q[0].sub(q[1]); } };
   }
+  async function mixed(zips, files) { // 활동마다 받은 ZIP 여러 개와 GPX·FIT를 섞어 골라도 됨
+    var L = []; for (var i = 0; i < zips.length; i++) { try { L.push(await openZip(zips[i])); } catch (e) { if (zips.length === 1 && files.length === 1) throw e; console.warn('zip skipped', zips[i].name); } }
+    var loose = files.filter(function (f) { return ONE.test(f.name); }); if (loose.length) L.push(openFiles(loose));
+    if (!L.length) throw new Error('nozip'); return join(L);
+  }
   async function inner(box, opt) { // 기록 파일이 든 안쪽 ZIP들
     var z = box.names.filter(function (n) { return /\.zip$/i.test(n); }), up = z.filter(function (n) { return /upload/i.test(n); }), out = []; if (up.length) z = up;
     for (var i = 0; i < z.length; i++) { if (opt.stop && opt.stop()) throw new Error('stop'); try { out.push(await openZip(await box.sub(z[i]))); } catch (e) { console.warn('inner zip skipped', z[i], e && e.message); } }
@@ -257,7 +262,7 @@ window.RM_STRAVA_FILE = (function () {
   async function read(files, year, opt) {
     opt = opt || {}; files = Array.from(files); await lib();
     var zips = files.filter(function (f) { return /\.zip$/i.test(f.name) || /^application\/(x-)?zip(-compressed)?$/.test(f.type); }), zip = zips[0];
-    var box = zip ? join(await Promise.all(zips.map(openZip))) : files.some(function (f) { return /\.csv$/i.test(f.name) || ONE.test(f.name); }) ? openFiles(files) : null;
+    var box = zip ? await mixed(zips, files) : files.some(function (f) { return /\.csv$/i.test(f.name) || ONE.test(f.name); }) ? openFiles(files) : null;
     if (!box) throw new Error('nozip');
     var list = box.names.filter(function (n) { return /(^|\/)activities(\s?\(\d+\))?\.csv$/i.test(n); }).sort(function (a, b) { return a.length - b.length; })[0];
     if (!list && zip) box = await inner(box, opt);

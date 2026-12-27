@@ -241,13 +241,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       </div>
     </div>
     <details id="arc" class="arc">
-      <summary><span><b data-arc="strava">스트라바 연결이 안 되나요?</b><small data-arc="strava">기록 파일(GPX·FIT)로 만들기</small><b data-arc="garmin" class="hidden">가민 연결이 안 되나요?</b><small data-arc="garmin" class="hidden">가민 전체 기록 ZIP으로 만들기</small></span></summary>
+      <summary><span><b data-arc="strava">스트라바 연결이 안 되나요?</b><small data-arc="strava">기록 파일(GPX·FIT)로 만들기</small><b data-arc="garmin" class="hidden">가민 연결이 안 되나요?</b><small data-arc="garmin" class="hidden">받은 기록 파일로 만들기</small></span></summary>
       <div data-arc="garmin" class="hidden">
-        <p>가민에서 받은 전체 기록 ZIP을 그대로 올리면, 고른 해의 기록만 골라서 만들어요. 코스도 나와요.</p>
+        <p>가민에서 받은 활동 파일을 올리면 로그인 없이도 만들 수 있어요. 올린 기록만으로 만들고, 코스도 나와요.</p>
         <ol>
-          <li>브라우저에서 garmin.com 계정에 로그인하고 데이터 관리의 데이터 내보내기로 들어가요.</li>
-          <li>내보내기를 요청하면 다운로드 링크가 메일로 와요. 보통 하루 이틀 걸리고 더 늦어질 수도 있어요.</li>
-          <li>받은 ZIP을 압축을 풀지 말고 아래에서 골라요.</li>
+          <li>PC 브라우저에서 connect.garmin.com에 로그인하고 활동 하나를 열어요.</li>
+          <li>오른쪽 위 톱니바퀴에서 파일 내보내기를 눌러 받아요. ZIP으로 받아져도 풀지 않아도 돼요.</li>
+          <li>넣고 싶은 활동만큼 받은 뒤, 아래에서 여러 개를 함께 골라요. 나중에 더 추가해도 돼요.</li>
         </ol>
       </div>
       <div data-arc="strava">
@@ -263,6 +263,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       <button type="button" class="btn primary" id="btnArc" style="width:100%">기록 파일 고르기</button>
       <button type="button" class="arcLink hidden" id="btnArcDir">폴더째 고르기</button>
       <p class="small">파일은 이 기기 안에서만 읽고 서버로 보내지 않아요. 거리와 시간은 앱에 보이는 값과 조금 다를 수 있어요.</p>
+      <p class="small hidden" data-arc="garmin">가민 전체 기록 ZIP도 올릴 수 있어요. 고른 해의 기록만 골라 써요. 가민 계정의 데이터 관리에서 신청하면 메일로 오는데, 며칠 걸릴 수 있어요.</p>
       <p class="small" data-arc="strava">스트라바 전체 기록 ZIP도 올릴 수 있어요. 지금은 스트라바에서 ZIP 다운로드 오류가 나고 있어요.</p>
     </details>
     <p class="small" id="loadHint" style="margin-top:8px">1년 치라서 불러오는 데 10~40초쯤 걸릴 수 있어요.</p>
@@ -363,7 +364,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="atlas.js?v=7"></script><!-- 베타 전용: ATLAS (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
-<script src="/strava-file.js?v=3"></script><!-- 스트라바 ZIP 파일 읽기 -->
+<script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
 <script>
 (function () {
   'use strict';
@@ -470,13 +471,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       }
     } finally { if (run === arcRun) arcIdle(); }
   }
-  function arcMore() { return !!arcFiles && arcFiles.every(function (f) { return window.RM_STRAVA_FILE.one(f.name); }); }
-  function arcIdle() { $('btnArc').disabled = $('btnArcDir').disabled = false; $('btnArc').textContent = arcMore() ? K('기록 파일 더 추가하기', 'Add more activity files') : state.src === 'garmin' ? K('ZIP 파일 고르기', 'Choose the ZIP') : K('기록 파일 고르기', 'Choose activity files'); }
+  function arcAdd(f) { return window.RM_STRAVA_FILE.one(f.name) || (state.src === 'garmin' && /\.zip$/i.test(f.name)); } // 쌓아 올릴 수 있는 파일. 가민은 활동 하나도 ZIP으로 받아짐
+  function arcMore() { return !!arcFiles && arcFiles.every(arcAdd); }
+  function arcIdle() { $('btnArc').disabled = $('btnArcDir').disabled = false; $('btnArc').textContent = arcMore() ? K('기록 파일 더 추가하기', 'Add more activity files') : K('기록 파일 고르기', 'Choose activity files'); }
   ['File', 'Dir'].forEach(function (k) {
     var input = $('arc' + k); $(k === 'File' ? 'btnArc' : 'btnArcDir').addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () { if (!input.files.length) return; 
       var add = Array.from(input.files), had = arcMore() ? arcFiles : []; input.value = '';
-      if (add.every(function (f) { return window.RM_STRAVA_FILE.one(f.name); })) add = had.concat(add.filter(function (f) { return !had.some(function (h) { return h.name === f.name && h.size === f.size; }); })); // 기록 파일은 여러 번 나눠 올려도 쌓임
+      if (add.every(arcAdd)) add = had.concat(add.filter(function (f) { return !had.some(function (h) { return h.name === f.name && h.size === f.size; }); })); // 기록 파일은 여러 번 나눠 올려도 쌓임
       arcFiles = add; readArc(); });
   });
   if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) $('btnArcDir').classList.remove('hidden'); // 폴더 고르기는 PC에서만
@@ -1780,11 +1782,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '휴대폰이나 PC 브라우저에서 strava.com에 로그인하고 기록 하나를 열어요. 스트라바 앱에서는 받을 수 없어요.': 'In your phone or computer browser, sign in at strava.com and open an activity. The Strava app can\'t do this.',
     '⋯ 메뉴에서 Export GPX나 Export Original을 눌러 받아요.': 'Open the ⋯ menu and choose Export GPX or Export Original.',
     '넣고 싶은 기록만큼 받은 뒤, 아래에서 여러 개를 함께 골라요. 나중에 더 추가해도 돼요.': 'Do this for each activity you want, then select them all below. You can add more later.',
-    '가민 연결이 안 되나요?': 'Can\'t connect to Garmin?', '가민 전체 기록 ZIP으로 만들기': 'Use your full Garmin export (ZIP)',
-    '가민에서 받은 전체 기록 ZIP을 그대로 올리면, 고른 해의 기록만 골라서 만들어요. 코스도 나와요.': 'Upload the full export from Garmin as is. Only the year you picked is used, routes included.',
-    '브라우저에서 garmin.com 계정에 로그인하고 데이터 관리의 데이터 내보내기로 들어가요.': 'In a browser, sign in to your garmin.com account and go to Data Management, then Export Your Data.',
-    '내보내기를 요청하면 다운로드 링크가 메일로 와요. 보통 하루 이틀 걸리고 더 늦어질 수도 있어요.': 'Request the export and Garmin emails you a download link. It usually takes a day or two, sometimes longer.',
-    '받은 ZIP을 압축을 풀지 말고 아래에서 골라요.': 'Choose the ZIP below without unzipping it.',
+    '가민 연결이 안 되나요?': 'Can\'t connect to Garmin?', '받은 기록 파일로 만들기': 'Use files you downloaded',
+    '가민에서 받은 활동 파일을 올리면 로그인 없이도 만들 수 있어요. 올린 기록만으로 만들고, 코스도 나와요.': 'Upload activity files from Garmin, no sign-in needed. Your recap uses only the files you add, routes included.',
+    'PC 브라우저에서 connect.garmin.com에 로그인하고 활동 하나를 열어요.': 'In a computer browser, sign in at connect.garmin.com and open an activity.',
+    '오른쪽 위 톱니바퀴에서 파일 내보내기를 눌러 받아요. ZIP으로 받아져도 풀지 않아도 돼요.': 'Click the gear icon at the top right and choose Export File. If it downloads as a ZIP, leave it zipped.',
+    '넣고 싶은 활동만큼 받은 뒤, 아래에서 여러 개를 함께 골라요. 나중에 더 추가해도 돼요.': 'Do this for each activity you want, then select them all below. You can add more later.',
+    '가민 전체 기록 ZIP도 올릴 수 있어요. 고른 해의 기록만 골라 써요. 가민 계정의 데이터 관리에서 신청하면 메일로 오는데, 며칠 걸릴 수 있어요.': 'Your full Garmin export (ZIP) works too, and only the year you picked is used. Request it under Data Management in your Garmin account. The email can take days.',
     '기록 파일 고르기': 'Choose activity files', '폴더째 고르기': 'Choose a whole folder',
     '파일은 이 기기 안에서만 읽고 서버로 보내지 않아요. 거리와 시간은 앱에 보이는 값과 조금 다를 수 있어요.': 'Files are read on this device only and never sent to our server. Distance and time may differ slightly from what the app shows.',
     '스트라바 전체 기록 ZIP도 올릴 수 있어요. 지금은 스트라바에서 ZIP 다운로드 오류가 나고 있어요.': 'A full Strava archive ZIP works too, but Strava\'s ZIP download links are currently failing.',
