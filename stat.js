@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var URL_ = 'https://runimate-production.up.railway.app/api/hit';
-  var page = location.pathname.indexOf('/wrapped') === 0 ? 'WRAPPED' : 'MAIN';
+  var page = location.pathname.indexOf('/wrapped') === 0 ? 'WRAPPED' : /^\/key(\/|$)/.test(location.pathname) ? 'KEY' : 'MAIN'; // KEY: 비밀 키 안내 페이지
   function hit(e, k) {
     k = String(k).replace(/[^A-Za-z0-9 .+_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); if (!k) return;
     var body = JSON.stringify({ e: e, k: k });
@@ -15,8 +15,18 @@
     try { if (store.getItem(key) === val) return; store.setItem(key, val); fn(); } catch (x) {}
   }
   var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
-  try { once(localStorage, 'rm_stat_day', today, function () { hit('visitor', 'ALL'); }); } catch (x) {}
+  try { // 키 페이지 방문자는 따로 셈 (전체 방문자에는 앱에 들어왔을 때만 포함)
+    if (page === 'KEY') once(localStorage, 'rm_stat_key', today, function () { hit('visitor', 'KEY'); });
+    else once(localStorage, 'rm_stat_day', today, function () { hit('visitor', 'ALL'); });
+  } catch (x) {}
   try { once(sessionStorage, 'rm_stat_' + page, today, function () { hit('visit', page); }); } catch (x) {}
+
+  if (page === 'KEY') { // 키 복사 · 바로 열기를 누른 횟수
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('#copy,#go'); if (b) hit('visit', b.id === 'copy' ? 'KEY COPY' : 'KEY OPEN');
+    }, true);
+    return;
+  }
 
   function pressed(sel) { var b = document.querySelector(sel); return b ? b.textContent.trim() : ''; }
   document.addEventListener('click', function (ev) {
