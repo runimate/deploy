@@ -1,0 +1,123 @@
+/* 지구본 로딩 (베타): 기록을 불러오는 동안 ATLAS 지도와 같은 가는 선으로 그린 지구가 돌고,
+   기록이 도착하면 자주 뛰는 곳으로 줌인 → 실제 ATLAS 지도 → 미리보기 칸으로 이어짐.
+   RMW_GLOBE.start({text}) 시작 · arrive({lat, lon, runs}) 도착 · land({A, V, tone, stage}, cb) 지도 준비됨(없으면 null) · close() 실패나 취소
+   선 자료는 globe/ 폴더 (Natural Earth, 공개 자료) */
+(function () {
+  var OR = '#FC4C02', PI = Math.PI, D = PI / 180, KM = 6371, V0 = 48, TILT = 18, T1 = 2.7, HOLD = 1.25; // HOLD: 나라가 보이는 크기(1km에 몇 px)에서 지도를 기다림
+  var BASE = (document.currentScript && document.currentScript.src || '').replace(/[^\/]*$/, '') + 'globe/';
+  function cl(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.max(a, Math.min(b, x)); } function P(t, a, b) { return cl((t - a) / (b - a)); } function mix(a, b, p) { return a + (b - a) * p; }
+  function ss(p) { p = cl(p); return p * p * (3 - 2 * p); } function io(p) { p = cl(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; } function out(p) { return 1 - Math.pow(1 - cl(p), 4); }
+  function unit(lon, lat) { var a = lon * D, b = lat * D, c = Math.cos(b); return [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; }
+
+  var worldData = null; // 지구 전체 선은 한 번만 받음
+  function bin(name) { return fetch(BASE + name + '.bin').then(function (r) { if (!r.ok) throw new Error('globe ' + r.status); return r.arrayBuffer(); }); }
+  function world() { return worldData || (worldData = bin('world').then(function (b) { return lines(b, 3, 90, 0, 0, [[0.95, 0, 2], [0.42, 0, 3], [0.2, 0, 3]], true); }).catch(function (e) { worldData = null; throw e; })); }
+  function lines(buf, parts, k, o0, o1, look, grid) { // 점 묶음 → 선분 [x, y, z, 밝기, 종류]
+    var H = new Uint32Array(buf, 0, parts), at = parts * 4, o = [];
+    function push(a, b, al, kd) { o.push(a[0], a[1], a[2], al, kd, b[0], b[1], b[2], al, kd); }
+    for (var p = 0; p < parts; p++) { var A = new Int16Array(buf, at, H[p]), i = 0, L = look[p]; at += H[p] * 2;
+      while (i < A.length) { var n = A[i++], q = null, x = 0, y = 0; for (var j = 0; j < n; j++, i += 2) { var lo = A[i] / k + o0, la = A[i + 1] / k + o1; if (j) { var m = L[2] ? Math.max(1, Math.ceil(Math.max(Math.abs(lo - x), Math.abs(la - y)) / L[2])) : 1; for (var z = 1; z <= m; z++) { var r = unit(mix(x, lo, z / m), mix(y, la, z / m)); push(q, r, L[0], L[1]); q = r; } } else q = unit(lo, la); x = lo; y = la; } } }
+    if (grid) { for (var a = -75; a <= 75; a += 15) for (var b = -180; b < 180; b += 3) push(unit(b, a), unit(b + 3, a), 0.13, 0); for (b = -180; b < 180; b += 15) for (a = -75; a < 75; a += 3) push(unit(b, a), unit(b, a + 3), 0.13, 0); }
+    return new Float32Array(o);
+  }
+
+  var VS = 'precision highp float;attribute vec4 p;attribute float k;uniform mat3 M;uniform float R,F;uniform vec2 pit,bea,off,hf;uniform float nud;uniform vec2 vis;varying float al;void main(){vec3 v=M*p.xyz;vec3 q=vec3(v.xy,v.z-1.)*R;q.xy=vec2(q.x*bea.x-q.y*bea.y,q.x*bea.y+q.y*bea.x);float y=q.y*pit.x+q.z*pit.y,d=q.y*pit.y-q.z*(1.-pit.x),w=1.+d/F;float s=k<.5?vis.x:vis.y;al=p.w*s*(v.z<0.?.13:mix(.3,1.,smoothstep(0.,.45,v.z)))*(1.-smoothstep(.35,1.7,d/F));if(w<.12||s<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=vec4((vec2(q.x,y)/w+off+vec2(nud,0.))/hf,0.,1.);}';
+  var FS = 'precision mediump float;varying float al;void main(){gl_FragColor=vec4(vec3(al),1.);}';
+  var run = null;
+
+  function make(text) {
+    var g = { t0: performance.now(), d: null, B: {}, dead: false }, el = document.createElement('div'), W, H, k = Math.min(2, window.devicePixelRatio || 1);
+    el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;touch-action:none;opacity:0;transition:opacity .35s;overflow:hidden';
+    var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+    msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;color:#fff;text-align:center;font:600 14px/1.5 RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;transition:opacity .4s'; msg.textContent = text;
+    el.appendChild(cv); el.appendChild(top); el.appendChild(msg);
+    var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
+    var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
+    function buf(n, a) { if (g.dead) return; var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); g.B[n] = { b: b, n: a.length / 5 }; }
+    function dl(n) { var b = g.B[n]; if (!b) return; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(ap, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(ak, 1, gl.FLOAT, false, 20, 16); [0, 0.5].forEach(function (x) { gl.uniform1f(U.nud, x); gl.drawArrays(gl.LINES, 0, b.n); }); }
+    function size() { W = window.innerWidth; H = window.innerHeight; cv.width = top.width = Math.round(W * k); cv.height = top.height = Math.round(H * k); }
+    size(); window.addEventListener('resize', size); el.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+    el.addEventListener('click', function () { if (g.d != null && g.cb) finish(); }); // 도착한 뒤에는 누르면 바로 건너뜀
+    var c = top.getContext('2d'); document.body.appendChild(el); requestAnimationFrame(function () { el.style.opacity = 1; });
+    world().then(function (a) { buf('world', a); g.tw = (performance.now() - g.t0) / 1000; }).catch(function (e) { console.warn(e); g.tw = 0; });
+    var slow = setTimeout(function () { if (g.d == null) msg.textContent = g.slow || text; }, 20000);
+
+    function finish(fade) { // 화면을 걷어냄
+      if (g.dead) return; g.dead = true; clearTimeout(slow); window.removeEventListener('resize', size); if (run === g) run = null; var cb = g.cb; g.cb = null; if (cb) cb();
+      el.style.pointerEvents = 'none'; el.style.transition = 'opacity ' + (fade || 0.25) + 's'; el.style.opacity = 0; setTimeout(function () { el.remove(); var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }, (fade || 0.25) * 1000 + 60);
+    }
+    g.finish = finish;
+    g.arrive = function (o) {
+      if (g.d != null) return; g.d = (performance.now() - g.t0) / 1000; g.to = o; msg.style.opacity = 0; if (!o) return;
+      var L = []; for (var i = Math.floor((o.lon - 6 + 180) / 10); i <= Math.floor((o.lon + 6 + 180) / 10); i++) for (var j = Math.max(0, Math.floor((o.lat - 9 + 90) / 10)); j <= Math.min(17, Math.floor((o.lat + 9 + 90) / 10)); j++) L.push([(i + 36) % 36, j]);
+      Promise.all(L.map(function (q, n) { return bin(q[0] + '_' + q[1]).then(function (b) { buf('near' + n, lines(b, 2, 2500, q[0] * 10 - 175, q[1] * 10 - 85, [[1, 1, 0], [0.5, 1, 0]])); return 1; }).catch(function () { return 0; }); })).then(function (r) { g.near = r.length; g.nearAt = (performance.now() - g.t0) / 1000; });
+      var cs = Math.cos(o.lat * D); g.runs = (o.runs || []).map(function (ll) { var a = Math.floor(ll.length * 0.12), e = ll.length - a, st = Math.max(1, Math.floor((e - a) / 60)), P = []; for (var i = a; i < e; i += st) P.push([(ll[i][1] - o.lon) * 111.19 * cs, (ll[i][0] - o.lat) * 111.19]); return P; }).filter(function (p) { return p.length > 1 && Math.abs(p[0][0]) < 40 && Math.abs(p[0][1]) < 40; }).slice(0, 240); // 양 끝(집 근처)은 잘라냄
+    };
+
+    function orbit(t, R, cx, cy, al) { if (al <= 0) return; var n = 70, hd = t * 2.3, len = 2.1 * P(t, 0, 0.9), I = 0.4; c.lineCap = 'butt'; c.strokeStyle = OR; c.lineWidth = 3;
+      function f(u) { var x = Math.sin(u), z = Math.cos(u), y = z * 0.3, q = 1.012 / Math.sqrt(1 + y * y); return [cx + R * q * (x * Math.cos(I) - y * Math.sin(I)), cy + R * q * (x * Math.sin(I) + y * Math.cos(I)), z]; }
+      [false, true].forEach(function (front) { for (var i = n - 1; i >= 0; i--) { var p = f(hd - len * i / n), q = f(hd - len * (i + 1) / n); if ((p[2] >= 0) !== front) continue; c.globalAlpha = al * (1 - i / n) * (front ? 1 : 0.22); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (!i) { c.fillStyle = '#fff'; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fill(); } } }); c.globalAlpha = 1; }
+
+    function frame() {
+      if (g.dead) return; requestAnimationFrame(frame); var t = (performance.now() - g.t0) / 1000, m = g.d == null ? 0 : t - g.d, to = g.to, Ld = g.land, R0 = Math.min(W * 0.44, H * 0.3), cx = W / 2, cy = H / 2;
+      if (g.d != null && !to) { finish(0.6); return; } // 위치가 하나도 없는 기록
+      var lon = 150 - V0 * t, lat = TILT, R = R0 * out(P(t, 0, 0.8)), pit = 0, bea = 0, F = 2.3 * Math.min(W, H * 0.75) / 2, u = 0, kk = 99;
+      if (to) {
+        var l0 = 150 - V0 * g.d, x = to.lon; while (x > l0 - 60) x -= 360; var h = P(m, 0, 1.7), hh = 3 * h * h - 2 * h * h * h; lon = l0 * (1 - hh) + x * hh - V0 * 1.7 * (h * h * h - 2 * h * h + h); lat = mix(TILT, to.lat, ss(h));
+        var r1 = KM * HOLD; R = R0 * Math.exp(Math.log(r1 / R0) * ss(P(m, 0.8, T1))) * (1 + 0.02 * Math.max(0, m - T1)); // 기다리는 동안에도 아주 천천히 다가감
+        if (m >= T1 && Ld !== undefined) {
+          if (g.t2 == null) { g.t2 = t; g.R2 = R; if (!Ld) { finish(0.7); return; } prepLand(); }
+          u = t - g.t2; var S = g.S, q = ss(P(u, 0, 2.1)); F = S.F; R = g.R2 * Math.exp(Math.log(S.R / g.R2) * q); kk = S.R / R;
+          var el0 = mix(S.pit, PI / 2, ss(Math.log(Math.max(1, kk)) / Math.log(9))); pit = PI / 2 - el0; bea = S.yaw * ss(q); cx = mix(W / 2, S.x, q); cy = mix(H / 2, S.y, q); lon = mix(lon, x + S.dlon, q); lat = mix(lat, to.lat + S.dlat, q);
+        }
+      }
+      var px = R / KM, ma = Ld ? ss(P(Math.log(kk), Math.log(2.5), Math.log(1.55))) : 0, a = lon * D, b = lat * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), app = out(P(t, g.tw || 0, (g.tw || 0) + 0.8));
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
+      if (ma < 1) {
+        gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+        gl.uniformMatrix3fv(U.M, false, [ca, -sb * sa, cb * sa, 0, cb, sb, -sa, -sb * ca, cb * ca]); gl.uniform1f(U.R, R); gl.uniform1f(U.F, F); gl.uniform2f(U.pit, Math.cos(pit), Math.sin(pit)); gl.uniform2f(U.bea, Math.cos(bea), Math.sin(bea)); gl.uniform2f(U.off, cx - W / 2, H / 2 - cy); gl.uniform2f(U.hf, W / 2, H / 2);
+        var nr = g.near ? P(Math.log(R), Math.log(2700), Math.log(4600)) * P(t, g.nearAt, g.nearAt + 0.4) : 0, far = 1 - 0.75 * P(Math.log(px), Math.log(5), Math.log(40)); gl.uniform2f(U.vis, app * (1 - nr) * far, nr * far); if (nr < 1) dl('world'); if (nr > 0) for (var i = 0; i < g.near; i++) dl('near' + i);
+        if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = '#fff'; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
+        orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
+      }
+      if (!to) return;
+      function pj(kx, ky) { var p = unit(to.lon + kx / (111.19 * Math.cos(to.lat * D)), to.lat + ky / 111.19), X = (p[0] * ca - p[2] * sa) * R, Y = (-p[0] * sb * sa + p[1] * cb - p[2] * sb * ca) * R, Z = p[0] * cb * sa + p[1] * sb + p[2] * cb * ca, z = (Z - 1) * R, x2 = X * Math.cos(bea) - Y * Math.sin(bea), y2 = X * Math.sin(bea) + Y * Math.cos(bea), w = Math.max(0.15, 1 + (y2 * Math.sin(pit) - z * (1 - Math.cos(pit))) / F); return [cx + x2 / w, cy - (y2 * Math.cos(pit) + z * Math.sin(pit)) / w, Z]; }
+      if (px > 2 && ma < 1 && g.runs.length) { c.strokeStyle = OR; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.8; c.globalAlpha = P(px, 2, 7) * (1 - ma) * cl(1.1 - g.runs.length / 260, 0.3, 0.9); g.runs.forEach(function (r) { c.beginPath(); r.forEach(function (q, i) { var o = pj(q[0], q[1]); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); }); c.stroke(); }); c.globalAlpha = 1; }
+      var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = '#fff'; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
+      if (ma > 0) landing(u, kk, ma, pit);
+    }
+
+    // 실제 ATLAS 지도의 첫 장면과 크기·기울기·방향을 맞춤
+    function prepLand() {
+      var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
+      var top = y0 / s, VV = { x: 0, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
+      g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + (300 - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
+      g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
+      L.stage.scrollIntoView({ block: 'center' });
+    }
+    function landing(u, kk, ma, pit) {
+      var L = g.land, S = g.S, V = L.V, VV = S.VV, oc = g.off.getContext('2d'), e = io(P(u, 2.35, 3.15)), done = kk <= 1.0005;
+      if (!g.full) { oc.setTransform(2, 0, 0, 2, 0, -VV.y * 2); L.A.intro(oc, VV, L.tone, kk, PI / 2 - pit, false); if (done) { g.full = true; var lc = g.last.getContext('2d'); lc.setTransform(2, 0, 0, 2, 0, -V.y * 2); L.A.intro(lc, V, L.tone, 1, PI / 2 - pit, true); } }
+      var r = L.stage.getBoundingClientRect(), s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
+      if (e > 0) { el.style.background = 'none'; cv.style.display = 'none'; } // 뒤의 화면이 드러남
+      c.save(); c.globalAlpha = ma; c.beginPath(); c.rect(mix(0, r.left, e), mix(0, r.top, e), mix(W, r.width, e), mix(H, V.h * r.width / V.w, e)); c.clip();
+      if (ma >= 1) { c.fillStyle = L.tone === 'white' ? '#fff' : L.tone === 'gray' ? '#3D3D3D' : '#000'; c.fillRect(0, 0, W, H); }
+      c.drawImage(g.off, x, y - (V.y - VV.y) * s, VV.w * s, VV.h * s);
+      if (wide && e < 1 && L.tone === 'black') { var fw = V.w * s * 0.2; [[x - 1, x + fw], [x + V.w * s + 1, x + V.w * s - fw]].forEach(function (q) { var gr = c.createLinearGradient(q[0], 0, q[1], 0); gr.addColorStop(0, 'rgba(0,0,0,' + (1 - e) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(Math.min(q[0], q[1]) - 1, 0, fw + 2, H); }); } // PC: 지도 양옆이 잘려 보이지 않게
+      var f = P(u, 2.0, 2.45); if (g.full && f > 0) { c.globalAlpha = f; c.drawImage(g.last, x, y, V.w * s, V.h * s); } c.restore();
+      if (u > 3.2) finish(0.12);
+    }
+    requestAnimationFrame(frame); return g;
+  }
+
+  var api = window.RMW_GLOBE = {
+    ok: function () { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, // 움직임 줄이기를 켠 기기에서는 쓰지 않음
+    on: function () { return !!run; },
+    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
+    arrive: function (o) { if (run) run.arrive(o); },
+    land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
+    close: function () { if (run) { run.cb = null; run.finish(0.3); } },
+    warm: function () { if (api.ok()) world().catch(function () {}); }
+  };
+})();

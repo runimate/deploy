@@ -301,14 +301,15 @@
       if (hero) { var hx = [1e9, -1e9, 1e9, -1e9]; hero.q.forEach(function (q) { hx[0] = Math.min(hx[0], q[0]); hx[1] = Math.max(hx[1], q[0]); hx[2] = Math.min(hx[2], q[1]); hx[3] = Math.max(hx[3], q[1]); }); cam.H = [(hx[0] + hx[1]) / 2, (hx[2] + hx[3]) / 2]; if (leg.show) { cam.span = cl(Math.max(hx[1] - hx[0], (hx[3] - hx[2]) * 0.95) * 1.12, 1500, R * 2); cam.C = cam.H; } }
       leg.sc = sc; leg.seg = seg; leg.cam = cam; leg.hero = hero; leg.key = key + '|' + leg.t0.toFixed(2); leg.info = info;
     }
+    var near = null; // 지구본 로딩에서 이어질 때: { k: 몇 배 멀리서, pit: 내려다보는 각도 }
     function view(t, W, H, frac) {
       var sh = tour && last, g = cl((t - L0) / (G1 - L0)), e = sh ? io((t - L0) / 3.2) : last ? io((t - START - DR + 0.9) / 2.6) : 0, x = g * 12, i = Math.min(11, Math.floor(x)), f = x - i, K = cam.K, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(12, i + 2)];
       function cr(k) { return 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f); }
       if (sh) { a = b = c = d = cam.H || cam.C; f = 0; }
       var end = sh ? cam.H || cam.C : cam.H ? [mix(cam.C[0], cam.H[0], 0.4), mix(cam.C[1], cam.H[1], 0.4)] : cam.C, tx = mix(cr(0), end[0], e), ty = mix(cr(1), end[1], e), F = 2.3;
       var dist = cam.span * F * mix(mix(0.42, 0.6, sm(g)), 0.74, e), pit = mix(mix(0.5, 0.62, sm(g)), 0.84, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.62, 0.42, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + 0.06 * Math.sin(t * 0.7), z = sc.hAt(tx, ty) * 0.6;
-      dist *= dv; var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
-      return { eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.05 + sc.G.R * 0.25, dist * 1.15 + sc.G.R * 1.15] };
+      dist *= dv; if (near) { dist *= near.k; if (near.pit != null) pit = near.pit; } var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
+      return { at: [tx, ty], pit: pit, yaw: yaw, F: F, eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.05 + sc.G.R * 0.25, dist * 1.15 + sc.G.R * 1.15] };
     }
     function paintGL(t, V, tone, frac) {
       var W = Math.round(V.w * S), H = Math.round(V.h * S), o = view(t, W, H, frac), BG = rgb(TONES[tone]), FG = tone === 'white' ? [0.05, 0.05, 0.05] : [1, 1, 1], amp = tone === 'white' ? 0.85 : 1;
@@ -367,6 +368,9 @@
       draw: draw, ms: TOTAL * 1000, loaded: function () { return !!sc; }, info: function () { var o = legs[0].info || { inside: 0 }, n = runs.filter(function (r) { return r.ll; }).length; return { inside: o.inside, total: n }; }, tour: function () { return tour; },
       areas: function () { return areas.map(function (a) { return { ko: a.ko, en: a.en, n: a.runs ? a.runs.length : 0 }; }); }, names: function () { return Promise.all(areas.map(function (a) { return a.en ? null : nameOf(a); })); }, error: function () { return fail; }, area: area,
       cam: function () { return cam; }, stat: function () { return sc && sc.stat; },
+      // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
+      where: function () { turn(0); var o = view(0, 1080, 1440, 0.4); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F }; },
+      intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'atlas', tone); } } finally { near = null; c.restore(); } return s; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'atlas', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }
