@@ -2,7 +2,8 @@
    RMW_GLOBE.start({text, title, box: 미리보기 칸, cv: 미리보기 캔버스}) 시작 · arrive({lat, lon, runs}) 줌인할 곳 · land({A, V, tone, stage}, cb) 지도 준비됨 · close() 실패나 취소
    선 자료는 /lib/globe/ 폴더 (Natural Earth, 공개 자료) */
 (function () {
-  var OR = '#FC4C02', PI = Math.PI, D = PI / 180, KM = 6371, V0 = 48, TILT = 18, T1 = 2.7, HOLD = 1.25; // HOLD: 나라가 보이는 크기(1km에 몇 px)에서 지도를 기다림
+  var OR = '#FC4C02', PI = Math.PI, D = PI / 180, KM = 6371, V0 = 48, TILT = 18, T1 = 2.7, TZ = 1.75, DZ = 3.05, HOLD = 1.25; // 지도가 준비돼 있으면 도착점으로 돈 순간(TZ)부터 DZ초 동안 멈추지 않고 도시까지 한 번에 다가감
+  // HOLD: 나라가 보이는 크기(1km에 몇 px)에서 지도를 기다림
   var BASE = '/lib/globe/';
   function cl(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.max(a, Math.min(b, x)); } function P(t, a, b) { return cl((t - a) / (b - a)); } function mix(a, b, p) { return a + (b - a) * p; }
   function ss(p) { p = cl(p); return p * p * (3 - 2 * p); } function io(p) { p = cl(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; } function out(p) { return 1 - Math.pow(1 - cl(p), 4); }
@@ -60,10 +61,12 @@
     }
     g.finish = finish;
     g.arrive = function (o) {
-      if (g.d != null) return; g.d = film ? 0.9 : (performance.now() - g.t0) / 1000; g.to = o; msg.style.opacity = 0; if (!o) return;
+      if (g.d != null) return; if (o) g.prep(o); g.d = film ? 0.9 : (performance.now() - g.t0) / 1000; g.to = o; msg.style.opacity = 0;
+    };
+    g.prep = function (o) { // 다가갈 곳 둘레의 자세한 선을 미리 받아 둠
+      if (g.got2) return;
       var L = []; for (var i = Math.floor((o.lon - 6 + 180) / 10); i <= Math.floor((o.lon + 6 + 180) / 10); i++) for (var j = Math.max(0, Math.floor((o.lat - 9 + 90) / 10)); j <= Math.min(17, Math.floor((o.lat + 9 + 90) / 10)); j++) L.push([(i + 36) % 36, j]);
       g.got2 = Promise.all(L.map(function (q, n) { return bin(q[0] + '_' + q[1]).then(function (b) { buf('near' + n, lines(b, 2, 2500, q[0] * 10 - 175, q[1] * 10 - 85, [[1, 1, 0], [0.5, 1, 0]])); return 1; }).catch(function () { return 0; }); })).then(function (r) { g.near = r.length; g.nearAt = film ? 0 : (performance.now() - g.t0) / 1000; });
-      var cs = Math.cos(o.lat * D); g.runs = (o.runs || []).map(function (ll) { var a = Math.floor(ll.length * 0.12), e = ll.length - a, st = Math.max(1, Math.floor((e - a) / 60)), P = []; for (var i = a; i < e; i += st) P.push([(ll[i][1] - o.lon) * 111.19 * cs, (ll[i][0] - o.lat) * 111.19]); return P; }).filter(function (p) { return p.length > 1 && Math.abs(p[0][0]) < 40 && Math.abs(p[0][1]) < 40; }).slice(0, 240); // 양 끝(집 근처)은 잘라냄
     };
 
     function orbit(t, R, cx, cy, al) { if (al <= 0) return; var n = 70, hd = t * 2.3, len = 2.1 * P(t, 0, 0.9), I = 0.4; c.lineCap = 'butt'; c.strokeStyle = OR; c.lineWidth = 3;
@@ -77,25 +80,28 @@
       if (to) {
         var l0 = 150 - V0 * g.d, x = to.lon; while (x > l0 - 60) x -= 360; var h = P(m, 0, 1.7), hh = 3 * h * h - 2 * h * h * h; lon = l0 * (1 - hh) + x * hh - V0 * 1.7 * (h * h * h - 2 * h * h + h); lat = mix(TILT, to.lat, ss(h));
         var r1 = KM * HOLD; R = R0 * Math.exp(Math.log(r1 / R0) * ss(P(m, 0.8, T1))) * (1 + 0.02 * Math.max(0, m - T1)); // 기다리는 동안에도 아주 천천히 다가감
-        if (m >= T1 && t > TE + 0.3 && Ld !== undefined) {
-          if (film && g.t2 == null) { g.t2 = g.d + T1; g.R2 = r1; prepLand(); }
-          if (g.t2 == null) { g.t2 = t; g.R2 = R; if (!Ld) { finish(0.7); return; } prepLand(); }
-          u = t - g.t2; var S = g.S, q = ss(P(u, 0, 2.1)); F = S.F; R = g.R2 * Math.exp(Math.log(S.R / g.R2) * q); kk = S.R / R;
+        if (m >= TZ && Ld !== undefined) {
+          if (g.t2 == null) {
+            var tz = film ? g.d + TZ : t, L1 = Math.log(r1 / R0), at0 = function (z) { return Math.log(R0) + L1 * ss(P(z, 0.8, T1)) + Math.log(1 + 0.02 * Math.max(0, z - T1)); };
+            if (!Ld) { g.t2 = t; finish(0.7); return; }
+            g.t2 = tz; g.tl = tz + DZ - 2.1; g.x0 = at0(tz - g.d); g.v0 = (g.x0 - at0(tz - g.d - 0.02)) / 0.02; prepLand(); // 지금 속도를 그대로 이어받음
+          }
+          u = t - g.tl; var S = g.S, z1 = P(t, g.t2, g.t2 + DZ), q = ss(z1), x1 = Math.log(S.R); F = mix(F, S.F, q);
+          R = Math.exp(g.x0 * (1 + z1 * z1 * (2 * z1 - 3)) + g.v0 * DZ * z1 * (1 - z1) * (1 - z1) + x1 * z1 * z1 * (3 - 2 * z1)); kk = Math.max(1, S.R / R);
           var el0 = mix(S.pit, PI / 2, ss(Math.log(Math.max(1, kk)) / Math.log(9))); pit = PI / 2 - el0; bea = S.yaw * ss(q); cx = mix(W / 2, S.x, q); cy = mix(H / 2, S.y, q); lon = mix(lon, x + S.dlon, q); lat = mix(lat, to.lat + S.dlat, q);
         }
       }
-      var px = R / KM, ma = Ld ? ss(P(Math.log(kk), Math.log(2.5), Math.log(1.55))) : 0, a = lon * D, b = lat * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), app = out(P(t, g.tw || 0, (g.tw || 0) + 0.8));
+      var px = R / KM, ma = Ld ? ss(P(Math.log(kk), Math.log(6.5), Math.log(2.6))) : 0, a = lon * D, b = lat * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), app = out(P(t, g.tw || 0, (g.tw || 0) + 0.8));
       c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
       if (ma < 1) {
         gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(bgv, bgv, bgv, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(white ? gl.ZERO : gl.ONE, gl.ONE_MINUS_SRC_COLOR); // 화이트에서는 선이 어둡게
         gl.uniformMatrix3fv(U.M, false, [ca, -sb * sa, cb * sa, 0, cb, sb, -sa, -sb * ca, cb * ca]); gl.uniform1f(U.R, R); gl.uniform1f(U.F, F); gl.uniform2f(U.pit, Math.cos(pit), Math.sin(pit)); gl.uniform2f(U.bea, Math.cos(bea), Math.sin(bea)); gl.uniform2f(U.off, cx - W / 2, H / 2 - cy); gl.uniform2f(U.hf, W / 2, H / 2);
-        var nr = g.near ? P(Math.log(R), Math.log(2700), Math.log(4600)) * P(t, g.nearAt, g.nearAt + 0.4) : 0, far = 1 - 0.75 * P(Math.log(px), Math.log(5), Math.log(40)); gl.uniform2f(U.vis, app * (1 - nr) * far, nr * far); if (nr < 1) dl('world'); if (nr > 0) for (var i = 0; i < g.near; i++) dl('near' + i);
+        var nr = g.near ? P(Math.log(R), Math.log(2700), Math.log(4600)) * P(t, g.nearAt, g.nearAt + 0.4) : 0, far = 1 - 0.5 * P(Math.log(px), Math.log(5), Math.log(40)); gl.uniform2f(U.vis, app * (1 - nr) * far, nr * far); if (nr < 1) dl('world'); if (nr > 0) for (var i = 0; i < g.near; i++) dl('near' + i);
         if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = FG; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
         orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
       }
       if (!to) { if (MT) { monthTitle(t, 0, true); monthTitle(t, 0); } return; }
       function pj(kx, ky) { var p = unit(to.lon + kx / (111.19 * Math.cos(to.lat * D)), to.lat + ky / 111.19), X = (p[0] * ca - p[2] * sa) * R, Y = (-p[0] * sb * sa + p[1] * cb - p[2] * sb * ca) * R, Z = p[0] * cb * sa + p[1] * sb + p[2] * cb * ca, z = (Z - 1) * R, x2 = X * Math.cos(bea) - Y * Math.sin(bea), y2 = X * Math.sin(bea) + Y * Math.cos(bea), w = Math.max(0.15, 1 + (y2 * Math.sin(pit) - z * (1 - Math.cos(pit))) / F); return [cx + x2 / w, cy - (y2 * Math.cos(pit) + z * Math.sin(pit)) / w, Z]; }
-      if (px > 2 && ma < 1 && g.runs.length) { c.strokeStyle = OR; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.8; c.globalAlpha = P(px, 2, 7) * (1 - ma) * cl(1.1 - g.runs.length / 260, 0.3, 0.9); g.runs.forEach(function (r) { c.beginPath(); r.forEach(function (q, i) { var o = pj(q[0], q[1]); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); }); c.stroke(); }); c.globalAlpha = 1; }
       var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = FG; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
       if (ma > 0) landing(u, kk, ma, pit);
       if (MT) { monthTitle(t, ma, true); monthTitle(t, ma); }
@@ -103,7 +109,7 @@
 
     // 월말 결산: 2026 / October / Recap이 올라왔다가, 지도로 줌인되는 끝에 2026과 Recap만 사라지면서 거리가 나옴. 달 이름은 제자리에 남음
     function monthTitle(t, ma, back) {
-      var s = W / (film ? film.V.w : MT.w), lv = g.t2 == null ? 0 : P(t - g.t2, 1.5, 2.1), gone = lv * lv * lv, i;
+      var s = W / (film ? film.V.w : MT.w), lv = g.tl == null ? 0 : P(t - g.tl, 1.5, 2.1), gone = lv * lv * lv, i;
       if (back) { var up = MT.step, a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ss(lv)); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
       c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
       [MT.year, window.RMW_ROUTES.LONG[MT.m], 'Recap'].forEach(function (w, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), y = MT.y[i] * s, z = MT.px * s, o = i === 1 ? q : q - gone; if (q >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.fillText(w, i === 1 ? MT.mx * s : MT.x * s + c.measureText(w).actualBoundingBoxLeft, y + o * z * 1.15); c.restore(); });
@@ -144,8 +150,9 @@
     ok: function () { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, // 움직임 줄이기를 켠 기기에서는 쓰지 않음
     on: function () { return !!run; },
     start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title, o.box, o.cv, null, o.tone); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
-    arrive: function (o) { if (run) run.arrive(o); },
-    land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
+    // 지도가 준비될 때까지 지구본은 계속 돌고, 준비되면 지구 → 나라 → 도시로 멈춤 없이 한 번에 다가감 (중간에서 기다리지 않음)
+    arrive: function (o) { if (!run) return; if (!o || run.land !== undefined) { run.arrive(o); return; } run.dest = o; run.prep(o); },
+    land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; if (run.dest) run.arrive(run.dest); },
     FILM: 6100, // 저장 영상 앞에 붙는 지구본 길이(ms)
     film: function (o) { // o: { V, to: {lat, lon, runs}, land: {A, V, tone}, title } → 준비되면 { draw(c, 초), close() }, 안 되면 null
       if (!api.ok()) return Promise.resolve(null); var g; try { g = make('', o.title, null, null, o); } catch (e) { console.warn('globe film', e); } if (!g) return Promise.resolve(null);
