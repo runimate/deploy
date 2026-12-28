@@ -311,7 +311,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 
     <h2 class="step"><span class="n">03</span>스타일</h2>
     <div class="card" id="tplStyle">
-      <div class="seg" role="group" aria-label="배경 톤" style="margin:0 0 6px">
+      <div class="seg" id="toneSeg" role="group" aria-label="배경 톤" style="margin:0 0 6px">
         <button type="button" data-tone="black" aria-pressed="true">블랙</button>
         <button type="button" data-tone="white" aria-pressed="false">화이트</button>
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
@@ -367,7 +367,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
-<script src="routes.js?v=20"></script>
+<script src="routes.js?v=21"></script>
+<script src="cutphoto.js?v=1"></script><!-- 베타 전용: STACK 배경 사진·컷아웃 -->
 <script src="play.js?v=2"></script>
 <script src="next.js?v=20"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
@@ -1484,6 +1485,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     document.querySelectorAll('[data-per]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     $('wbig').innerHTML = isMo() ? 'MONTH IN<br>RUNNING' : 'YEAR IN<br>RUNNING'; subText(); rebuild();
   }); });
+  // STACK 배경 사진·컷아웃 (베타)
+  var PHO = window.RMW_PHOTO({ box: $('tplStyle'), stage: $('tplStage'), K: K, view: function () { return V; },
+    paint: function () { var s = slides[0]; if (!s || s.name !== 'stack') return; s.run = (s.run || 0) + 1; paint(s.cv.getContext('2d'), s, 1); },
+    still: function () { var s = slides[0]; if (s && s.name === 'stack' && s.p >= 1) paint(s.cv.getContext('2d'), s, 1); }, // 재생 중이면 다음 장면부터 바뀜
+    replay: function () { var s = slides[0]; if (s && s.name === 'stack') play(s); },
+    change: function () { $('toneSeg').classList.toggle('hidden', !!PHO && PHO.shown() && PHO.dark()); } });
   function rebuild(redrawThumbs) {
     if (!state.recs) return; monthUI();
     var myBuild = ++built;
@@ -1502,7 +1509,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     }
     var st = stats(recs), hasRoutes = recs.some(function (r) { return r.track || r.poly; }), mkAny = function (make) {
       return make(recs.map(function (r) { var ll = r.track || (r.poly ? decodePoly(r.poly) : null); return { d: r.d, t: r.t, km: r.km, sec: r.sec, elev: r.elev, ride: r.cat === 'ride', sport: r.cat === 'run' ? 'Run' : r.cat, ll: ll, p: make !== window.RMW_ROUTES ? window.RMW_ROUTES.shape(ll) : null }; }),
-        { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year, month: isMo() ? state.month : null, lastDay: isMo() && !state.demo && state.year === now.getFullYear() && state.month === now.getMonth() ? now.getDate() : 0 }); // 이번 달은 오늘까지
+        { u: U(), noun: (WORDS[state.sport] || WORDS.runtrail).acts, lastMonth: state.demo ? 11 : st.lastMonth, year: state.year, month: isMo() ? state.month : null, photo: PHO, lastDay: isMo() && !state.demo && state.year === now.getFullYear() && state.month === now.getMonth() ? now.getDate() : 0 }); // 이번 달은 오늘까지
     };
     atlasOf = function () { // 같은 기록이면 만들어 둔 지도를 다시 씀
       var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs.length ? recs[0].d + recs[recs.length - 1].d : '', JSON.stringify(U()), state.sport, state.year, isMo() ? state.month : ''].join('|'), base = k; if (ATLREG.k !== base) ATLREG = { k: base, i: -1 }; k += '|' + ATLREG.i + '|' + $('atlasHide').checked;
@@ -1512,7 +1519,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? plan.list.filter(function (t) { return t !== 'earth'; })[0] : plan.list[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
-    tplUI(tpl, plan);
+    tplUI(tpl, plan); PHO.show(tpl === 'stack');
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (FILM) { FILM.close(); FILM = null; } // 돌고 있던 지구본은 멈춤
@@ -1520,9 +1527,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (redrawThumbs !== false && !(tpl === 'earth' && !atlasOf().loaded())) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = tpl === 'earth' ? atlasOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { A.draw(c, p, V, tpl, state.tone); } };
+      var A = tpl === 'earth' ? atlasOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
-      tc.addEventListener('click', function () { play(one); });
+      tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
       if (tpl === 'earth') {
         var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null); atlasRegions(A);
         if (was) paint(wait, one, 0); else { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
@@ -1780,8 +1787,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   $('btnSaveAll').addEventListener('click', function () { saveImages(slides.map(function (_, i) { return i; })); });
   fontChips(); tplChips();
-  $('btnTplVid').addEventListener('click', function () { if (slides[0]) saveVideo([[0]]); });
-  $('btnTplImg').addEventListener('click', function () { if (slides[0]) saveImages([0]); });
+  $('btnTplVid').addEventListener('click', function () { PHO.end(); if (slides[0]) saveVideo([[0]]); });
+  $('btnTplImg').addEventListener('click', function () { PHO.end(); if (slides[0]) saveImages([0]); });
   var UI_EN = {
     '1년 치 기록을 불러와 연말 결산 이미지를 만들어요. 기록은 이 기기 안에서만 계산하고 저장하지 않아요.': 'Load a full year of activities and turn it into a year-end recap. Everything is calculated on this device and nothing is stored.',
     '기록 불러오기': 'Load activities', '결산할 해': 'Year',

@@ -215,6 +215,7 @@
       c.restore();
     }
     function scene(c, p, V, style, tone) {
+      if (style === 'stack' && opt.photo && opt.photo.dark()) tone = 'black'; // 배경 사진 위에서는 항상 흰 글자
       var light = tone === 'white';
       var t = p * TOTAL, QUICK = 8.4;
       if (style === 'months') t = t < START + QUICK ? START + (t - START) * DRAW / QUICK : t + DRAW - QUICK; // 지구가 도는 시간을 벌려고 앞부분을 조금 빠르게
@@ -223,7 +224,8 @@
         Object.keys(layers).forEach(function (i) { layers[i].canvas.width = 0; }); layers = {}; key = style + tone; done = 0;
       }
       last = t;
-      c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
+      var PH = style === 'stack' && opt.photo && opt.photo.on() ? opt.photo : null; // 사진 배경·컷아웃 (cutphoto.js)
+      c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); if (PH) { c.save(); PH.back(c, V); c.restore(); }
 
       // 지금까지 센 만큼
       var i = 0; while (i < N && runs[i].at <= t) i++;
@@ -279,6 +281,7 @@
       }
 
       // 글자
+      if (PH) { c.save(); PH.front(c, V, tone === 'gray' && !PH.dark() ? '61,61,61' : light ? '255,255,255' : '0,0,0'); c.restore(); }
       c.globalAlpha = 1; if (MO) monthName(c, opt.month, FG, 0, fit);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, headR, 508, 45, mo(17), headC, 'right');
       var full = n0(km * u.d), px = 118, KM = 0.27, need; // 숫자 + 단위가 476 안에 들어오게
