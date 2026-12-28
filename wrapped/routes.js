@@ -48,14 +48,18 @@
     var x = 32, gap = (476 - sum) / (list.length - 1); list.forEach(function (s, i) { text(c, s, x, 692, mo(px), color); x += w[i] + gap; });
   }
 
-  // 월말 결산: 달 이름을 풀네임(DECEMBER)으로 거리 숫자 바로 위에 폭 가득. 긴 달 이름은 글자가 작아지니 숫자도 같은 크기로 맞추고, 남는 자리는 그림이 씀
-  var LONG = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'], FIT = {}, fc = null;
-  function monthFit(m, total, unit) { // RMEX 글꼴을 불러온 뒤에 불러야 함 → { px, x, base: 달 이름, npx: 숫자, mart: 그림 자리의 아래 끝 }
-    var id = m + total + unit; if (FIT[id]) return FIT[id]; fc = fc || document.createElement('canvas').getContext('2d'); fc.font = ex(100); fc.textAlign = 'left';
-    var q = fc.measureText(LONG[m]), w = q.actualBoundingBoxLeft + q.actualBoundingBoxRight, h = q.actualBoundingBoxAscent, px = 100 * Math.min(476 / w, 122 / h), need = (fc.measureText(total).width + fc.measureText(unit).width * 0.27) / 100 + 0.09, npx = Math.min(118, px, 476 / need), base = 652 - h * npx / 100 - 20;
-    return (FIT[id] = { px: px, x: 32 + q.actualBoundingBoxLeft * px / 100, base: base, npx: npx, mart: Math.round(base - h * px / 100 - 18) });
+  // 월말 결산: 달 이름은 Heros 볼드, 첫 글자만 대문자, 모든 달이 같은 크기 (가장 긴 September가 폭에 가득 차는 크기). 그래서 그림 자리도 달마다 같음
+  // 숫자도 Heros 볼드, 달 이름과 같은 크기
+  var LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], FIT = {}, fc = null;
+  function hero(px) { return '700 ' + px + 'px RMHelv, Arial, sans-serif'; }
+  function monthFit(m, total, unit, k) { // k: 글자 크기 배율 (EARTH·GLYPH 0.85)
+    // 글꼴을 불러온 뒤에 불러야 함 → { px, x, base: 달 이름, npx, nf, kr: 숫자 크기·글꼴·단위 비율, mart: 그림 자리의 아래 끝 }
+    k = k || 1; var id = m + total + unit + k; if (FIT[id]) return FIT[id]; fc = fc || document.createElement('canvas').getContext('2d'); fc.textAlign = 'left'; fc.font = hero(100);
+    var px = 47600 * k / fc.measureText('September').width, cap = fc.measureText('H').actualBoundingBoxAscent * px / 100, tall = fc.measureText('b').actualBoundingBoxAscent * px / 100, deep = fc.measureText('p').actualBoundingBoxDescent * px / 100, x = 32 + fc.measureText(LONG[m]).actualBoundingBoxLeft * px / 100;
+    var nf = hero, kr = k < 1 ? 0.442 : 0.34; /* EARTH·GLYPH는 KM을 30% 크게 */ fc.font = nf(100); var need = (fc.measureText(total).width + fc.measureText(unit).width * kr) / 100 + 0.09, npx = Math.min(cap / fc.measureText('0').actualBoundingBoxAscent * 100, 476 / need), base = 652 - cap - deep - 11;
+    return (FIT[id] = { px: px, x: x, base: base, npx: npx, nf: nf, kr: kr, mart: Math.round(base - Math.max(cap, tall) - 18) });
   }
-  function monthName(c, m, color, dy, fit) { c.globalAlpha = 1; text(c, LONG[m], fit.x, fit.base + (dy || 0), ex(fit.px), color); }
+  function monthName(c, m, color, dy, fit) { c.globalAlpha = 1; text(c, LONG[m], fit.x, fit.base + (dy || 0), hero(fit.px), color); }
   function monthRange(opt) { return MON[opt.month] + ' 1 \u2013 ' + (opt.lastDay || new Date(opt.year, opt.month + 1, 0).getDate()); }
 
   window.RMW_ROUTES = function (recs, opt) {
@@ -74,7 +78,7 @@
       if (r.p) { geo.push(r); perM[r.m]++; }
     });
     var G = geo.length, best = geo.reduce(function (a, b) { return !a || b.km > a.km ? b : a; }, null);
-    var fit = MO ? monthFit(opt.month, n0(runs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
+    var fit = MO ? monthFit(opt.month, n0(runs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl, 0.85) : null, range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     var layers = {}, key = '', done = 0, last = -1;
 
     function layer(id, w, h) {
@@ -278,15 +282,16 @@
       c.globalAlpha = 1; if (MO) monthName(c, opt.month, FG, 0, fit);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, headR, 508, 45, mo(17), headC, 'right');
       var full = n0(km * u.d), px = 118, KM = 0.27, need; // 숫자 + 단위가 476 안에 들어오게
-      c.font = ex(100); need = (c.measureText(full).width + c.measureText(u.dl).width * KM) / 100 + 0.09; px = MO ? fit.npx : Math.min(118, 476 / need);
-      var s = n0(kmN * u.d); text(c, s, 30, 652, ex(px), FG);
+      var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : KM;
+      c.font = nf(100); need = (c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09; px = MO ? fit.npx : Math.min(118, 476 / need);
+      var s = n0(kmN * u.d); text(c, s, 30, 652, nf(px), FG);
       // 단위는 숫자가 다 올라간 뒤에 스며들듯 나타남
-      var ka = N ? cl((t - runs[N - 1].at - 0.4) / 0.7) : 1;
-      if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka * ka * (3 - 2 * ka); text(c, u.dl, kx, 652, ex(px * KM), FG); c.globalAlpha = 1; }
+      var ka = MO || !N ? 1 : cl((t - runs[N - 1].at - 0.4) / 0.7); // 월말 결산은 숫자가 올라갈 때부터
+      if (ka > 0) { c.font = nf(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka * ka * (3 - 2 * ka); text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
       foot(c, [i + ' ' + opt.noun.toUpperCase(), n0(secN / 3600) + ' HOURS', '+' + n0(elN * u.e) + ' ' + u.el], FG);
     }
     function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl; }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
-  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.monthName = monthName; window.RMW_ROUTES.monthRange = monthRange; window.RMW_ROUTES.monthFit = monthFit; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
+  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.monthName = monthName; window.RMW_ROUTES.monthRange = monthRange; window.RMW_ROUTES.monthFit = monthFit; window.RMW_ROUTES.LONG = LONG; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
 })();

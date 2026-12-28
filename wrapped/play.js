@@ -255,11 +255,11 @@
       else { o = drop(c, t, V, FG, BG, light); if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; hide = o.hide || 0; kmA = o.km; dy = o.dy || 0; }
       if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6, fit);
       c.globalAlpha = 1; if (style === 'burst') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
-      var KM = 0.27; c.font = ex(100); var px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
-      if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
-      if (MO) { c.font = ex(px); c.textAlign = 'left'; if (30 + c.measureText(FULL).width + px * 0.09 + c.measureText(u.dl).width * KM < 440) text(c, String(opt.year), 508, 652, mo(17), FG, 'right'); } // 위쪽은 공이 덮으니 연도는 숫자 줄 오른쪽에
-      if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, ex(px * 0.4), FG, 'right'); }
-      else { var ka = sm(full / 0.7); if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka; text(c, u.dl, kx, 652 + dy * 0.6, ex(px * KM), FG); } }
+      var KM = MO ? fit.kr : 0.27, nf = MO ? fit.nf : ex; c.font = nf(100); var px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
+      if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, nf(px), FG); }
+      if (MO) { c.font = nf(px); c.textAlign = 'left'; if (30 + c.measureText(FULL).width + px * 0.09 + c.measureText(u.dl).width * KM < 440) text(c, String(opt.year), 508, 652, mo(17), FG, 'right'); } // 위쪽은 공이 덮으니 연도는 숫자 줄 오른쪽에
+      if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, nf(px * 0.4), FG, 'right'); }
+      else { var ka = sm(full / 0.7); if (ka > 0) { c.font = nf(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka; text(c, u.dl, kx, 652 + dy * 0.6, nf(px * KM), FG); } }
       c.globalAlpha = 1; window.RMW_ROUTES.foot(c, [v[1] + ' ' + opt.noun.toUpperCase(), n0(v[2] / 3600) + ' HOURS', '+' + n0(v[3] * u.e) + ' ' + u.el], FG);
     }
     return { count: N, draw: draw, ready: ready, ms: TOTAL * 1000 };

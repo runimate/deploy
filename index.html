@@ -634,9 +634,9 @@ body.feLock .overlay{z-index:950}
 })();
 </script>
 <script src="/login.js"></script>
-<script src="kaleido.js?v=2"></script>
+<script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=3"></script>
+<script src="month.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -671,8 +671,8 @@ body.feLock .overlay{z-index:950}
   //   { id: 'panel', name: 'PANEL' },
   //   { id: 'routeelev', name: 'ROUTE', map: true, trailOnly: true },
   var LAYOUTS = [
-    { id: 'board', name: 'BOARD', gfx: true, cut: true, tag: 'NEW' }, // 맨 앞, 처음 들어오면 기본 선택
-    { id: 'kaleido', name: 'KALEIDO', gfx: true, map: true, tag: 'NEW' },
+    { id: 'kaleido', name: 'KALEIDO', gfx: true, map: true, tag: 'NEW' }, // 맨 앞, 처음 들어오면 기본 선택 (GPS 경로가 없는 기록이면 BOARD)
+    { id: 'board', name: 'BOARD', gfx: true, cut: true, tag: 'NEW' },
     // 컷아웃 레이아웃 (베타 테스트) — 맨 앞
     { id: 'cTicker', name: 'TICKER', cut: true },
     { id: 'cBehind', name: 'EXTENDED', cut: true },
@@ -2061,13 +2061,13 @@ body.feLock .overlay{z-index:950}
     });
   }
 
-  var MLAYOUTS = [ // 순서: 제이에스 결정 (STICKER, EARTH, GLYPH, RECEIPT, CALENDAR). 맨 앞이 처음 들어오면 기본 선택
+  var MLAYOUTS = [ // 순서: 제이에스 결정 (새 디자인 NEW 네 가지를 맨 앞에, 그다음 RECEIPT, CALENDAR). 맨 앞이 처음 들어오면 기본 선택
     { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' },
     { id: 'mearth', name: 'EARTH', gfx: true, tag: 'NEW', map: true },
     { id: 'mglyph', name: 'GLYPH', gfx: true, tag: 'NEW' },
+    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
     { id: 'mreceipt', name: 'RECEIPT' },
     { id: 'mcal', name: 'CALENDAR' },
-    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
     { id: 'mbold', name: 'BOLD' },
     { id: 'mbento', name: 'BENTO' },
     { id: 'mmag', name: 'MAGAZINE' },
@@ -3563,7 +3563,7 @@ body.feLock .overlay{z-index:950}
   }
   buildChips();
   // 트레일·하이킹 기록을 고르면 ACG, ACG GRID, ROUTE, SCRAP을 맨 앞으로 (러닝·기록 전엔 기본 순서)
-  var TRAIL_FIRST = ['board', 'kaleido', 'acg2', 'acg3', 'routeelev', 'scrap'], chipOrderTrail = null;
+  var TRAIL_FIRST = ['kaleido', 'board', 'acg2', 'acg3', 'routeelev', 'scrap'], chipOrderTrail = null;
   function orderChips(trail) {
     if (trail === chipOrderTrail) return; chipOrderTrail = trail;
     var ids = curLayouts().map(function (l) { return l.id; });
@@ -4007,7 +4007,7 @@ body.feLock .overlay{z-index:950}
     venc.configure(vcfg);
     var N = Math.round(CLIP / 1000 * FPS);
     function produce(i) {
-      render(i * 1000 / FPS);
+      render(posterT(i * 1000 / FPS));
       var fr = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
       busyProg.style.width = ((i + 1) / N * 98) + '%';
@@ -4111,6 +4111,8 @@ body.feLock .overlay{z-index:950}
     }
   });
   // 예전 방식: 화면을 실시간으로 녹화 (WebCodecs가 없는 브라우저용)
+  // 월말 결산 영상의 맨 첫 프레임(0.03초)은 완성된 화면으로: 인스타·사진 앱은 첫 프레임을 미리보기로 씀
+  function posterT(ms) { return ms === 0 && isMGfx() ? CLIP - 1 : ms; }
   async function recordRealtime() {
     if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     if (!window.MediaRecorder || !canvas.captureStream) { alert('이 브라우저는 영상 저장을 지원하지 않아요. 최신 사파리나 크롬에서 열어주세요.'); return; }
@@ -4118,7 +4120,7 @@ body.feLock .overlay{z-index:950}
     busy.classList.remove('hidden');
     try { await document.fonts.ready; } catch (e) {}
     hideGuides = true; exporting = true; exportT0 = 0; cancelled = false;
-    render(0);
+    render(posterT(0));
     var stream = canvas.captureStream(30), isVid = usesMedia() && !!media && media.type === 'video';
     if (isVid && $('withAudio').checked) {
       try {

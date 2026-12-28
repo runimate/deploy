@@ -223,7 +223,7 @@
     mesh: [HEAD + 'layout(location=0)in vec4 p;out vec4 w;void main(){w=p;gl_Position=M*vec4(p.xyz,1.);}', HEAD + FOG + 'uniform vec3 BG,FG;uniform float amp;in vec4 w;out vec4 o;void main(){o=vec4(mix(BG,FG,w.w*amp*(1.-fg(w.xyz))),1.);}'],
     thin: [HEAD + FOG + 'layout(location=0)in vec4 p;out float a;void main(){a=p.w*(1.-fg(p.xyz));gl_Position=M*vec4(p.xyz,1.);gl_Position.z-=.0006*gl_Position.w;}', HEAD + 'uniform vec3 FG;uniform float amp;in float a;out vec4 o;void main(){o=vec4(FG,a*amp);}'],
     road: [HEAD + FOG + BAND + 'layout(location=0)in vec2 k;layout(location=1)in vec3 a;layout(location=2)in vec3 b;layout(location=3)in vec2 s;out float al,sd,hw;void main(){gl_Position=band(a,b,k,s.x,1.4,16.,sd);hw=abs(sd)-1.;gl_Position.z-=.0008*gl_Position.w;al=s.y*(1.-fg(k.x<.5?a:b));}', HEAD + 'uniform vec3 FG;uniform float amp;in float al,sd,hw;out vec4 o;void main(){o=vec4(FG,al*amp*clamp(hw+.5-abs(sd)+.5,0.,1.));}'],
-    run: [HEAD + FOG + BAND + 'uniform float T,W,sc;uniform int only;layout(location=0)in vec2 k;layout(location=1)in vec3 a;layout(location=2)in vec3 b;layout(location=3)in vec4 s;out float u,sd,hw,at,al;void main(){if((only==1)!=(s.w>.5)){gl_Position=vec4(2.,2.,2.,1.);sd=0.;hw=0.;u=0.;at=0.;al=0.;return;}float ho=only==1?0.:exp(-max(0.,T-s.z-.55)/.35);gl_Position=band(a,b,k,(W+W*1.1*ho)*sc,(W+W*1.1*ho)*sc,(W+W*1.1*ho)*sc,sd);hw=abs(sd)-1.;gl_Position.z-=.0016*gl_Position.w;u=mix(s.x,s.y,k.x);at=s.z;al=1.-.85*fg(k.x<.5?a:b);}', HEAD + 'uniform float T,A,glow,F;uniform vec3 C,HOT;uniform int only;in float u,sd,hw,at,al;out vec4 o;void main(){float f=only==1?F:clamp((T-at)/.55,0.,1.);f=only==1?f:1.-pow(1.-f,2.);if(u>f||f<=0.)discard;float ho=only==1?1.:exp(-max(0.,T-at-.55)/.35);float e=abs(sd)/max(hw,.5);float m=glow>.5?pow(max(0.,1.-e),2.):clamp(hw+.5-abs(sd)+.5,0.,1.);o=vec4(mix(C,HOT,ho*(only==1?.0:.35)),m*al*mix(A,1.,ho)*(glow>.5?.42:1.));if(glow>2.5)o=vec4(mix(vec3(1.),o.rgb,o.a),1.);else if(glow>1.5)o=vec4(o.rgb*o.a,1.);}']
+    run: [HEAD + FOG + BAND + 'uniform float T,W,sc,LV;uniform int only;layout(location=0)in vec2 k;layout(location=1)in vec3 a;layout(location=2)in vec3 b;layout(location=3)in vec4 s;out float u,sd,hw,at,al;void main(){if((only==1)!=(s.w>.5)){gl_Position=vec4(2.,2.,2.,1.);sd=0.;hw=0.;u=0.;at=0.;al=0.;return;}float ho=only==1?0.:exp(-max(0.,T-s.z-LV)/.35);gl_Position=band(a,b,k,(W+W*1.1*ho)*sc,(W+W*1.1*ho)*sc,(W+W*1.1*ho)*sc,sd);hw=abs(sd)-1.;gl_Position.z-=.0016*gl_Position.w;u=mix(s.x,s.y,k.x);at=s.z;al=1.-.85*fg(k.x<.5?a:b);}', HEAD + 'uniform float T,A,glow,F,LV;uniform vec3 C,HOT;uniform int only;in float u,sd,hw,at,al;out vec4 o;void main(){float f=only==1?F:clamp((T-at)/LV,0.,1.);f=only==1?f:1.-pow(1.-f,2.);if(u>f||f<=0.)discard;float ho=only==1?1.:exp(-max(0.,T-at-LV)/.35);float e=abs(sd)/max(hw,.5);float m=glow>.5?pow(max(0.,1.-e),2.):clamp(hw+.5-abs(sd)+.5,0.,1.);o=vec4(mix(C,HOT,ho*(only==1?.0:.35)),m*al*mix(A,1.,ho)*(glow>.5?.42:1.));if(glow>2.5)o=vec4(mix(vec3(1.),o.rgb,o.a),1.);else if(glow>1.5)o=vec4(o.rgb*o.a,1.);}']
   };
   function initGL() {
     if (gl && !gl.isContextLost()) return true; cv = document.createElement('canvas'); gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) return false; pr = {}; bound = null;
@@ -259,9 +259,14 @@
 
   /* ---------- 한 해 기록 → 화면 ---------- */
   window.RMW_ATLAS = function (recs, opt) {
-    var MO = opt.month != null, fit = MO ? window.RMW_ROUTES.monthFit(opt.month, n0(recs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, AY = MO ? 222 + (fit.mart - 405) / 2 : 300, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+    var MO = opt.month != null, fit = MO ? window.RMW_ROUTES.monthFit(opt.month, n0(recs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl, 0.85) : null, live = LIVE, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, sc = null, seg = null, cam = null, hero = null, key = '', info = null, fail = '', legs = [], L0 = 0, L1 = 1, G1 = 1, last = true, tour = false;
-    function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
+    // 그림 자리는 화면 맨 위부터 글자 바로 위까지. 보는 곳을 그 한가운데에 둠. low: 세로 화면에서 90%로 줄인 글자 자리
+    function isTall(V) { return V.tall != null ? V.tall : V.h / V.w >= 1.5; }
+    function low(V, y) { return isTall(V) ? y * TALL + 360 * (1 - TALL) : y; }
+    function ayOf(V) { return V.ay != null ? V.ay : V.y + (low(V, MO ? fit.mart : 548) - V.y) * 0.5; }
+    var even = 0.1; // 코스가 적으면 고르게(첫 코스 뒤에 오래 기다리지 않게), 많으면 천천히 시작해서 몰아침
+    function warp(x) { return even * x + (1 - even) * x * x * (3 - 2 * x); }
     function inv(y) { var a = 0, b = 1; for (var i = 0; i < 24; i++) { var m = (a + b) / 2; if (warp(m) < y) a = m; else b = m; } return a; }
     var areas = opt.area ? [opt.area] : opt.demo ? [{ lat: 37.527, lon: 126.957, z: 14 }, { lat: 35.16, lon: 129.14, z: 14 }, { lat: 33.507, lon: 126.515, z: 14 }] : pickAreas(runs), range = MO ? window.RMW_ROUTES.monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     // 코스가 있는 기록 중 가장 길게 뛴 것
@@ -271,7 +276,10 @@
     // 기본: 자주 뛰는 곳에서 1년을 쌓고 → 마지막에 가장 길게 뛴 코스가 있는 곳으로 (제이에스 결정). 지역을 고르면 그곳만. 숫자는 언제나 1년 총합
     var pickd = opt.region >= 0 && areas[opt.region] ? +opt.region : -1, area = areas[Math.max(0, pickd)] || null, far = null, DR = DRAW;
     if (area && pickd < 0 && top && !opt.area && (opt.demo ? top.ak !== 0 : inside(area, top) < 0.75)) { far = opt.demo ? areas[top.ak] : around(top); DR = 9.9; tour = true; }
-    runs.forEach(function (r, i) { r.at = START + inv(i / N) * (DR - 0.6); r.km0 = km; r.sec0 = sec; r.elev0 = elev; km += r.km; sec += r.sec; elev += r.elev; });
+    // 지도에 보이는 코스에 시간을 나눠 줌. 코스가 없거나 다른 지역인 기록은 숫자만 빠르게 세고 지나가고, 첫 코스는 시작하자마자 그려짐
+    var seen = runs.map(function (r) { return !area ? false : opt.demo && !opt.area ? r.ak === 0 : opt.demo ? true : !!r.ll && inside(area, r) > 0.5; }), nv = seen.filter(Boolean).length, one = seen.indexOf(true), wt = seen.map(function (v, i) { return !nv ? 1 : v ? 1 : i < one ? 0 : 0.2; }), ws = wt.reduce(function (a, b) { return a + b; }, 0) || 1, wc = 0;
+    live = cl(DR / Math.max(1, nv) * 0.5, LIVE, 2); even = mix(0.75, 0.1, cl((nv - 15) / 45));
+    runs.forEach(function (r, i) { r.at = i < one ? START * i / one : START + inv(wc / ws) * (DR - 0.6); wc += wt[i]; r.km0 = km; r.sec0 = sec; r.elev0 = elev; km += r.km; sec += r.sec; elev += r.elev; });
     function copy(at) { return runs.map(function (r) { var o = Object.assign({}, r); o.top = r === top; if (at != null) o.at = at; return o; }); }
     legs.push({ area: area, runs: copy(), t0: START, g1: START + DR, t1: far ? START + DR + 0.7 : TOTAL }); if (far) legs.push({ area: far, runs: copy(-9), t0: START + DR + 0.7, g1: TOTAL, t1: TOTAL, show: true });
     function turn(k) { var l = legs[k]; sc = l.sc; seg = l.seg; cam = l.cam; hero = l.hero; key = l.key; info = l.info; L0 = l.t0; L1 = l.t1; G1 = l.g1; last = k === legs.length - 1; }
@@ -291,28 +299,41 @@
         var near = Q.filter(function (q) { return Math.hypot(q[0], q[1]) < R; }).length / Q.length; r.q = Q; r.in = near; if (near > 0.5) { inn++; Q.forEach(function (q, i) { if (i % 8 === 0 && Math.hypot(q[0], q[1]) < R) box.push(q); }); }
         if (leg.show ? r.top : near > 0.75 && (!hero || r.km > hero.km)) hero = r;
       });
-      runs.forEach(function (r) { if (!r.q || r.in < 0.02) return; for (var i = 1; i < r.q.length; i++) { var a = r.q[i - 1], b = r.q[i]; if (!a[3] || !b[3]) continue; out.push(a[0], a[1], s.hAt(a[0], a[1]) + 5, b[0], b[1], s.hAt(b[0], b[1]) + 5, a[2], b[2], r.at, r === hero ? 1 : 0); } });
+      runs.forEach(function (r) { if (!r.q || r.in < 0.02) return; var i0 = -1, i1 = 0; r.q.forEach(function (q, i) { if (q[3]) { if (i0 < 0) i0 = i; i1 = i; } }); if (i0 < 0) { i0 = 0; i1 = r.q.length - 1; } r.i0 = i0; r.i1 = i1; var u0 = r.q[i0][2], u1 = Math.max(u0 + 1e-4, r.q[i1][2]); // 가린 구간은 건너뛰고 보이는 곳부터 바로 그림
+        for (var i = 1; i < r.q.length; i++) { var a = r.q[i - 1], b = r.q[i]; if (!a[3] || !b[3]) continue; out.push(a[0], a[1], s.hAt(a[0], a[1]) + 5, b[0], b[1], s.hAt(b[0], b[1]) + 5, (a[2] - u0) / (u1 - u0), (b[2] - u0) / (u1 - u0), r.at, r === hero ? 1 : 0); } });
       seg = new Float32Array(out); key = s.id + '|' + N + '|' + out.length + '|' + Math.round(km) + '|' + (opt.hide !== false); info = { inside: inn, total: tot, all: N };
       // 카메라: 그 무렵 뛴 곳을 천천히 따라가다가, 마지막에 전체가 보이게 물러남
       var X = box.map(function (q) { return q[0]; }).sort(function (a, b) { return a - b; }), Y = box.map(function (q) { return q[1]; }).sort(function (a, b) { return a - b; }), at = function (A, f) { return A.length ? A[Math.floor((A.length - 1) * f)] : 0; };
       var C = [(at(X, 0.06) + at(X, 0.94)) / 2, (at(Y, 0.06) + at(Y, 0.94)) / 2], span = cl(Math.max(at(X, 0.95) - at(X, 0.05), (at(Y, 0.95) - at(Y, 0.05)) * 0.9), 1800, R * 1.7), K = [];
       for (i = 0; i <= 12; i++) { var tt = leg.t0 + (leg.g1 - leg.t0) * i / 12, sx = 0, sy = 0, w = 0; runs.forEach(function (r) { if (!r.q || r.in < 0.5) return; var g = Math.exp(-Math.pow((r.at - tt) / Math.max(0.3, (leg.g1 - leg.t0) * 0.12), 2)); for (var j = 0; j < r.q.length; j += 12) { sx += r.q[j][0] * g; sy += r.q[j][1] * g; w += g; } }); K.push(w > 1e-6 ? [mix(C[0], cl(sx / w, -R, R), 0.55), mix(C[1], cl(sy / w, -R, R), 0.55)] : C); }
       cam = { C: C, span: span, K: K };
+      if (!leg.show) { // 카메라 길: 첫 코스를 적당히 가까이서 비추며 시작해, 지금까지 그린 코스를 모두 담으면서 끝까지 천천히 물러나기만 함 (다시 다가가지 않음)
+        var tg = []; runs.forEach(function (r) { if (!r.q || r.in < 0.5) return; var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; r.q.forEach(function (q) { if (!q[3]) return; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); if (x1 < x0) return; tg.push({ at: r.at, b: [Math.max(x0, C[0] - span * 0.6), Math.min(x1, C[0] + span * 0.6), Math.max(y0, C[1] - span * 0.6), Math.min(y1, C[1] + span * 0.6)] }); });
+        if (tg.length) {
+          var n = 240, a0 = leg.t0 - 1.5, a1 = leg.g1 + 1, dt = (a1 - a0) / n, sg = 1.5, raw = [], P = [], k = 0, m = Math.ceil(sg * 2.6 / dt), bb = tg[0].b.slice(), j, big = 0, s0 = span * 0.5;
+          for (i = 0; i <= n; i++) { var tm = a0 + dt * i; while (k < tg.length - 1 && tm >= tg[k + 1].at - 0.6) { k++; var b = tg[k].b; bb = [Math.min(bb[0], b[0]), Math.max(bb[1], b[1]), Math.min(bb[2], b[2]), Math.max(bb[3], b[3])]; } raw.push([(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * 0.9) * 1.1]); }
+          for (i = 0; i <= n; i++) { var w0 = 0, X0 = 0, Y0 = 0, Z0 = 0; for (j = -m; j <= m; j++) { var q = raw[cl(i + j, 0, n)], ww = Math.exp(-Math.pow(j * dt / sg, 2) / 2); w0 += ww; X0 += q[0] * ww; Y0 += q[1] * ww; Z0 += q[2] * ww; }
+            var gg = cl((a0 + dt * i - leg.t0) / (leg.g1 - leg.t0)), mv = sm(gg); big = Math.max(big, mix(s0, span, mv), Math.min(Z0 / w0, span * 1.05)); P.push([mix(X0 / w0, C[0], mv), mix(Y0 / w0, C[1], mv), big]); }
+          cam.P = P; cam.a0 = a0; cam.dt = dt;
+        }
+      }
       if (hero) { var hx = [1e9, -1e9, 1e9, -1e9]; hero.q.forEach(function (q) { hx[0] = Math.min(hx[0], q[0]); hx[1] = Math.max(hx[1], q[0]); hx[2] = Math.min(hx[2], q[1]); hx[3] = Math.max(hx[3], q[1]); }); cam.H = [(hx[0] + hx[1]) / 2, (hx[2] + hx[3]) / 2]; if (leg.show) { cam.span = cl(Math.max(hx[1] - hx[0], (hx[3] - hx[2]) * 0.95) * 1.12, 1500, R * 2); cam.C = cam.H; } }
       leg.sc = sc; leg.seg = seg; leg.cam = cam; leg.hero = hero; leg.key = key + '|' + leg.t0.toFixed(2); leg.info = info;
     }
     var near = null; // 지구본 로딩에서 이어질 때: { k: 몇 배 멀리서, pit: 내려다보는 각도 }
-    function view(t, W, H, frac) {
+    function view(t, W, H, frac, tall) {
       var sh = tour && last, g = cl((t - L0) / (G1 - L0)), e = sh ? io((t - L0) / 3.2) : last ? io((t - START - DR + 0.9) / 2.6) : 0, x = g * 12, i = Math.min(11, Math.floor(x)), f = x - i, K = cam.K, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(12, i + 2)];
       function cr(k) { return 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f); }
       if (sh) { a = b = c = d = cam.H || cam.C; f = 0; }
       var end = sh ? cam.H || cam.C : cam.H ? [mix(cam.C[0], cam.H[0], 0.4), mix(cam.C[1], cam.H[1], 0.4)] : cam.C, tx = mix(cr(0), end[0], e), ty = mix(cr(1), end[1], e), F = 2.3;
-      var dist = cam.span * F * mix(mix(0.42, 0.6, sm(g)), 0.74, e), pit = mix(mix(0.5, 0.62, sm(g)), 0.84, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.62, 0.42, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + 0.06 * Math.sin(t * 0.7), z = sc.hAt(tx, ty) * 0.6;
+      var trk = cam.span * mix(0.42, 0.6, sm(g)); if (cam.P && !sh) { var pi = cl((t - cam.a0) / cam.dt, 0, cam.P.length - 1.001), p0 = Math.floor(pi), pf = pi - p0, A0 = cam.P[p0], A1 = cam.P[p0 + 1]; tx = mix(mix(A0[0], A1[0], pf), end[0], e); ty = mix(mix(A0[1], A1[1], pf), end[1], e); trk = mix(A0[2], A1[2], pf) * 0.62; }
+      // 화면 위까지 지도가 차게 조금 더 내려다봄 (세로 화면은 더)
+      var dist = F * mix(trk, cam.span * 0.74, e), pit = tall ? mix(mix(0.82, 0.88, sm(g)), 0.98, e) : mix(mix(0.66, 0.74, sm(g)), 0.88, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.4, sh ? 0.42 : 0.2, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + (sh ? 0.06 * Math.sin(t * 0.7) : 0), z = sc.hAt(tx, ty) * 0.6;
       dist *= dv; if (near) { dist *= near.k; if (near.pit != null) pit = near.pit; } var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
-      return { at: [tx, ty], pit: pit, yaw: yaw, F: F, eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.05 + sc.G.R * 0.25, dist * 1.15 + sc.G.R * 1.15] };
+      return { at: [tx, ty], pit: pit, yaw: yaw, F: F, eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.1 + sc.G.R * 0.4, dist * 1.2 + sc.G.R * 1.5] };
     }
     function paintGL(t, V, tone, frac) {
-      var W = Math.round(V.w * S), H = Math.round(V.h * S), o = view(t, W, H, frac), BG = rgb(TONES[tone]), FG = tone === 'white' ? [0.05, 0.05, 0.05] : [1, 1, 1], amp = tone === 'white' ? 0.85 : 1;
+      var W = Math.round(V.w * S), H = Math.round(V.h * S), o = view(t, W, H, frac, isTall(V)), BG = rgb(TONES[tone]), FG = tone === 'white' ? [0.05, 0.05, 0.05] : [1, 1, 1], amp = tone === 'white' ? 0.85 : 1;
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } upload(sc, seg, key); gl.viewport(0, 0, W, H); gl.clearColor(BG[0], BG[1], BG[2], 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
       function use(n, x) { var P = pr[n], U = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(U.M, false, o.M); if (U.eye) gl.uniform3fv(U.eye, o.eye); if (U.fog) gl.uniform2fv(U.fog, o.fog); if (U.px) gl.uniform2f(U.px, W / 2, H / 2); if (U.pk) gl.uniform1f(U.pk, o.pk); if (U.cs) gl.uniform1f(U.cs, 34 * Math.max(1, Math.pow(2, 13 - sc.area.z))); if (U.BG) gl.uniform3fv(U.BG, BG); if (U.FG) gl.uniform3fv(U.FG, FG); if (U.amp) gl.uniform1f(U.amp, amp * (x || 1)); return U; }
       var g = bound, normal = function () { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); };
@@ -322,8 +343,8 @@
       gl.enable(gl.BLEND); normal(); gl.depthMask(false); use('thin'); gl.bindVertexArray(g.thin.v); gl.drawArrays(gl.LINES, 0, g.thin.n); use('road'); gl.bindVertexArray(g.road.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.road.n);
       // 코스: 번지는 빛 → 선. 어두운 배경에서는 겹칠수록 밝아짐
       var sh = tour && last, e = sh ? 1 : last ? io((t - START - DR - 0.1) / 1.1) : 0, dense = cl(0.95 * Math.sqrt(36 / Math.max(1, info.inside)), 0.2, 0.9), dark = tone !== 'white'; gl.bindVertexArray(g.run.v);
-      function pass(only, w, A, glow, C) { var U = use('run'); gl.uniform1f(U.T, t); gl.uniform1f(U.W, w); gl.uniform1f(U.sc, 1); gl.uniform1i(U.only, only); gl.uniform1f(U.A, A); gl.uniform1f(U.glow, glow); gl.uniform1f(U.F, only ? hf : 0); gl.uniform3fv(U.C, C); gl.uniform3fv(U.HOT, dark ? [1, 1, 1] : OR); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.run.n); }
-      var hf = hero ? cl((t - hero.at) / LIVE) : 0, h2 = hero && last ? io((t - (sh ? L0 + 0.55 : START + DR + 0.5)) / (sh ? 2 : 1.7)) : 0, ash = OR.map(function (x, i) { return mix(x, dark ? mix(x, 1, 0.82) : 0.62, e); }), fade = 1 - 0.55 * e;
+      function pass(only, w, A, glow, C) { var U = use('run'); gl.uniform1f(U.T, t); gl.uniform1f(U.LV, live); gl.uniform1f(U.W, w); gl.uniform1f(U.sc, 1); gl.uniform1i(U.only, only); gl.uniform1f(U.A, A); gl.uniform1f(U.glow, glow); gl.uniform1f(U.F, only ? hf : 0); gl.uniform3fv(U.C, C); gl.uniform3fv(U.HOT, dark ? [1, 1, 1] : OR); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.run.n); }
+      var hf = hero ? cl((t - hero.at) / live) : 0, h2 = hero && last ? io((t - (sh ? L0 + 0.55 : START + DR + 0.5)) / (sh ? 2 : 1.7)) : 0, ash = OR.map(function (x, i) { return mix(x, dark ? mix(x, 1, 0.82) : 0.62, e); }), fade = 1 - 0.55 * e;
       // 번지는 빛은 겹쳐도 더 밝아지지 않게 가장 밝은 값만 남김 → 같은 길을 수십 번 뛰어도 오렌지가 유지됨
       function glow(only, w, A, C) { gl.blendEquation(dark ? gl.MAX : gl.MIN); pass(only, w, A, dark ? 2 : 3, C); gl.blendEquation(gl.FUNC_ADD); }
       normal(); glow(0, 24, fade, ash); pass(0, 3.1, dense * fade, 0, ash);
@@ -337,27 +358,29 @@
       var t = p * TOTAL, FG = tone === 'white' ? '#111111' : '#FFFFFF', BG = TONES[tone], i = 0; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
       var K = 0; while (K < legs.length - 1 && t >= legs[K].t1) K++; turn(K);
       if (sc && initGL()) {
-        var frac = (AY - V.y) / V.h, o = paintGL(t, V, tone, frac); c.drawImage(cv, V.x, V.y, V.w, V.h);
-        legs[K].runs.forEach(function (r) { if (!r.q) return; var f = (t - r.at) / LIVE; if (f <= 0 || f > 1.25) return; f = 1 - Math.pow(1 - cl(f), 2); var q = r.q[Math.min(r.q.length - 1, Math.round(f * (r.q.length - 1)))]; if (!q[3]) return; var s = spot(o, V, q); if (!s) return; c.globalAlpha = cl((1.25 - (t - r.at) / LIVE) * 4); c.fillStyle = tone === 'white' ? '#111111' : '#FFFFFF'; c.beginPath(); c.arc(s[0], s[1], 3.6, 0, 6.29); c.fill(); });
+        var frac = (ayOf(V) - V.y) / V.h, o = paintGL(t, V, tone, frac); c.drawImage(cv, V.x, V.y, V.w, V.h);
+        legs[K].runs.forEach(function (r) { if (!r.q) return; var f = (t - r.at) / live; if (f <= 0 || f > 1.25) return; f = 1 - Math.pow(1 - cl(f), 2); var q = r.q[Math.round(mix(r.i0 || 0, r.i1 || 0, f))]; if (!q[3]) return; var s = spot(o, V, q); if (!s) return; c.globalAlpha = cl((1.25 - (t - r.at) / live) * 4); c.fillStyle = tone === 'white' ? '#111111' : '#FFFFFF'; c.beginPath(); c.arc(s[0], s[1], 3.6, 0, 6.29); c.fill(); });
         if (hero && o.h2 > 0 && o.h2 < 1) { var hq = hero.q[Math.round(o.h2 * (hero.q.length - 1))], hs = hq[3] && spot(o, V, hq); if (hs) { c.globalAlpha = 1; c.fillStyle = FG; c.beginPath(); c.arc(hs[0], hs[1], 6, 0, 6.29); c.fill(); } }
         var veil = tour ? Math.max(K ? 1 - cl((t - L0) / 0.35) : 0, last ? 0 : cl((t - L1 + 0.3) / 0.3)) : 0; c.globalAlpha = 1; if (veil > 0) { c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); c.globalAlpha = 1; }
       } else flat(c, V, t, FG);
       // 글자 자리는 배경색으로 부드럽게 비움
-      var ga = MO ? fit.mart - 90 : 455, g1 = c.createLinearGradient(0, ga, 0, MO ? fit.mart + 23 : 590); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
-      var g2 = c.createLinearGradient(0, V.y, 0, 110); g2.addColorStop(0, BG); g2.addColorStop(1, BG + '00'); c.fillStyle = g2; c.fillRect(V.x, V.y, V.w, 110 - V.y);
+      var ga = low(V, MO ? fit.mart - 70 : 470), g1 = c.createLinearGradient(0, ga, 0, low(V, MO ? fit.mart + 23 : 580)); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
       while (i < N && runs[i].at <= t) i++; var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0, e = cl((t - START - DR + 0.1) / 0.6);
-      return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG };
+      return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG, tone: tone };
     }
     function flat(c, V, t, FG) { // 지도 없이 코스 자리만 (썸네일, 지도를 못 받았을 때)
       if (!area) return; var M = 40075016.68 * Math.cos(area.lat * Math.PI / 180), k = 470 / (area.z < 14 ? 13000 : 6800), cx = mx(area.lon), cy = my(area.lat); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.strokeStyle = ORC; c.lineWidth = 1.6; c.lineJoin = 'round'; c.globalAlpha = 0.55;
-      legs[legs.length - 1].runs.forEach(function (r, n) { var P = opt.demo ? null : r.ll; if (!P) { if (!opt.demo || n % 3) return; P = null; } c.beginPath(); if (P) P.forEach(function (q, i) { if (i % 3) return; c.lineTo(270 + (mx(q[1]) - cx) * M * k, AY + (my(q[0]) - cy) * M * k * 0.62); }); else { var a = rnd(n) * 6.28, x = 270, y = AY; c.moveTo(x, y); for (var s = 0; s < 9; s++) { a += (rnd(n + s * 0.3) < 0.4 ? 1.57 : 0) * (rnd(n + s) < 0.5 ? 1 : -1); var l = 20 + 34 * rnd(n * 3 + s); x += Math.cos(Math.round(a / 0.785) * 0.785 + 0.3) * l; y += Math.sin(Math.round(a / 0.785) * 0.785 + 0.3) * l * 0.6; c.lineTo(x, y); } } c.stroke(); }); c.restore();
+      legs[legs.length - 1].runs.forEach(function (r, n) { var P = opt.demo ? null : r.ll; if (!P) { if (!opt.demo || n % 3) return; P = null; } c.beginPath(); if (P) P.forEach(function (q, i) { if (i % 3) return; c.lineTo(270 + (mx(q[1]) - cx) * M * k, ayOf(V) + (my(q[0]) - cy) * M * k * 0.62); }); else { var a = rnd(n) * 6.28, x = 270, y = ayOf(V); c.moveTo(x, y); for (var s = 0; s < 9; s++) { a += (rnd(n + s * 0.3) < 0.4 ? 1.57 : 0) * (rnd(n + s) < 0.5 ? 1 : -1); var l = 20 + 34 * rnd(n * 3 + s); x += Math.cos(Math.round(a / 0.785) * 0.785 + 0.3) * l; y += Math.sin(Math.round(a / 0.785) * 0.785 + 0.3) * l * 0.6; c.lineTo(x, y); } } c.stroke(); }); c.restore();
     }
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
       var full = n0(km * u.d), num = n0(km * u.d === 0 ? 0 : s.km * u.d), px = 118, FG = s.FG; if (s.e >= 1 || s.i >= N && s.t > START + DR) num = full;
       var ar = legs[s.K].area, nm = ar && ar.en ? ar.en.slice(0, 13) : '', fin = hero && last && s.t > (tour ? L0 + 0.35 : START + DR + 0.6), hd = fin ? (nm && (tour || pickd >= 0) ? nm + ' \u00B7 ' : hero.km >= most - 0.01 ? 'LONGEST ' : '') + MON[hero.m] + ' ' + hero.day + ' \u00B7 ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl : s.i && s.i < N ? (nm && pickd >= 0 ? nm + ' \u00B7 ' : '') + MON[s.r.m] + ' ' + s.r.day : range;
       if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, 0, fit);
-      text(c, String(opt.year), 32, 45, mo(17), FG); text(c, hd, 508, 45, mo(17), fin ? ORC : FG, 'right');
-      c.font = ex(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * 0.27) / 100 + 0.09)); text(c, num, 30, 652, ex(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; }
+      // 지도가 맨 위까지 차서, 위쪽 글자는 둥근 배경 위에
+      var ph = isTall(V) ? 2 : 40, inkP = TONES[s.tone]; function pill(s, x, right, bg, col) { c.font = mo(15); var w = c.measureText(s).width + 26; c.fillStyle = bg; c.beginPath(); c.roundRect(right ? x - w : x, ph - 20, w, 30, 15); c.fill(); text(c, s, right ? x - 13 : x + 13, ph, mo(15), col, right ? 'right' : 'left'); }
+      pill(String(opt.year), 32, false, FG, inkP); pill(hd, 508, true, fin ? ORC : FG, fin ? '#111111' : inkP);
+      var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : 0.27;
+      c.font = nf(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09)); text(c, num, 30, 652, nf(px), FG); if (MO || s.e > 0) { c.globalAlpha = MO ? 1 : s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
       if (sc) { c.globalAlpha = 0.6; text(c, CREDIT, 32, 709, '400 7.5px "Space Mono", ui-monospace, monospace', FG); c.globalAlpha = 1; }
     }
@@ -370,8 +393,10 @@
       areas: function () { return areas.map(function (a) { return { ko: a.ko, en: a.en, n: a.runs ? a.runs.length : 0 }; }); }, names: function () { return Promise.all(areas.map(function (a) { return a.en ? null : nameOf(a); })); }, error: function () { return fail; }, area: area,
       cam: function () { return cam; }, stat: function () { return sc && sc.stat; },
       // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
-      where: function () { turn(0); var o = view(0, 1080, 1440, 0.4); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F, ay: AY }; },
+      where: function (V) { turn(0); var o = view(0, 1080, 1440, 0.4, V && isTall(V)); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F, ay: V ? ayOf(V) : 300 }; },
       intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'earth', tone); } } finally { near = null; c.restore(); } return s; },
+      // 월말 결산 지구본의 제목 자리: 달 이름은 이어지는 지도 화면과 똑같은 자리. 540 기준, 화면 왼쪽 위가 0
+      title: function (V) { if (!MO) return null; var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }

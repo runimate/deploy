@@ -2,11 +2,11 @@
    파일이 커서 MONTHLY를 처음 누를 때 받음. index.html의 Lay.mdrop / mglyph / mearth 가 이 파일을 부름 */
 (function () {
   'use strict';
-  var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js').then(faces), document.fonts.load('40px RMEX', 'JANUARY0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -24,7 +24,7 @@
   }
   function keyOf(M, o) { var a = 0; M.recs.forEach(function (r) { a = (a * 31 + Math.round(r.km * 1000) + r.timeSec) % 1e9; }); return [M.key, M.recs.length, a, o.mi, o.demo].join('|'); }
   function inV(c, f, V, fn) { c.save(); c.scale(f.W / 540, f.W / 540); c.translate(-V.x, -V.y); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); fn(); c.restore(); }
-  function plain(c, V, tone, name, msg) { var fg = tone === 'white' ? '#111111' : '#FFFFFF', x = V.x + V.w / 2, y = V.y + V.h / 2; c.fillStyle = BG[tone] || BG.black; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '100px RMEX, sans-serif'; c.font = Math.min(80, 40000 / c.measureText(name).width) + 'px RMEX, sans-serif'; c.fillText(name, x, y); c.font = '700 15px "Space Mono", ui-monospace, monospace'; c.fillText(msg, x, y + 34); }
+  function plain(c, V, tone, name, msg) { var fg = tone === 'white' ? '#111111' : '#FFFFFF', x = V.x + V.w / 2, y = V.y + V.h / 2; c.fillStyle = BG[tone] || BG.black; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '700 80px RMHelv, Arial, sans-serif'; c.fillText(name.charAt(0) + name.slice(1).toLowerCase(), x, y); c.font = '700 15px "Space Mono", ui-monospace, monospace'; c.fillText(msg, x, y + 34); }
 
   // DROP · GLYPH: 화면용과 썸네일용을 따로 두어 서로 다시 그리지 않게 함
   var made = {};
@@ -60,9 +60,9 @@
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
     if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
-    var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = [[FULL[o.M.m - 1], ''], ['', o.M.y + ' RECAP']];
+    var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = Object.assign(A.title(V), { w: V.w });
     function stale() { return now !== E || me !== E.n; }
-    E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP' })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
+    E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP', tone: o.tone })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
     A.ready(V, 'earth', function (ok) {
       if (stale()) return; if (!ok) { G.close(); E.state = 'fail'; tell(o); return; }
       G.film({ V: V, to: to, title: title, land: { A: A, V: V, tone: o.tone } }).then(function (fl) {

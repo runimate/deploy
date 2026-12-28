@@ -80,12 +80,11 @@
       }
       // 글자 자리는 배경색으로 부드럽게 비움
       var gr = c.createLinearGradient(0, 480 - UP, 0, 578 - UP); gr.addColorStop(0, BG + '00'); gr.addColorStop(1, BG); c.fillStyle = gr; c.fillRect(V.x, 480 - UP, V.w, V.y + V.h - 480 + UP);
-      if (!tall) { gr = c.createLinearGradient(0, 38, 0, 92); gr.addColorStop(0, BG); gr.addColorStop(1, BG + '00'); c.globalAlpha = go; c.fillStyle = gr; c.fillRect(V.x, V.y, V.w, 92 - V.y); c.globalAlpha = 1; }
       // 글자
       var cnt = draws, km = (run.km * cnt).toFixed(2), full = run.km.toFixed(2), ka = sm((t - 2.7) / 0.7), day = MON[+run.d.slice(5, 7) - 1] + ' ' + +run.d.slice(8, 10) + ', ' + run.d.slice(0, 4), pace = run.sec / run.km, st = [hms(run.sec * cnt), Math.floor(pace / 60) + '\'' + two(Math.round(pace % 60) % 60) + '"/' + U.dl, '+' + Math.round(run.elev * cnt).toLocaleString('en-US') + ' ' + U.el, 'RUNIMATE\u00AE'];
-      function foot(y) { c.font = mo(14); var w = st.map(function (s) { return c.measureText(s).width; }), gap = (476 - w.reduce(function (a, b) { return a + b; }, 0)) / 3, x = 32; st.forEach(function (s, i) { text(c, s, x, y, mo(14), FG); x += w[i] + gap; }); }
+      function foot(y) { c.font = mo(14); var w = st.map(function (s) { return c.measureText(s).width; }), gap = (476 - w.reduce(function (a, b) { return a + b; }, 0)) / (st.length - 1), x = 32; st.forEach(function (s, i) { text(c, s, x, y, mo(14), FG); x += w[i] + gap; }); }
       c.save(); if (UP) { c.translate(32, 722 - UP); c.scale(TK, TK); c.translate(-32, -722); }
-      if (tall) text(c, day, 32, 722, mo(14), FG); else text(c, day, 32, 45, mo(17), FG); // 9:16은 무늬가 맨 위까지 차서 날짜를 아래로
+      if (tall) text(c, day, 32, 722, mo(14), FG); else st.unshift(day); // 무늬가 맨 위까지 차서 날짜는 아래로 (피드는 맨 아랫줄 첫 칸)
       c.font = ex(100); var need = (c.measureText(full).width + c.measureText(U.dl).width * 0.34) / 100 + 0.1, px = Math.min(168, 464 / need); c.font = ex(px); c.textAlign = 'left'; var nx = 32 + Math.max.apply(null, '0123456789'.split('').map(function (q) { return c.measureText(q).actualBoundingBoxLeft; })); text(c, km, nx, 652, ex(px), FG); // 이탤릭 꼬리가 왼쪽 여백을 넘지 않게
       if (ka > 0) { c.font = ex(px); var kx = nx + c.measureText(km).width + px * 0.1; c.globalAlpha = ka; text(c, U.dl, kx, 652, ex(px * 0.34), FG); c.globalAlpha = 1; } foot(692); c.restore();
     }

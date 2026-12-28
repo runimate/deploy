@@ -27,19 +27,21 @@
   // 제목: 글자가 아래에서 올라왔다가 위로 사라짐. 떠 있는 동안 지구본은 살짝 어두워짐
   var TS = 0.45, TE = 2.7; // 나타나는 때, 사라지기 시작하는 때(초)
   var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:700 calc(var(--w)*.064)/1.3 "Space Mono",ui-monospace,monospace}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 calc(var(--w)*.17)/1.05 RMEX,sans-serif}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
-  function wide(s) { if (!s) return 1; var x = document.createElement('canvas').getContext('2d'); x.font = '100px RMEX, sans-serif'; return Math.min(1, 0.88 / 0.17 / (x.measureText(s).width / 100)); } // 긴 달 이름이 화면을 넘지 않게
-  function titleOn(el, T) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
-    var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt';
-    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; var bk = wide(l[0]); if (bk < 1) b.style.fontSize = 'calc(var(--w)*' + (0.17 * bk).toFixed(4) + ')'; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
+  function face(s) { return s && s !== s.toUpperCase() ? '700 @px RMHelv, Arial, sans-serif' : '@px RMEX, sans-serif'; } // 첫 글자만 대문자인 달 이름은 Heros 볼드
+  function wide(s) { if (!s) return 1; if (s !== s.toUpperCase()) return 0.9; var x = document.createElement('canvas').getContext('2d'); x.font = '100px RMEX, sans-serif'; return Math.min(1, 0.88 / 0.17 / (x.measureText(s).width / 100)); } // 긴 달 이름이 화면을 넘지 않게
+  function titleOn(el, T, color) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
+    var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt'; h.style.color = color;
+    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; if (l[0] !== l[0].toUpperCase()) { b.style.fontFamily = 'RMHelv, Arial, sans-serif'; b.style.fontWeight = 700; } var bk = wide(l[0]); if (bk < 1) b.style.fontSize = 'calc(var(--w)*' + (0.17 * bk).toFixed(4) + ')'; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
     el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
     setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
   }
-  function make(text, title, box, pic, film) { // film: 저장 영상용. 화면에 띄우지 않고 시각을 정해 한 장씩 그림
+  function make(text, title, box, pic, film, tone) { // film: 저장 영상용. 화면에 띄우지 않고 시각을 정해 한 장씩 그림
+    tone = film ? film.land && film.land.tone : tone; var white = tone === 'white', FG = white ? '#111111' : '#ffffff', BG = white ? '#ffffff' : tone === 'gray' ? '#3D3D3D' : '#000000', bgv = white ? 1 : tone === 'gray' ? 61 / 255 : 0, rgb = [bgv, bgv, bgv].map(function (q) { return Math.round(q * 255); }).join(','); // 지구본도 고른 배경색으로
     var g = { t0: performance.now(), d: null, B: {}, dead: false }, el = document.createElement('div'), W, H, k = Math.min(2, window.devicePixelRatio || 1);
-    el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;z-index:2;background:#000;cursor:pointer;opacity:0;transition:opacity .35s;overflow:hidden';
+    el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;z-index:2;background:' + BG + ';cursor:pointer;opacity:0;transition:opacity .35s;overflow:hidden';
     var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-    msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:#fff;text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
-    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title && !film) titleOn(el, title);
+    msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:' + FG + ';text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
+    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); var MT = title && title.y ? title : null; if (title && !film && !MT) titleOn(el, title, FG); // MT: 월말 결산 제목은 캔버스에 직접 (달 이름이 지도 화면까지 그대로 이어짐)
     var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
@@ -66,7 +68,7 @@
 
     function orbit(t, R, cx, cy, al) { if (al <= 0) return; var n = 70, hd = t * 2.3, len = 2.1 * P(t, 0, 0.9), I = 0.4; c.lineCap = 'butt'; c.strokeStyle = OR; c.lineWidth = 3;
       function f(u) { var x = Math.sin(u), z = Math.cos(u), y = z * 0.3, q = 1.012 / Math.sqrt(1 + y * y); return [cx + R * q * (x * Math.cos(I) - y * Math.sin(I)), cy + R * q * (x * Math.sin(I) + y * Math.cos(I)), z]; }
-      [false, true].forEach(function (front) { for (var i = n - 1; i >= 0; i--) { var p = f(hd - len * i / n), q = f(hd - len * (i + 1) / n); if ((p[2] >= 0) !== front) continue; c.globalAlpha = al * (1 - i / n) * (front ? 1 : 0.22); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (!i) { c.fillStyle = '#fff'; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fill(); } } }); c.globalAlpha = 1; }
+      [false, true].forEach(function (front) { for (var i = n - 1; i >= 0; i--) { var p = f(hd - len * i / n), q = f(hd - len * (i + 1) / n); if ((p[2] >= 0) !== front) continue; c.globalAlpha = al * (1 - i / n) * (front ? 1 : 0.22); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (!i) { c.fillStyle = FG; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fill(); } } }); c.globalAlpha = 1; }
 
     function frame(at) {
       if (g.dead) return; if (!film) requestAnimationFrame(frame); var t = film ? at : (performance.now() - g.t0) / 1000, m = g.d == null ? 0 : t - g.d, to = g.to, Ld = g.land, R0 = Math.min(W * 0.44, H * 0.3), cx = W / 2, cy = H / 2;
@@ -85,23 +87,32 @@
       var px = R / KM, ma = Ld ? ss(P(Math.log(kk), Math.log(2.5), Math.log(1.55))) : 0, a = lon * D, b = lat * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), app = out(P(t, g.tw || 0, (g.tw || 0) + 0.8));
       c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
       if (ma < 1) {
-        gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+        gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(bgv, bgv, bgv, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(white ? gl.ZERO : gl.ONE, gl.ONE_MINUS_SRC_COLOR); // 화이트에서는 선이 어둡게
         gl.uniformMatrix3fv(U.M, false, [ca, -sb * sa, cb * sa, 0, cb, sb, -sa, -sb * ca, cb * ca]); gl.uniform1f(U.R, R); gl.uniform1f(U.F, F); gl.uniform2f(U.pit, Math.cos(pit), Math.sin(pit)); gl.uniform2f(U.bea, Math.cos(bea), Math.sin(bea)); gl.uniform2f(U.off, cx - W / 2, H / 2 - cy); gl.uniform2f(U.hf, W / 2, H / 2);
         var nr = g.near ? P(Math.log(R), Math.log(2700), Math.log(4600)) * P(t, g.nearAt, g.nearAt + 0.4) : 0, far = 1 - 0.75 * P(Math.log(px), Math.log(5), Math.log(40)); gl.uniform2f(U.vis, app * (1 - nr) * far, nr * far); if (nr < 1) dl('world'); if (nr > 0) for (var i = 0; i < g.near; i++) dl('near' + i);
-        if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = '#fff'; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
+        if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = FG; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
         orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
       }
-      if (!to) return;
+      if (!to) { if (MT) { monthTitle(t, 0, true); monthTitle(t, 0); } return; }
       function pj(kx, ky) { var p = unit(to.lon + kx / (111.19 * Math.cos(to.lat * D)), to.lat + ky / 111.19), X = (p[0] * ca - p[2] * sa) * R, Y = (-p[0] * sb * sa + p[1] * cb - p[2] * sb * ca) * R, Z = p[0] * cb * sa + p[1] * sb + p[2] * cb * ca, z = (Z - 1) * R, x2 = X * Math.cos(bea) - Y * Math.sin(bea), y2 = X * Math.sin(bea) + Y * Math.cos(bea), w = Math.max(0.15, 1 + (y2 * Math.sin(pit) - z * (1 - Math.cos(pit))) / F); return [cx + x2 / w, cy - (y2 * Math.cos(pit) + z * Math.sin(pit)) / w, Z]; }
       if (px > 2 && ma < 1 && g.runs.length) { c.strokeStyle = OR; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.8; c.globalAlpha = P(px, 2, 7) * (1 - ma) * cl(1.1 - g.runs.length / 260, 0.3, 0.9); g.runs.forEach(function (r) { c.beginPath(); r.forEach(function (q, i) { var o = pj(q[0], q[1]); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); }); c.stroke(); }); c.globalAlpha = 1; }
-      var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = '#fff'; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
+      var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = FG; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
       if (ma > 0) landing(u, kk, ma, pit);
+      if (MT) { monthTitle(t, ma, true); monthTitle(t, ma); }
+    }
+
+    // 월말 결산: 2026 / October / Recap이 올라왔다가, 지도로 줌인되는 끝에 2026과 Recap만 사라지면서 거리가 나옴. 달 이름은 제자리에 남음
+    function monthTitle(t, ma, back) {
+      var s = W / (film ? film.V.w : MT.w), lv = g.t2 == null ? 0 : P(t - g.t2, 1.5, 2.1), gone = lv * lv * lv, i;
+      if (back) { var up = MT.step, a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ss(lv)); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
+      c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
+      [MT.year, window.RMW_ROUTES.LONG[MT.m], 'Recap'].forEach(function (w, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), y = MT.y[i] * s, z = MT.px * s, o = i === 1 ? q : q - gone; if (q >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.fillText(w, i === 1 ? MT.mx * s : MT.x * s + c.measureText(w).actualBoundingBoxLeft, y + o * z * 1.15); c.restore(); });
     }
 
     // 실제 EARTH 지도의 첫 장면과 크기·기울기·방향을 맞춤
     function prepLand() {
       var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
-      var top = y0 / s, VV = { x: V.x, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
+      var top = y0 / s, VV = { x: V.x, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0, ay: o.ay, tall: V.h / V.w >= 1.5 }; // 위아래를 화면 끝까지 넓힌 자리
       g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + ((o.ay || 300) - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
       g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
     }
@@ -112,18 +123,18 @@
       var r = { left: 0, top: 0, width: W, height: H }, s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
       if (e > 0) { el.style.background = 'none'; cv.style.display = 'none'; } // 뒤의 화면이 드러남
       c.save(); c.globalAlpha = ma; c.beginPath(); c.rect(mix(0, r.left, e), mix(0, r.top, e), mix(W, r.width, e), mix(H, V.h * r.width / V.w, e)); c.clip();
-      if (ma >= 1) { c.fillStyle = L.tone === 'white' ? '#fff' : L.tone === 'gray' ? '#3D3D3D' : '#000'; c.fillRect(0, 0, W, H); }
+      if (ma >= 1) { c.fillStyle = BG; c.fillRect(0, 0, W, H); }
       c.drawImage(g.off, x, y - (V.y - VV.y) * s, VV.w * s, VV.h * s);
-      if (wide && e < 1 && L.tone === 'black') { var fw = V.w * s * 0.2; [[x - 1, x + fw], [x + V.w * s + 1, x + V.w * s - fw]].forEach(function (q) { var gr = c.createLinearGradient(q[0], 0, q[1], 0); gr.addColorStop(0, 'rgba(0,0,0,' + (1 - e) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(Math.min(q[0], q[1]) - 1, 0, fw + 2, H); }); } // PC: 지도 양옆이 잘려 보이지 않게
+      if (wide && e < 1) { var fw = V.w * s * 0.2; [[x - 1, x + fw], [x + V.w * s + 1, x + V.w * s - fw]].forEach(function (q) { var gr = c.createLinearGradient(q[0], 0, q[1], 0); gr.addColorStop(0, 'rgba(' + rgb + ',' + (1 - e) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = gr; c.fillRect(Math.min(q[0], q[1]) - 1, 0, fw + 2, H); }); } // PC: 지도 양옆이 잘려 보이지 않게
       var f = P(u, 2.0, 2.45); if (g.full && f > 0) { c.globalAlpha = f; c.drawImage(g.last, x, y, V.w * s, V.h * s); } c.restore();
       if (u > 2.5 && !film) finish(0.12);
     }
     if (!film) { requestAnimationFrame(frame); return g; }
     g.arrive(film.to); g.land = film.land;
     g.draw = function (x, t) { // x: 540 기준 화면
-      var V = film.V, dim = mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = '#000'; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
-      if (t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
-        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : fz[0] * wide(l[0]) + 'px RMEX, sans-serif'; x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
+      var V = film.V, dim = MT ? 1 : mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = BG; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
+      if (!MT && t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = FG; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
+        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : face(l[0]).replace('@', fz[0] * wide(l[0])); x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
       x.restore(); };
     g.close = function () { if (g.dead) return; g.dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
     return g;
@@ -132,7 +143,7 @@
   var api = window.RMW_GLOBE = {
     ok: function () { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, // 움직임 줄이기를 켠 기기에서는 쓰지 않음
     on: function () { return !!run; },
-    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title, o.box, o.cv); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
+    start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title, o.box, o.cv, null, o.tone); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
     arrive: function (o) { if (run) run.arrive(o); },
     land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
     FILM: 6100, // 저장 영상 앞에 붙는 지구본 길이(ms)
