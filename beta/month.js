@@ -1,0 +1,66 @@
+/* 메인 MONTHLY의 월말 결산 디자인 (DROP · GLYPH · EARTH). 그림은 연말 결산 엔진(wrapped/ 폴더)을 month 옵션으로 함께 씀
+   파일이 커서 MONTHLY를 처음 누를 때 받음. index.html의 Lay.mdrop / mglyph / mearth 가 이 파일을 부름 */
+(function () {
+  'use strict';
+  var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
+  function load() {
+    if (going) return going; var W = HERE + 'wrapped/';
+    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), document.fonts.load('40px RMEX', 'JANUARY0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+      .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
+    return going;
+  }
+  // 화면 자리: 540 기준. 릴스는 아래 프로필과 오른쪽 버튼에 가리지 않게 왼쪽 위로 조금 옮김
+  function view(f) { return f.id === 'F' ? { x: 0, y: 0, w: 540, h: 720 } : f.id === 'R' ? { x: 19, y: -98, w: 540, h: 960 } : { x: 0, y: -120, w: 540, h: 960 }; }
+  function sample(recs) { // 기록을 불러오기 전 예시: 코스 모양만 빌려 씀
+    var T = window.RMW_DEMO(2026).data.filter(function (r) { return r.track; }); return recs.map(function (r, i) { return Object.assign({}, r, { ll: T[(i * 7 + 3) % T.length].track }); });
+  }
+  function rows(M, demo) { return (demo ? sample(M.recs) : M.recs).map(function (r) { var ll = r.ll && r.ll.length > 1 ? r.ll : null; return { d: String(r.date).replace(/\./g, '-'), t: r.startTime || '', km: r.km, sec: r.timeSec, elev: r.elevGain || 0, sport: r.type === 'run' ? 'Run' : r.type, ride: false, ll: ll, p: ll ? window.RMW_ROUTES.shape(ll) : null }; }); }
+  function opts(M, o) { // 기록은 이미 사용자 단위(마일이면 마일·피트)로 바뀌어 있음
+    var n = new Date(), hike = M.recs.some(function (r) { return r.type === 'hike'; }), run = M.recs.some(function (r) { return r.type !== 'hike'; });
+    return { u: o.mi ? { d: 1, dl: 'MI', e: 1, el: 'FT' } : { d: 1, dl: 'KM', e: 1, el: 'M' }, noun: hike ? (run ? 'activities' : 'hikes') : 'runs', year: M.y, month: M.m - 1, lastDay: !o.demo && M.y === n.getFullYear() && M.m === n.getMonth() + 1 ? n.getDate() : 0 };
+  }
+  function keyOf(M, o) { var a = 0; M.recs.forEach(function (r) { a = (a * 31 + Math.round(r.km * 1000) + r.timeSec) % 1e9; }); return [M.key, M.recs.length, a, o.mi, o.demo].join('|'); }
+  function inV(c, f, V, fn) { c.save(); c.scale(f.W / 540, f.W / 540); c.translate(-V.x, -V.y); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); fn(); c.restore(); }
+  function plain(c, V, tone, name, msg) { var fg = tone === 'white' ? '#111111' : '#FFFFFF', x = V.x + V.w / 2, y = V.y + V.h / 2; c.fillStyle = BG[tone] || BG.black; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '100px RMEX, sans-serif'; c.font = Math.min(80, 40000 / c.measureText(name).width) + 'px RMEX, sans-serif'; c.fillText(name, x, y); c.font = '700 15px "Space Mono", ui-monospace, monospace'; c.fillText(msg, x, y + 34); }
+
+  // DROP · GLYPH: 화면용과 썸네일용을 따로 두어 서로 다시 그리지 않게 함
+  var made = {};
+  function get(id, M, o, slot) { var k = id + slot, key = keyOf(M, o); if (!made[k] || made[k].key !== key) made[k] = { key: key, A: (id === 'mdrop' ? window.RMW_PLAY : window.RMW_ROUTES)(rows(M, o.demo), opts(M, o)) }; return made[k].A; }
+  function draw(id, c, f, t, M, o) {
+    var V = view(f), tone = BG[o.tone] ? o.tone : 'black';
+    inV(c, f, V, function () {
+      if (!ready) { plain(c, V, tone, M.name, 'LOADING'); return; }
+      if (!M.recs.length) { plain(c, V, tone, M.name, 'NO ACTIVITIES'); return; }
+      if (id === 'mearth') { earthDraw(c, V, t, M, o, tone); return; }
+      var A = get(id, M, o, o.thumb ? 't' : 'v'); A.draw(c, Math.min(1, t / A.ms), V, id === 'mdrop' ? 'drop' : 'sheet', tone);
+    });
+  }
+
+  // EARTH: 고를 때만 지도를 받음. 받는 동안 지구본 → 준비되면 지구본 줌인(6.1초) + 지도(15초)
+  var E = { key: '', fk: '', A: null, film: null, state: '', n: 0 };
+  function atlas(M, o) { var key = keyOf(M, o); if (E.key !== key) { if (E.film) E.film.close(); E = { key: key, fk: '', A: window.RMW_ATLAS(rows(M, o.demo), Object.assign(opts(M, o), { demo: !!o.demo, hide: true, region: -1 })), film: null, state: '', n: E.n + 1 }; } return E.A; }
+  function earthDraw(c, V, t, M, o, tone) {
+    var A = atlas(M, o); if (o.thumb) { if (E.state === 'ok') A.draw(c, 1, V, 'earth', tone); else A.thumb(c, V, tone); return; }
+    if (E.state !== 'ok') { plain(c, V, tone, M.name, E.state === 'fail' ? 'MAP NOT LOADED' : 'LOADING MAP'); return; }
+    var g = E.film ? window.RMW_GLOBE.FILM : 0; if (t < g) E.film.draw(c, t / 1000); else A.draw(c, Math.min(1, (t - g) / A.ms), V, 'earth', tone);
+  }
+  // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
+  function earth(o) {
+    if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
+    var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = [[FULL[o.M.m - 1], ''], ['', o.M.y + ' RECAP']];
+    function stale() { return now !== E || me !== E.n; }
+    E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP' })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
+    A.ready(V, 'earth', function (ok) {
+      if (stale()) return; if (!ok) { G.close(); E.state = 'fail'; tell(o); return; }
+      G.film({ V: V, to: to, title: title, land: { A: A, V: V, tone: o.tone } }).then(function (fl) {
+        if (stale()) { if (fl) fl.close(); return; } if (E.film) E.film.close(); E.film = fl; E.state = 'ok';
+        if (GL) GL.land({ A: A, V: V, tone: o.tone, stage: o.cv }, function () { if (!stale()) tell(o, true); }); else tell(o);
+      });
+    });
+  }
+  function tell(o, landed) { var g = E.film ? window.RMW_GLOBE.FILM : 0; o.ui(E.state, g + 15000, landed ? g : 0, E.A.info()); }
+  function leave() { if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (E.state === 'wait') { E.n++; E.state = ''; E.fk = ''; } }
+
+  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, leave: leave, busy: function () { return E.state !== 'ok'; }, LEN: { mdrop: 8000, mglyph: 8000, mearth: 21100 } };
+})();

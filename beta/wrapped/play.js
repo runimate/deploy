@@ -28,7 +28,7 @@
 
   var SIMS = {};
   window.RMW_PLAY = function (recs, opt) {
-    var MO = opt.month != null, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
+    var MO = opt.month != null, DRAW = MO ? 4.2 : 11, END = MO ? 3.4 : 3.6, TOTAL = START + DRAW + END, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
       .sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, best = null;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
@@ -147,9 +147,9 @@
     }
 
     /* ---------- DROP: 기록 하나가 공 하나, 숫자 위로 쏟아짐 ---------- */
-    var FLOOR = MO ? window.RMW_ROUTES.MART + 3 : 556, FPS = 60; // 월말정산은 달 이름이 바닥이 되어 공이 그 위에 쌓임
+    var fit = MO ? window.RMW_ROUTES.monthFit(opt.month, FULL, u.dl) : null, FLOOR = MO ? fit.mart + 4 : 556, FPS = 60; // 월말정산은 달 이름이 바닥이 되어 공이 그 위에 쌓임
     function newSim(V) {
-      var W = V.w, L = V.x, k = 1, aim = W * (FLOOR - V.y) * (MO ? 0.7 : 0.85), first = {};
+      var W = V.w, L = V.x, k = 1, aim = W * (FLOOR - V.y) * (MO ? (V.y < -50 ? 0.7 : 0.58) : 0.85), first = {};
       if (!MO) runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); // 그 달의 첫 공에는 월 이름
       function size(r) { var R = cl(k, 6, W * 0.17); return r === best ? cl(R * 3.6, 100, MO ? 112 : 124) : r !== best && first[r.m] === r.i ? Math.max(23, R * 1.35) : R * (0.95 + 0.1 * rnd(r.i + 0.17)); } // 모두 같은 크기(기둥처럼 쌓이지 않게 ±5%만 흔듦), 월 이름 공만 조금 크게, 마지막에 떨어지는 가장 긴 기록은 아주 크게
       for (var q = 0; q < 14; q++) { var A = 0; runs.forEach(function (r) { A += Math.PI * Math.pow(size(r), 2); }); k *= Math.sqrt(aim / A); } // 기록 수에 맞춰 화면을 꽉 채우는 크기
@@ -247,9 +247,9 @@
       if (style !== 'burst' && V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); // DROP의 글자는 모두 공 뒤에 깔림
       if (style === 'burst') { o = burst(c, t, V, FG, BG, light); if (o) head = o; }
       else { o = drop(c, t, V, FG, BG, light); if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; hide = o.hide || 0; kmA = o.km; dy = o.dy || 0; }
-      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6);
+      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6, fit);
       c.globalAlpha = 1; if (style === 'burst') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
-      var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
+      var KM = 0.27; c.font = ex(100); var px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
       if (MO) { c.font = ex(px); c.textAlign = 'left'; if (30 + c.measureText(FULL).width + px * 0.09 + c.measureText(u.dl).width * KM < 440) text(c, String(opt.year), 508, 652, mo(17), FG, 'right'); } // 위쪽은 공이 덮으니 연도는 숫자 줄 오른쪽에
       if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, ex(px * 0.4), FG, 'right'); }

@@ -48,13 +48,18 @@
     var x = 32, gap = (476 - sum) / (list.length - 1); list.forEach(function (s, i) { text(c, s, x, 692, mo(px), color); x += w[i] + gap; });
   }
 
-  // 월말정산: 세 글자 달 이름을 거리 숫자 바로 위에 폭 가득. 언제나 맨 앞이라 공·스티커·코스에 가려지지 않음 (제이에스: 달 이름이 크게 잘 보여야 함)
-  var MART = 405; // 월말정산에서 그림이 쓰는 자리의 아래 끝
-  function monthName(c, m, color, dy) { c.font = ex(100); c.textAlign = 'left'; var q = c.measureText(MON[m]), w = q.actualBoundingBoxLeft + q.actualBoundingBoxRight, h = q.actualBoundingBoxAscent, px = 100 * Math.min(476 / w, 126 / h); c.globalAlpha = 1; text(c, MON[m], 32 + q.actualBoundingBoxLeft * px / 100, 548 + (dy || 0), ex(px), color); }
+  // 월말 결산: 달 이름을 풀네임(DECEMBER)으로 거리 숫자 바로 위에 폭 가득. 긴 달 이름은 글자가 작아지니 숫자도 같은 크기로 맞추고, 남는 자리는 그림이 씀
+  var LONG = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'], FIT = {}, fc = null;
+  function monthFit(m, total, unit) { // RMEX 글꼴을 불러온 뒤에 불러야 함 → { px, x, base: 달 이름, npx: 숫자, mart: 그림 자리의 아래 끝 }
+    var id = m + total + unit; if (FIT[id]) return FIT[id]; fc = fc || document.createElement('canvas').getContext('2d'); fc.font = ex(100); fc.textAlign = 'left';
+    var q = fc.measureText(LONG[m]), w = q.actualBoundingBoxLeft + q.actualBoundingBoxRight, h = q.actualBoundingBoxAscent, px = 100 * Math.min(476 / w, 122 / h), need = (fc.measureText(total).width + fc.measureText(unit).width * 0.27) / 100 + 0.09, npx = Math.min(118, px, 476 / need), base = 652 - h * npx / 100 - 20;
+    return (FIT[id] = { px: px, x: 32 + q.actualBoundingBoxLeft * px / 100, base: base, npx: npx, mart: Math.round(base - h * px / 100 - 18) });
+  }
+  function monthName(c, m, color, dy, fit) { c.globalAlpha = 1; text(c, LONG[m], fit.x, fit.base + (dy || 0), ex(fit.px), color); }
   function monthRange(opt) { return MON[opt.month] + ' 1 \u2013 ' + (opt.lastDay || new Date(opt.year, opt.month + 1, 0).getDate()); }
 
   window.RMW_ROUTES = function (recs, opt) {
-    var MO = opt.month != null;
+    var MO = opt.month != null, DRAW = MO ? 4.8 : 11, END = MO ? 2.8 : 3.6, TOTAL = START + DRAW + END; // 월말 결산은 8초
     var u = opt.u, runs = recs.map(function (r) {
       return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, p: r.p || shape(r.ll) };
     }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
@@ -69,7 +74,7 @@
       if (r.p) { geo.push(r); perM[r.m]++; }
     });
     var G = geo.length, best = geo.reduce(function (a, b) { return !a || b.km > a.km ? b : a; }, null);
-    var range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
+    var fit = MO ? monthFit(opt.month, n0(runs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     var layers = {}, key = '', done = 0, last = -1;
 
     function layer(id, w, h) {
@@ -221,7 +226,7 @@
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0;
       var kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0;
       var g = 0; while (g < G && geo[g].at <= t) g++;
-      var CX = 270, CY = MO ? 236 : 306, D = MO ? 336 : 478, e = t - START - DRAW, headR = i ? MON[r.m] + (MO ? ' ' + r.day : '') : '', headC = FG;
+      var CX = 270, CY = MO ? fit.mart / 2 + 33 : 306, D = MO ? 336 : 478, e = t - START - DRAW, headR = i ? MON[r.m] + (MO ? ' ' + r.day : '') : '', headC = FG;
       var fade = function (q) { return Math.pow(1 - cl((q - 1) * LIVE / COOL), 2); };
       var aAll = cl(0.27 * Math.sqrt(186 / Math.max(1, G)), light ? 0.13 : 0.1, 0.9);
       var j, q, l;
@@ -240,11 +245,11 @@
         headR = e > 1.6 && best ? bestText() : ''; if (headR) headC = OR;
       } else if (style === 'sheet' && MO) {
         // 월말정산 GLYPH: 달력. 뛴 날 자리에 그날의 코스가 글자처럼 놓임 (일요일부터)
-        var dn = new Date(opt.year, opt.month + 1, 0).getDate(), d0 = new Date(opt.year, opt.month, 1).getDay(), wk = Math.ceil((d0 + dn) / 7), cw = 476 / 7, ch = 332 / wk, gs = Math.min(cw, ch) - 4;
+        var dn = new Date(opt.year, opt.month + 1, 0).getDate(), d0 = new Date(opt.year, opt.month, 1).getDay(), wk = Math.ceil((d0 + dn) / 7), cw = 476 / 7, ch = (fit.mart - 73) / wk, gs = Math.min(cw, ch) - 4;
         var slot = function (d) { var n = d0 + d - 1; return [32 + cw * (n % 7 + 0.5), 70 + ch * (Math.floor(n / 7) + 0.5)]; };
         var gz = function (r) { return gs * (0.78 + 0.22 * Math.sqrt(r.ride ? cl((r.km - 15) / 85) : cl((r.km - 4) / 22))); }, ran = {}; runs.forEach(function (r) { if (r.at <= t) ran[r.day] = r.p ? 2 : ran[r.day] || 1; });
         while (done < G && geo[done].at + LIVE <= t) { q = geo[done]; var b2 = slot(q.day); ink(layer('all', 540, 640), q, b2[0], b2[1], gz(q), q === best ? OR : FG, 1, 1.9); done++; }
-        for (var dd = 1; dd <= dn; dd++) { var s2 = slot(dd); if (ran[dd] === 2) continue; c.globalAlpha = ran[dd] ? 1 : 0.32; text(c, String(dd), s2[0], s2[1] + 4.5, mo(13), FG, 'center'); } c.globalAlpha = 1; // 안 뛴 날은 옅은 날짜, 코스 없는 기록은 진한 날짜
+        for (var dd = 1; dd <= dn; dd++) { var s2 = slot(dd); if (ran[dd] === 2) continue; if (ran[dd]) { c.globalAlpha = 1; var kd = runs.reduce(function (a, r) { return a + (r.day === dd && r.at <= t ? r.km : 0); }, 0); text(c, (kd * u.d).toFixed(1), s2[0], s2[1] + 6, ex(17), FG, 'center'); continue; } c.globalAlpha = 0.32; text(c, String(dd), s2[0], s2[1] + 4.5, mo(13), FG, 'center'); } c.globalAlpha = 1; // 안 뛴 날은 옅은 날짜, 코스 없는 기록은 거리
         if (layers.all) c.drawImage(layers.all.canvas, 0, 0, 540, 640);
         for (j = 0; j < g; j++) { q = (t - geo[j].at) / LIVE; if (q < 1 + COOL / LIVE) { var d2 = slot(geo[j].day); glow(c, geo[j], d2[0], d2[1], gz(geo[j]) * (q < 1 ? 1 + 1.4 * (1 - eo(q)) : 1), q < 1 ? eo(q * 1.3) : 1, q < 1 ? 1 : fade(q), 2.2, light); } }
         headR = i < N ? (i ? MON[r.m] + ' ' + r.day : '') : range;
@@ -270,10 +275,10 @@
       }
 
       // 글자
-      c.globalAlpha = 1; if (MO) monthName(c, opt.month, FG);
+      c.globalAlpha = 1; if (MO) monthName(c, opt.month, FG, 0, fit);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, headR, 508, 45, mo(17), headC, 'right');
       var full = n0(km * u.d), px = 118, KM = 0.27, need; // 숫자 + 단위가 476 안에 들어오게
-      c.font = ex(100); need = (c.measureText(full).width + c.measureText(u.dl).width * KM) / 100 + 0.09; px = Math.min(118, 476 / need);
+      c.font = ex(100); need = (c.measureText(full).width + c.measureText(u.dl).width * KM) / 100 + 0.09; px = MO ? fit.npx : Math.min(118, 476 / need);
       var s = n0(kmN * u.d); text(c, s, 30, 652, ex(px), FG);
       // 단위는 숫자가 다 올라간 뒤에 스며들듯 나타남
       var ka = N ? cl((t - runs[N - 1].at - 0.4) / 0.7) : 1;
@@ -283,5 +288,5 @@
     function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl; }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
-  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.monthName = monthName; window.RMW_ROUTES.monthRange = monthRange; window.RMW_ROUTES.MART = MART; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
+  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.monthName = monthName; window.RMW_ROUTES.monthRange = monthRange; window.RMW_ROUTES.monthFit = monthFit; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
 })();

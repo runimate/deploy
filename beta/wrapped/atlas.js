@@ -259,7 +259,7 @@
 
   /* ---------- 한 해 기록 → 화면 ---------- */
   window.RMW_ATLAS = function (recs, opt) {
-    var MO = opt.month != null, AY = MO ? 222 : 300, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+    var MO = opt.month != null, fit = MO ? window.RMW_ROUTES.monthFit(opt.month, n0(recs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, AY = MO ? 222 + (fit.mart - 405) / 2 : 300, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, sc = null, seg = null, cam = null, hero = null, key = '', info = null, fail = '', legs = [], L0 = 0, L1 = 1, G1 = 1, last = true, tour = false;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
     function inv(y) { var a = 0, b = 1; for (var i = 0; i < 24; i++) { var m = (a + b) / 2; if (warp(m) < y) a = m; else b = m; } return a; }
@@ -343,7 +343,7 @@
         var veil = tour ? Math.max(K ? 1 - cl((t - L0) / 0.35) : 0, last ? 0 : cl((t - L1 + 0.3) / 0.3)) : 0; c.globalAlpha = 1; if (veil > 0) { c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); c.globalAlpha = 1; }
       } else flat(c, V, t, FG);
       // 글자 자리는 배경색으로 부드럽게 비움
-      var ga = MO ? 315 : 455, g1 = c.createLinearGradient(0, ga, 0, MO ? 428 : 590); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
+      var ga = MO ? fit.mart - 90 : 455, g1 = c.createLinearGradient(0, ga, 0, MO ? fit.mart + 23 : 590); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
       var g2 = c.createLinearGradient(0, V.y, 0, 110); g2.addColorStop(0, BG); g2.addColorStop(1, BG + '00'); c.fillStyle = g2; c.fillRect(V.x, V.y, V.w, 110 - V.y);
       while (i < N && runs[i].at <= t) i++; var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0, e = cl((t - START - DR + 0.1) / 0.6);
       return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG };
@@ -355,9 +355,9 @@
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
       var full = n0(km * u.d), num = n0(km * u.d === 0 ? 0 : s.km * u.d), px = 118, FG = s.FG; if (s.e >= 1 || s.i >= N && s.t > START + DR) num = full;
       var ar = legs[s.K].area, nm = ar && ar.en ? ar.en.slice(0, 13) : '', fin = hero && last && s.t > (tour ? L0 + 0.35 : START + DR + 0.6), hd = fin ? (nm && (tour || pickd >= 0) ? nm + ' \u00B7 ' : hero.km >= most - 0.01 ? 'LONGEST ' : '') + MON[hero.m] + ' ' + hero.day + ' \u00B7 ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl : s.i && s.i < N ? (nm && pickd >= 0 ? nm + ' \u00B7 ' : '') + MON[s.r.m] + ' ' + s.r.day : range;
-      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG);
+      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, 0, fit);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, hd, 508, 45, mo(17), fin ? ORC : FG, 'right');
-      c.font = ex(100); px = Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * 0.27) / 100 + 0.09)); text(c, num, 30, 652, ex(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; }
+      c.font = ex(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * 0.27) / 100 + 0.09)); text(c, num, 30, 652, ex(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
       if (sc) { c.globalAlpha = 0.6; text(c, CREDIT, 32, 709, '400 7.5px "Space Mono", ui-monospace, monospace', FG); c.globalAlpha = 1; }
     }

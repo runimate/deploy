@@ -24,7 +24,7 @@
   }
 
   window.RMW_NEXT = function (recs, opt) {
-    var MO = opt.month != null, FLR = MO ? window.RMW_ROUTES.MART : 552, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
+    var MO = opt.month != null, FLR = MO ? 405 : 552, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
       .sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, best = null;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
@@ -109,7 +109,6 @@
       var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] + (MO ? ' ' + r.day : '') : '', FG], hide = 0, kmA = null, dy = 0, o;
       if (style === 'sticker') { if (V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); if (!MO) bigYear(c, V, FG); } // 글자는 모두 스티커 뒤에 깔림
       o = ({ sticker: stickers })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
-      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6);
       c.globalAlpha = 1; if (style !== 'sticker') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
       var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
