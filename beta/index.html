@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
+@font-face{font-family:'RMSerif';src:url('../fonts/iserif.woff2') format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:'RMSerif';src:url('../fonts/iserif-italic.woff2') format('woff2');font-weight:400;font-style:italic;font-display:block}
 @font-face{font-family:'RMAnton';src:url('../fonts/Anton.woff2') format('woff2');font-weight:400;font-display:block}
 @font-face{font-family:'RMMarker';src:url('../fonts/Marker.woff2') format('woff2');font-weight:400;font-display:block}
 @font-face{font-family:'RMHelv';src:url('../fonts/heros-bold.woff2') format('woff2');font-weight:700;font-display:block}
@@ -622,9 +624,9 @@ body.feLock .overlay{z-index:950}
 })();
 </script>
 <script src="/login.js"></script>
-<script src="kaleido.js"></script>
+<script src="kaleido.js?v=2"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=2"></script>
+<script src="month.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -660,7 +662,7 @@ body.feLock .overlay{z-index:950}
   //   { id: 'routeelev', name: 'ROUTE', map: true, trailOnly: true },
   var LAYOUTS = [
     { id: 'board', name: 'BOARD', gfx: true, cut: true, tag: 'NEW' }, // 맨 앞, 처음 들어오면 기본 선택
-    { id: 'kaleido', name: 'KALEIDO', gfx: true, map: true }, // 베타 테스트
+    { id: 'kaleido', name: 'KALEIDO', gfx: true, map: true, tag: 'NEW' },
     // 컷아웃 레이아웃 (베타 테스트) — 맨 앞
     { id: 'cTicker', name: 'TICKER', cut: true },
     { id: 'cBehind', name: 'EXTENDED', cut: true },
@@ -2049,15 +2051,15 @@ body.feLock .overlay{z-index:950}
     });
   }
 
-  var MLAYOUTS = [
-    { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' }, // 월말 결산: 맨 앞, 처음 들어오면 기본 선택
-    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
-    { id: 'mglyph', name: 'GLYPH', gfx: true, tag: 'NEW' },
+  var MLAYOUTS = [ // 순서: 제이에스 결정 (STICKER, EARTH, GLYPH, RECEIPT, CALENDAR). 맨 앞이 처음 들어오면 기본 선택
+    { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' },
     { id: 'mearth', name: 'EARTH', gfx: true, tag: 'NEW', map: true },
-    { id: 'mcal', name: 'CALENDAR' },
-    { id: 'mbento', name: 'BENTO' },
+    { id: 'mglyph', name: 'GLYPH', gfx: true, tag: 'NEW' },
     { id: 'mreceipt', name: 'RECEIPT' },
+    { id: 'mcal', name: 'CALENDAR' },
+    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
     { id: 'mbold', name: 'BOLD' },
+    { id: 'mbento', name: 'BENTO' },
     { id: 'mmag', name: 'MAGAZINE' },
     { id: 'macg', name: 'ACG', acg: true }
   ];
@@ -2835,7 +2837,7 @@ body.feLock .overlay{z-index:950}
     var t;
     if (exporting) t = exportT0 ? now - exportT0 : 0;
     else {
-      t = (now - t0) % CLIP;
+      t = Math.max(0, now - t0) % CLIP;
       var n = Math.floor((now - t0) / CLIP);
       if (n !== lastLoop) { lastLoop = n; if (media && media.type === 'video') { try { media.el.currentTime = trimStart; media.el.play().catch(function () {}); } catch (e) {} } }
       if (media && media.type === 'video' && media.el.currentTime > trimStart + CLIP / 1000 - 0.05) { try { media.el.currentTime = trimStart; } catch (e) {} }

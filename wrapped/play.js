@@ -28,7 +28,7 @@
 
   var SIMS = {};
   window.RMW_PLAY = function (recs, opt) {
-    var MO = opt.month != null, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
+    var MO = opt.month != null, DRAW = MO ? 4.2 : 11, END = MO ? 3.4 : 3.6, TOTAL = START + DRAW + END, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
       .sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, best = null;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
@@ -147,41 +147,47 @@
     }
 
     /* ---------- DROP: 기록 하나가 공 하나, 숫자 위로 쏟아짐 ---------- */
-    var FLOOR = MO ? window.RMW_ROUTES.MART + 3 : 556, FPS = 60; // 월말정산은 달 이름이 바닥이 되어 공이 그 위에 쌓임
+    var fit = MO ? window.RMW_ROUTES.monthFit(opt.month, FULL, u.dl) : null, FLOOR = MO ? fit.mart + 4 : 556, FPS = 60; // 월말정산은 달 이름이 바닥이 되어 공이 그 위에 쌓임
     function newSim(V) {
-      var W = V.w, L = V.x, k = 1, aim = W * (FLOOR - V.y) * (MO ? 0.7 : 0.85), first = {};
+      var W = V.w, L = V.x, k = 1, aim = W * (FLOOR - V.y) * (MO ? (V.y < -50 ? 0.7 : 0.58) : 0.85), first = {};
       if (!MO) runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); // 그 달의 첫 공에는 월 이름
       function size(r) { var R = cl(k, 6, W * 0.17); return r === best ? cl(R * 3.6, 100, MO ? 112 : 124) : r !== best && first[r.m] === r.i ? Math.max(23, R * 1.35) : R * (0.95 + 0.1 * rnd(r.i + 0.17)); } // 모두 같은 크기(기둥처럼 쌓이지 않게 ±5%만 흔듦), 월 이름 공만 조금 크게, 마지막에 떨어지는 가장 긴 기록은 아주 크게
       for (var q = 0; q < 14; q++) { var A = 0; runs.forEach(function (r) { A += Math.PI * Math.pow(size(r), 2); }); k *= Math.sqrt(aim / A); } // 기록 수에 맞춰 화면을 꽉 채우는 크기
       var B = runs.map(function (r, j) { return { r: r, R: size(r), tag: r !== best && first[r.m] === r.i, at: r === best ? START + DRAW + 0.1 : r.at, x: 0, y: 0, vx: 0, vy: 0, a: rnd(j) * TAU, on: false }; });
-      return { top: V.y, V: V.x + ',' + V.w, B: B, L: L, W: W, f: [], hit: -1, hitF: 1e9 };
+      return { top: V.y, V: V.x + ',' + V.w, B: B, L: L, W: W, f: [], q: [], hit: -1, hitF: 1e9 };
     }
     function top0(S) { return S.top; }
     function step(S, n) { // 1/60초 한 번. 항상 같은 순서로 계산해서 미리보기와 저장 영상이 똑같음
       var B = S.B, t = n / FPS, many = B.length > 320, sub = many ? 3 : 4, passes = many ? 2 : 3, h = 1 / FPS / sub, G = 1500, max = 0, on = [], i;
       B.forEach(function (b, j) { if (!b.on && t >= b.at) { b.on = true; b.x = b.r.i === best.i ? S.L + S.W * 0.5 : S.L + b.R + (S.W - 2 * b.R) * (0.07 + 0.86 * ((j * 0.618034 + 0.22 * rnd(j)) % 1)); b.y = top0(S) - b.R - 30 - 60 * rnd(j + 0.4); b.vy = b.r.i === best.i ? 900 : 260; b.vx = 160 * (rnd(j + 0.8) - 0.5); } if (b.on) on.push(b); });
       var rs = on.map(function (b) { return b.R; }).sort(function (a, b) { return a - b; }); max = rs.length ? rs[Math.floor((rs.length - 1) * 0.85)] : 1; on.forEach(function (b) { b.big = b.R > max; }); // 유난히 큰 공 15%는 모두와 비교하고, 나머지는 가까운 것끼리만
+      // 월말 결산: 부딪히면 튕기고(되튐), 살짝 눌렸다 펴짐. 아주 느린 부딪힘은 무시해서 쌓인 뒤에는 가만히 있음
+      var first = false, E = 0.52, hits = [];
+      function press(b, v) { if (v > 140) b.sv = Math.min(5.5, (b.sv || 0) + v * 0.0042); }
+      function bounce(b, o, dx, dy, kb) { var v = (b.pvx - o.pvx) * dx + (b.pvy - o.pvy) * dy; if (v < 90) return; hits.push([b, o, dx, dy, kb, v]); press(b, v * kb); press(o, v * (1 - kb)); }
       function hit(b, o) {
         var dx = o.x - b.x, dy = o.y - b.y, rr = b.R + o.R, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) return;
         var d = Math.sqrt(d2) || 0.01, mb = b.R * b.R * (b.r.i === best.i ? 3.5 : 1), mm = o.R * o.R * (o.r.i === best.i ? 3.5 : 1), pen = (rr - d) * 0.85, kb = mm / (mb + mm); dx /= d; dy /= d; b.x -= dx * pen * kb; b.y -= dy * pen * kb; o.x += dx * pen * (1 - kb); o.y += dy * pen * (1 - kb);
+        if (MO && first) bounce(b, o, dx, dy, kb);
         if (S.hit < 0 && (b.r.i === best.i || o.r.i === best.i)) S.hit = n;
       }
       for (var s = 0; s < sub; s++) {
-        on.forEach(function (b) { b.vy += G * h; b.ox = b.x; b.oy = b.y; b.x += b.vx * h; b.y += b.vy * h; });
+        on.forEach(function (b) { b.vy += G * h; b.pvx = b.vx; b.pvy = b.vy; b.up = 0; b.ox = b.x; b.oy = b.y; b.x += b.vx * h; b.y += b.vy * h; });
         var cs = max * 2 + 1, GW = Math.ceil(S.W / cs) + 4, grid = [], top = 1e9; on.forEach(function (b) { top = Math.min(top, b.y); }); var gx0 = Math.floor(S.L / cs) - 1, gy0 = Math.floor(top / cs) - 1;
         on.forEach(function (b, id) { var key = (Math.floor(b.y / cs) - gy0) * GW + cl(Math.floor(b.x / cs) - gx0, 1, GW - 2); b.key = key; if (!b.big) (grid[key] = grid[key] || []).push(id); });
-        for (var pass = 0; pass < passes; pass++) {
+        for (var pass = 0; pass < passes; pass++) { first = pass === 0;
           for (i = 0; i < on.length; i++) {
             var b = on[i];
             if (b.big) { for (var y = 0; y < on.length; y++) if (y !== i && (!on[y].big || y > i)) hit(b, on[y]); }
             else for (var ax = -1; ax < 2; ax++) for (var ay = -1; ay < 2; ay++) { var g = grid[b.key + ax + ay * GW]; if (g) for (var z = 0; z < g.length; z++) if (g[z] > i) hit(b, on[g[z]]); }
-            if (b.x < S.L + b.R) b.x = S.L + b.R; if (b.x > S.L + S.W - b.R) b.x = S.L + S.W - b.R; if (b.y > FLOOR - b.R) { b.y = FLOOR - b.R; if (S.hit < 0 && b.r.i === best.i) S.hit = n; }
+            if (b.x < S.L + b.R) b.x = S.L + b.R; if (b.x > S.L + S.W - b.R) b.x = S.L + S.W - b.R; if (b.y > FLOOR - b.R) { b.y = FLOOR - b.R; if (MO && first && b.pvy > 90) { b.up = b.pvy * E; press(b, b.pvy); } if (S.hit < 0 && b.r.i === best.i) S.hit = n; }
           }
         }
-        on.forEach(function (b) { b.vx = (b.x - b.ox) / h * 0.9985; b.vy = (b.y - b.oy) / h * 0.9985; var v = Math.hypot(b.vx, b.vy); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; } if (v < 9) { b.vx *= 0.8; b.vy *= 0.8; } b.a += (b.x - b.ox) / b.R; });
+        on.forEach(function (b) { b.vx = (b.x - b.ox) / h * 0.9985; b.vy = (b.y - b.oy) / h * 0.9985; if (b.up) b.vy = -b.up; var v = Math.hypot(b.vx, b.vy); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; } if (v < 9) { b.vx *= 0.8; b.vy *= 0.8; } b.a += (b.x - b.ox) / b.R; });
+        hits.forEach(function (q) { var b = q[0], o = q[1], vr = (b.vx - o.vx) * q[2] + (b.vy - o.vy) * q[3], j = vr + E * q[5]; if (j <= 0) return; b.vx -= q[2] * j * q[4]; b.vy -= q[3] * j * q[4]; o.vx += q[2] * j * (1 - q[4]); o.vy += q[3] * j * (1 - q[4]); }); hits.length = 0; // 되튐: 부딪히기 전 속도의 절반쯤으로 서로 멀어짐
       }
       if (S.hit === n && S.hitF > n) { S.hitF = n; on.forEach(function (b, j) { if (b.r.i === best.i) { b.vy = 420; return; } var q = 1 - cl(Math.abs(b.x - (S.L + S.W / 2)) / S.W); b.vy -= 260 + 900 * q * (0.35 + rnd(j + 0.33)); b.vx += (b.x - S.L - S.W / 2) * 1.1 * rnd(j + 0.6); }); }
-      var out = new Float32Array(B.length * 3); B.forEach(function (b, j) { out[j * 3] = b.on ? b.x : NaN; out[j * 3 + 1] = b.y; out[j * 3 + 2] = b.a; }); S.f[n] = out;
+      if (MO) { var sq = new Float32Array(B.length); B.forEach(function (b, j) { for (var k = 0; k < 4; k++) { b.sv = (b.sv || 0) + (-900 * (b.sq || 0) - 13 * (b.sv || 0)) / 240; b.sq = (b.sq || 0) + b.sv / 240; } sq[j] = b.sq; }); S.q[n] = sq; } var out = new Float32Array(B.length * 3); B.forEach(function (b, j) { out[j * 3] = b.on ? b.x : NaN; out[j * 3 + 1] = b.y; out[j * 3 + 2] = b.a; }); S.f[n] = out;
     }
     function simFor(V) {
       var id = (MO ? 'mo' + opt.month : 'month') + V.y + ',' + V.w + '|' + N + '|' + km + '|' + sec; // 썸네일·미리보기·저장이 같은 계산을 나눠 씀
@@ -204,7 +210,7 @@
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(0, shake); c.lineJoin = c.lineCap = 'round';
       sim.B.forEach(function (b, j) {
         var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r.i === best.i; // 트레일·하이킹·자전거는 어두운 공
-        c.save(); c.translate(x, y); var tint = MONTH[MO ? (b.r.i * 5 + opt.month) % 12 : b.r.m], line = hero || dark(tint) ? '#FFFFFF' : '#111111'; c.fillStyle = hero ? OR : tint; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
+        c.save(); c.translate(x, y); if (MO && sim.q[n]) { var sq = cl(sim.q[n][j], -0.13, 0.16); c.translate(0, b.R); c.scale(1 + sq * 0.8, 1 - sq); c.translate(0, -b.R); } var tint = MONTH[MO ? (b.r.i * 5 + opt.month) % 12 : b.r.m], line = hero || dark(tint) ? '#FFFFFF' : '#111111'; c.fillStyle = hero ? OR : tint; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
         c.rotate(F[j * 3 + 2]); if (b.tag) { c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); c.font = ex(100); var f = b.R * 1.62 / (c.measureText(MON[b.r.m]).width / 100); text(c, MON[b.r.m], 0, f * 0.36, ex(f), line, 'center'); c.restore(); return; }
         if (hero) { // 마지막 큰 공: 날짜 · 코스 · 거리 · KM. 경로가 없으면 거리를 크게
           c.rotate(-F[j * 3 + 2] + 0.2 * Math.sin(F[j * 3 + 2])); var R = b.R, hp = b.r.p, hk = (b.r.km * u.d).toFixed(1), base = R * (hp ? 0.52 : 0.16); c.font = ex(100); var hf = Math.min(R * (hp ? 0.32 : 0.5), R * (hp ? 1.2 : 1.5) / (c.measureText(hk).width / 100));
@@ -247,9 +253,9 @@
       if (style !== 'burst' && V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); // DROP의 글자는 모두 공 뒤에 깔림
       if (style === 'burst') { o = burst(c, t, V, FG, BG, light); if (o) head = o; }
       else { o = drop(c, t, V, FG, BG, light); if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; hide = o.hide || 0; kmA = o.km; dy = o.dy || 0; }
-      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6);
+      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6, fit);
       c.globalAlpha = 1; if (style === 'burst') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
-      var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
+      var KM = 0.27; c.font = ex(100); var px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
       if (MO) { c.font = ex(px); c.textAlign = 'left'; if (30 + c.measureText(FULL).width + px * 0.09 + c.measureText(u.dl).width * KM < 440) text(c, String(opt.year), 508, 652, mo(17), FG, 'right'); } // 위쪽은 공이 덮으니 연도는 숫자 줄 오른쪽에
       if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, ex(px * 0.4), FG, 'right'); }

@@ -10,8 +10,9 @@
   function io(x) { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function sm(x) { x = cl(x); return x * x * (3 - 2 * x); }
   function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-  function mo(px) { return '700 ' + px + 'px "Space Mono", ui-monospace, monospace'; }
-  function ex(px) { return px + 'px RMEX, RMHelv, Arial, sans-serif'; }
+  // PULSE TO BEAT의 RIPPLE과 같은 글꼴: 큰 숫자는 Instrument Serif 이탤릭, 작은 정보는 Heros
+  function mo(px) { return '400 ' + px + 'px RMHelv, Arial, sans-serif'; }
+  function ex(px) { return 'italic ' + px + 'px RMSerif, Georgia, serif'; }
   function text(c, s, x, y, font, color, al) { c.font = font; c.fillStyle = color; c.textAlign = al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function hms(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + two(m) : m) + ':' + two(s % 60); }
@@ -85,8 +86,8 @@
       function foot(y) { c.font = mo(14); var w = st.map(function (s) { return c.measureText(s).width; }), gap = (476 - w.reduce(function (a, b) { return a + b; }, 0)) / 3, x = 32; st.forEach(function (s, i) { text(c, s, x, y, mo(14), FG); x += w[i] + gap; }); }
       c.save(); if (UP) { c.translate(32, 722 - UP); c.scale(TK, TK); c.translate(-32, -722); }
       if (tall) text(c, day, 32, 722, mo(14), FG); else text(c, day, 32, 45, mo(17), FG); // 9:16은 무늬가 맨 위까지 차서 날짜를 아래로
-      c.font = ex(100); var need = (c.measureText(full).width + c.measureText(U.dl).width * 0.27) / 100 + 0.09, px = Math.min(118, 476 / need); text(c, km, 30, 652, ex(px), FG);
-      if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(km).width + px * 0.09; c.globalAlpha = ka; text(c, U.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; } foot(692); c.restore();
+      c.font = ex(100); var need = (c.measureText(full).width + c.measureText(U.dl).width * 0.34) / 100 + 0.1, px = Math.min(168, 464 / need); c.font = ex(px); c.textAlign = 'left'; var nx = 32 + Math.max.apply(null, '0123456789'.split('').map(function (q) { return c.measureText(q).actualBoundingBoxLeft; })); text(c, km, nx, 652, ex(px), FG); // 이탤릭 꼬리가 왼쪽 여백을 넘지 않게
+      if (ka > 0) { c.font = ex(px); var kx = nx + c.measureText(km).width + px * 0.1; c.globalAlpha = ka; text(c, U.dl, kx, 652, ex(px * 0.34), FG); c.globalAlpha = 1; } foot(692); c.restore();
     }
     return { draw: draw, ms: TOTAL * 1000 };
   };

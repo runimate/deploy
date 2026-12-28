@@ -30,7 +30,7 @@
   var made = {};
   function get(id, M, o, slot) { var k = id + slot, key = keyOf(M, o); if (!made[k] || made[k].key !== key) made[k] = { key: key, A: (id === 'mdrop' ? window.RMW_PLAY : window.RMW_ROUTES)(rows(M, o.demo), opts(M, o)) }; return made[k].A; }
   function draw(id, c, f, t, M, o) {
-    var V = view(f), tone = BG[o.tone] ? o.tone : 'black';
+    var V = view(f), tone = BG[o.tone] ? o.tone : 'black'; t = Math.max(0, t || 0); // 막 바꾼 순간에는 시간이 0보다 살짝 작을 수 있음
     inV(c, f, V, function () {
       if (!ready) { plain(c, V, tone, M.name, 'LOADING'); return; }
       if (!M.recs.length) { plain(c, V, tone, M.name, 'NO ACTIVITIES'); return; }

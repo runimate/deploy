@@ -27,9 +27,10 @@
   // 제목: 글자가 아래에서 올라왔다가 위로 사라짐. 떠 있는 동안 지구본은 살짝 어두워짐
   var TS = 0.45, TE = 2.7; // 나타나는 때, 사라지기 시작하는 때(초)
   var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:700 calc(var(--w)*.064)/1.3 "Space Mono",ui-monospace,monospace}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 calc(var(--w)*.17)/1.05 RMEX,sans-serif}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
+  function wide(s) { if (!s) return 1; var x = document.createElement('canvas').getContext('2d'); x.font = '100px RMEX, sans-serif'; return Math.min(1, 0.88 / 0.17 / (x.measureText(s).width / 100)); } // 긴 달 이름이 화면을 넘지 않게
   function titleOn(el, T) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
     var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt';
-    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
+    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; var bk = wide(l[0]); if (bk < 1) b.style.fontSize = 'calc(var(--w)*' + (0.17 * bk).toFixed(4) + ')'; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
     el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
     setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
   }
@@ -100,14 +101,14 @@
     // 실제 EARTH 지도의 첫 장면과 크기·기울기·방향을 맞춤
     function prepLand() {
       var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
-      var top = y0 / s, VV = { x: 0, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
+      var top = y0 / s, VV = { x: V.x, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
       g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + ((o.ay || 300) - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
       g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
     }
     function landing(u, kk, ma, pit) {
       var L = g.land, S = g.S, V = L.V, VV = S.VV, oc = g.off.getContext('2d'), e = io(P(u, 2.35, 3.15)), done = kk <= 1.0005;
       if (film && kk > 1.0005) g.full = false; // 앞으로 되감으면 다시 그림
-      if (!g.full) { oc.setTransform(2, 0, 0, 2, 0, -VV.y * 2); L.A.intro(oc, VV, L.tone, kk, PI / 2 - pit, false); if (done) { g.full = true; var lc = g.last.getContext('2d'); lc.setTransform(2, 0, 0, 2, 0, -V.y * 2); L.A.intro(lc, V, L.tone, 1, PI / 2 - pit, true); } }
+      if (!g.full) { oc.setTransform(2, 0, 0, 2, -VV.x * 2, -VV.y * 2); L.A.intro(oc, VV, L.tone, kk, PI / 2 - pit, false); if (done) { g.full = true; var lc = g.last.getContext('2d'); lc.setTransform(2, 0, 0, 2, -V.x * 2, -V.y * 2); L.A.intro(lc, V, L.tone, 1, PI / 2 - pit, true); } }
       var r = { left: 0, top: 0, width: W, height: H }, s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
       if (e > 0) { el.style.background = 'none'; cv.style.display = 'none'; } // 뒤의 화면이 드러남
       c.save(); c.globalAlpha = ma; c.beginPath(); c.rect(mix(0, r.left, e), mix(0, r.top, e), mix(W, r.width, e), mix(H, V.h * r.width / V.w, e)); c.clip();
@@ -122,7 +123,7 @@
     g.draw = function (x, t) { // x: 540 기준 화면
       var V = film.V, dim = mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = '#000'; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
       if (t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
-        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : fz[0] + 'px RMEX, sans-serif'; x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
+        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : fz[0] * wide(l[0]) + 'px RMEX, sans-serif'; x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
       x.restore(); };
     g.close = function () { if (g.dead) return; g.dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
     return g;
