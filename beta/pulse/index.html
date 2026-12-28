@@ -242,20 +242,17 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     <div class="opts g4" role="group" aria-label="비주얼">
       <button type="button" data-vis="strata" aria-pressed="true">STRATA</button>
       <button type="button" data-vis="terrain" aria-pressed="false">TERRAIN</button>
-      <button type="button" data-vis="ripple" aria-pressed="false">RIPPLE</button>
+      <button type="button" data-vis="cosmos" aria-pressed="false">COSMOS</button>
       <button type="button" data-vis="tunnel" aria-pressed="false">TUNNEL</button>
       <button type="button" data-vis="coaster" aria-pressed="false">COASTER</button>
-      <button type="button" data-vis="rain" aria-pressed="false">RAIN</button>
       <button type="button" data-vis="routedraw" aria-pressed="false">ROUTE</button>
-      <button type="button" data-vis="routewall" aria-pressed="false">WALL</button>
       <button type="button" data-vis="deck" aria-pressed="false">DECK</button>
       <button type="button" data-vis="lines3" aria-pressed="false">3_LINES</button>
+      <button type="button" data-vis="silk3" aria-pressed="false">3_SILK</button>
       <button type="button" data-vis="pigment" aria-pressed="false">PIGMENT</button>
-      <button type="button" data-vis="fluid" aria-pressed="false">FLUID</button>
       <button type="button" data-vis="nebula" aria-pressed="false">NEBULA</button>
       <button type="button" data-vis="silk" aria-pressed="false">SILK</button>
       <button type="button" data-vis="spectrum" aria-pressed="false">SPECTRUM</button>
-      <button type="button" data-vis="cosmos" aria-pressed="false">COSMOS</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -1036,7 +1033,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // 3:4: 비주얼마다 내용이 있는 세로 구간 [위, 아래]. 1440보다 길면 살짝 줄여서 다 넣고 양옆은 배경색으로 채움
   var FEED_BOX = { strata: [170, 1610], terrain: [170, 1610], ripple: [170, 1705], tunnel: [170, 1705], coaster: [160, 1795], rain: [195, 1690],
     routedraw: [175, 1700], routewall: [170, 1660], deck: [170, 1610], lines3: [180, 1650],
-    pigment: [190, 1660], fluid: [190, 1660], nebula: [190, 1660], silk: [190, 1660], spectrum: [190, 1660], cosmos: [190, 1660] };
+    pigment: [190, 1660], fluid: [190, 1660], nebula: [190, 1660], silk: [190, 1660], spectrum: [190, 1660], cosmos: [190, 1660], strata: [190, 1660], tunnel: [190, 1670], silk3: [190, 1660] };
   var ratio = 'r916';
   function blit() {
     if (ratio === 'r916') { if (cv.height !== 1920) cv.height = 1920; vg.drawImage(full, 0, 0); return; }
@@ -1072,8 +1069,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var ry = 0.5 * Math.sin(c.time * 0.21) + 0.15, rx = 0.38, s = 1.08 + 0.035 * c.p;
       var series = [{ f: c.E, z: -40 }, { f: c.P, z: 0 }, { f: c.I, z: 40 }];
       // 심박이 센 구간에서는 재생 위치로 다가가 크게
-      var Zs = 1; g.save();
-      g.lineWidth = 1.5 / Math.sqrt(Zs);
+      var Zs = 1, hrN = c.I(u), CB = [0.17, 0.72, 0.52]; colorBg(); g.save(); g.globalCompositeOperation = 'lighter';
+      g.lineWidth = 2.2;
       series.forEach(function (S, k) {
         for (var j = 0; j < M; j++) {
           var z = (j - M / 2) * 40 + S.z, fade = 1 - Math.abs(j - M / 2) / (M / 2), lag = j * 0.006;
@@ -1084,15 +1081,18 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
               var y = -(S.f(uu - lag) - 0.5) * 540 * (1 - j * 0.015), P = proj((uu - 0.5) * 760, y, z, ry, rx, cx, cy, s);
               if (!st) { g.moveTo(P[0], P[1]); st = true; } else g.lineTo(P[0], P[1]);
             }
-            g.strokeStyle = c.fg((0.12 + 0.6 * fade) * (pass === 0 ? 1 : 0.28) * (k === 2 ? 1 : 0.75)); g.stroke();
+            g.strokeStyle = cpal(CB[k] + j * 0.018 + c.time * 0.01, Math.min(1, (0.16 + 0.8 * fade) * (pass === 0 ? 1 : 0.18) * (1 + 0.5 * c.kp))); g.stroke();
           }
         }
       });
       var top = proj((u - 0.5) * 760, -330, 0, ry, rx, cx, cy, s), bot = proj((u - 0.5) * 760, 330, 0, ry, rx, cx, cy, s);
-      g.strokeStyle = c.fg(0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(top[0], top[1]); g.lineTo(bot[0], bot[1]); g.stroke();
-      if (c.live) { var P = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s); g.fillStyle = ACC; g.beginPath(); g.arc(P[0], P[1], (9 + 10 * c.p) / Math.sqrt(Zs), 0, Math.PI * 2); g.fill(); }
-      g.restore();
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(top[0], top[1]); g.lineTo(bot[0], bot[1]); g.stroke();
+      if (c.live) { var P = proj((u - 0.5) * 760, -(c.I(u) - 0.5) * 540, 40, ry, rx, cx, cy, s), rr = 9 + 10 * c.p;
+        var hg = g.createRadialGradient(P[0], P[1], 0, P[0], P[1], rr * 5); hg.addColorStop(0, cpal(0.52 + hrN * 0.2, 0.6)); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(P[0] - rr * 5, P[1] - rr * 5, rr * 10, rr * 10);
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(P[0], P[1], rr * 0.6, 0, Math.PI * 2); g.fill(); }
+      g.restore(); colorType(c, hrN);
     },
+    // STRATA는 컬러 비주얼로 자기 글자를 직접 그림
     terrain: function (c) {
       var u = c.live ? c.u : (c.time * 0.05) % 1, R = 40, N = 150, cx = 540, cy = 860;
       var ry = 0.38 * Math.sin(c.time * 0.17), rx = 0.62, s = 0.84 + 0.025 * c.p;
@@ -1122,24 +1122,10 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     halo(c.st.km + ' km · ' + c.st.pace + ' /km · ' + c.st.el + ' m', 1008, 1606, c.bg);
     g.textAlign = 'left'; halo(c.sub, 72, 336, c.bg);
   }
-  VIS.ripple = function (c) {
-    var cx = 540, cy = 900, sp = 40, LIFE = 3, waves = c.kicks(LIFE);
-    for (var y = 120; y <= 1800; y += sp) for (var x = 20; x <= 1060; x += sp) {
-      var dx = x - cx, dy = y - cy, dist = Math.sqrt(dx * dx + dy * dy) || 1, push = 0, glow = 0;
-      for (var k = 0; k < waves.length; k++) {
-        var w = waves[k], dd = dist - w.age * (260 + 440 * w.int), wd = 30 + 30 * w.int;
-        var kk = Math.exp(-dd * dd / (2 * wd * wd)) * (1 - w.age / LIFE) * w.v * (0.45 + 0.75 * w.int);
-        push += kk * 26; glow += kk;
-      }
-      var s = 2.2 + Math.min(1.4, glow) * 4;
-      g.fillStyle = glow > 0.04 ? c.fg(0.3 + Math.min(0.7, glow)) : c.fg(0.2);
-      g.fillRect(x + dx / dist * push - s / 2, y + dy / dist * push - s / 2, s, s);
-    }
-    serifType(c, false); // 배경 박스 없이 글자 테두리만
-  };
-  VIS.ripple.own = true;
+  VIS.strata.own = true; VIS.strata.dark = true;
   VIS.tunnel = function (c) {
-    var u = c.u, cx = 540, cy = 900, N = 34, GAP = 110, off = (c.time * (150 + c.P(u) * 260)) % GAP, k0 = c.kicks(0.35)[0];
+    colorBg(); g.globalCompositeOperation = 'lighter';
+    var u = c.u, cx = 540, cy = 900, N = 34, GAP = 110, off = (c.time * (150 + c.P(u) * 260)) % GAP, k0 = c.kicks(0.35)[0], hrN = c.I(u), seg = Math.floor((c.time * (150 + c.P(u) * 260)) / GAP);
     // 좌우 = 실제 코스가 앞으로 꺾이는 방향, 상하 = 앞쪽 고도 (오르막이면 위로, 내리막이면 아래로)
     var rt = data.route || DEMO_ROUTE, Em = function (s2) { var a2 = 0; for (var q = -2; q <= 2; q++) a2 += c.E(clamp(s2 + q * 0.004, 0, 1)); return a2 / 5; };
     var u0 = Math.min(u, 0.995), p0 = rt(u0), p1 = rt(Math.min(1, u0 + 0.004)), hd = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), ch = Math.cos(hd), sh = Math.sin(hd), e0 = Em(u0);
@@ -1152,12 +1138,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var r = 260 * f; if (r > REACH * 1.05) continue;
       var near = Math.max(0, 1 - z / (N * GAP)), hit = k0 && i === 2 ? 1 + 0.06 * k0.v : 1;
       g.beginPath(); g.arc(x, y, r * hit, 0, Math.PI * 2);
-      g.strokeStyle = k0 && i === 2 ? ACC : c.fg(Math.min(0.85, 0.08 + near * 0.8)); g.lineWidth = 1.2 + near * 1.2; g.stroke();
+      g.strokeStyle = k0 && i === 2 ? cpal(0.5 + hrN * 0.3, 0.5) : cpal((i + seg) * 0.035 + hrN * 0.3, Math.min(0.9, 0.1 + near * 0.85)); g.lineWidth = 1.4 + near * 2.2; g.stroke();
     }
-    serifType(c, false);
-    if (c.live) { g.fillStyle = ACC; g.fillRect(72, 1650, 936 * u, 3); }
+    var hg = g.createRadialGradient(cx, cy, 0, cx, cy, 420); hg.addColorStop(0, cpal(0.5 + hrN * 0.3, 0.12 + 0.15 * c.kp)); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(0, 300, 1080, 1300);
+    colorType(c, hrN);
+    if (c.live) { var pg2 = g.createLinearGradient(72, 0, 1008, 0); pg2.addColorStop(0, cpal(0.15, 1)); pg2.addColorStop(1, cpal(0.7, 1)); g.fillStyle = pg2; g.fillRect(72, 1650, 936 * u, 3); }
   };
-  VIS.tunnel.own = true;
+  VIS.tunnel.own = true; VIS.tunnel.dark = true;
   // ----- 그래프 응용: 트레일 산맥 · 400m 트랙 · 롤러코스터 -----
   var DEMO_ROUTE = function (s) { var a = s * Math.PI * 2; return [(Math.sin(a) * 900 + Math.sin(a * 3) * 260) / 1000, (Math.cos(a) * 620 - Math.cos(a * 2) * 300) / 1000]; };
   VIS.coaster = function (c) {
@@ -1227,23 +1214,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   VIS.coaster.own = true;
   // ----- 점 격자 계열 (실제로 들리는 킥에 반응) -----
-  VIS.rain = function (c) {
-    var u = c.u, sp = 26, LIFE = 2.8, D2 = score ? score.D : 30, waves = c.kicks(LIFE);
-    // 킥마다 물방울 하나: 가로 = 그 순간 페이스, 세로 = 기록 진행(위→아래), 크기 = 킥 세기 × 심박
-    var drops = waves.map(function (w) { var t = c.live ? clamp(w.t / D2, 0, 1) : ((w.t % 12) + 12) % 12 / 12, n = Math.sin(w.t * 977.13) * 43758.5, r = n - Math.floor(n); return { x: 160 + c.P(t) * 760 + (r - 0.5) * 160, y: 360 + t * 1100 + (r - 0.5) * 200, age: w.age, a: (w.int + 0.3) * w.v }; });
-    for (var y = 140; y <= 1800; y += sp) for (var x = 14; x <= 1066; x += sp) {
-      var glow = 0, px = 0, py = 0;
-      for (var k = 0; k < drops.length; k++) { var dp = drops[k], dx = x - dp.x, dy = y - dp.y, dist = Math.sqrt(dx * dx + dy * dy) || 1, dd = dist - dp.age * 300, kk = Math.exp(-dd * dd / 700) * (1 - dp.age / LIFE) * dp.a; px += dx / dist * kk * 9; py += dy / dist * kk * 9; glow += kk; }
-      var sz = 1.8 + Math.min(1.4, glow) * 4;
-      g.fillStyle = glow > 0.6 ? ACC : c.fg(0.15 + Math.min(0.7, glow));
-      g.fillRect(x + px - sz / 2, y + py - sz / 2, sz, sz);
-    }
-    g.textAlign = 'right'; g.fillStyle = c.fg(1); g.font = 'italic 220px "Instrument Serif", Georgia, serif'; halo(String(c.st.hr), 1010, 1600, c.bg, 14);
-    g.font = 'italic 40px "Instrument Serif", Georgia, serif'; g.fillStyle = ACC; halo('beats, falling like rain', 1010, 1650, c.bg);
-    g.textAlign = 'left'; g.fillStyle = c.fg(1); g.font = '400 60px "Instrument Serif", Georgia, serif'; halo('Pulse to beat', 72, 290, c.bg);
-    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; halo(c.sub, 72, 336, c.bg);
-  };
-  VIS.rain.own = true;
   // ----- 코스맵: 실제 GPS 경로 (없으면 예시 경로) -----
   function routeXY(d, cx, cy, S) { var rt = d.route || DEMO_ROUTE; return function (s) { var r = rt(clamp(s, 0, 1)); return [cx + r[0] * S, cy + r[1] * S]; }; }
   VIS.routedraw = function (c) {
@@ -1295,26 +1265,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.textAlign = 'right'; g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.st.hr + ' BPM · ' + c.st.el + ' M', 1008, 1668);
   };
   VIS.routedraw.own = true;
-  VIS.routewall = function (c) {
-    var u = c.u, d = data, rt = d.route || DEMO_ROUTE, ry = c.time * 0.15, rx = 0.62, S = 500;
-    // 바닥 = 코스, 세로선 높이 = 그 지점 심박. 지나온 구간만 벽이 서고, 지금 위치는 킥마다 솟음
-    var Pg = function (s, h) { var r = rt(clamp(s, 0, 1)); return proj(r[0] * S, -h, r[1] * S, ry, rx, 540, 930, 1); };
-    // 심박이 센 구간에서는 벽 끝(지금 위치)으로 다가가 크게, 지나가면 다시 물러남
-    // 부드러운 카메라: 시간에 따라 천천히 다가갔다 물러남(약 24초 주기), 지금 위치 쪽으로 살짝만 따라감
-    var Zw = 1.22 + 0.16 * Math.sin(c.time * 0.26), fh = Pg(u, 40 + c.I(u) * 160), fol = 0.28;
-    camZoom(Zw, lerp(540, fh[0], fol), lerp(900, fh[1], fol), 540, 900);
-    g.beginPath(); for (var i = 0; i <= 300; i++) { var q = Pg(i / 300, 0); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = c.fg(0.3); g.lineWidth = 1.5 / Zw; g.stroke();
-    var top = [];
-    for (var j = 0; j <= 260 * u; j++) { var s2 = j / 260, h = 40 + c.I(s2) * 320 + (Math.abs(s2 - u) < 0.012 ? 70 * c.kp : 0), a = Pg(s2, 0), b = Pg(s2, h); top.push(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c.fg(0.12 + 0.5 * c.I(s2)); g.lineWidth = 1 / Zw; g.stroke(); }
-    g.beginPath(); top.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = ACC; g.lineWidth = 2.5 / Math.sqrt(Zw); g.stroke();
-    if (top.length) { var t = top[top.length - 1]; g.fillStyle = ACC; g.beginPath(); g.arc(t[0], t[1], (9 + 6 * c.kp) / Zw, 0, Math.PI * 2); g.fill(); }
-    g.restore();
-    var MONO = '"JetBrains Mono", "Space Mono", monospace';
-    g.textAlign = 'center'; g.fillStyle = c.fg(1); g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 540, 262);
-    g.fillStyle = c.fg(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 300);
-    g.fillStyle = c.fg(1); g.font = '200 150px ' + MONO; halo(String(c.st.hr), 540, 1590, c.bg, 12); g.fillStyle = ACC; g.font = '500 24px ' + MONO; g.fillText((c.live ? 'BPM · ' : 'AVG BPM · ') + c.st.km + ' KM', 540, 1636);
-  };
-  VIS.routewall.own = true;
   // ----- DECK: DJ 플레이어 (상단 화면 정보 + 돌아가는 레코드) -----
   VIS.deck = function (c) {
     var live = c.live, u = c.u, sc = score, t = live ? c.tl : 0, D2 = sc ? sc.D : 30, bpm = sc ? sc.bpm : 120, K = sc ? kicksOf(sc) : [];
@@ -1413,6 +1363,45 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     });
   };
   VIS.lines3.own = true;
+  VIS.silk3 = function (c) { // 3_LINES의 3D 배치·카메라 + SILK의 빛나는 실 다발
+    colorBg();
+    var u = c.u, cx = 540, cy = 860, live = c.live, tt = live ? c.tl : 0, t = c.time, kp = c.kp;
+    var zin = live ? smooth01(tt / 3.5) : 0;
+    var ry = -0.5 + Math.sin(t * 0.22) * 0.38, rx = 0.32 + Math.sin(t * 0.17) * 0.1, S = (0.7 + 0.6 * zin) + 0.08 * zin * Math.sin(t * 0.13);
+    var MONO = '"JetBrains Mono", "Space Mono", monospace';
+    var LAY = [['HEART RATE', c.I, 180, 0.5], ['PACE', c.P, 0, 0.72], ['ELEVATION', c.E, -180, 0.17]];
+    var X = function (uu) { return (uu - 0.5) * 700; }, H = 340, P = function (x, y, z) { return proj(x, y, z, ry, rx, cx, cy, S); };
+    g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.7;
+    for (var gx = -360; gx <= 360; gx += 72) { var a = P(gx, 160, -260), b = P(gx, 160, 260); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = 'rgba(255,255,255,0.05)'; g.stroke(); }
+    var done = live ? u : 1;
+    LAY.slice().reverse().forEach(function (ly) {
+      var z0 = ly[2], f = ly[1], hue = ly[3];
+      for (var k = 0; k < 18; k++) {
+        var dz = (k - 8.5) * 5, ph = k * 0.17;
+        var Y = function (uu) { return 160 - f(uu) * H + (k - 8.5) * 2.2 + Math.sin(uu * 7 + t * 0.9 + ph) * (6 + k * 0.7) + Math.sin(uu * 17 - t * 1.4 + ph * 2) * 3 * (1 + kp); };
+        for (var pass = 0; pass < 2; pass++) {
+          g.beginPath(); var st = false;
+          for (var j = 0; j <= 200; j++) { var uu = j / 200; if (pass === 0 ? uu > done : uu < done) continue; var q = P(X(uu), Y(uu), z0 + dz); if (!st) { g.moveTo(q[0], q[1]); st = true; } else g.lineTo(q[0], q[1]); }
+          g.strokeStyle = cpal(hue + k * 0.008 + (pass ? 0 : 0.06), pass === 0 ? 0.4 + 0.2 * kp : 0.07); g.stroke();
+        }
+      }
+      var hd = P(X(done), 160 - f(done) * H, z0), rr = z0 > 0 ? 10 + 6 * kp : 8;
+      var hg = g.createRadialGradient(hd[0], hd[1], 0, hd[0], hd[1], rr * 5); hg.addColorStop(0, cpal(hue + 0.06, 0.55)); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(hd[0] - rr * 5, hd[1] - rr * 5, rr * 10, rr * 10);
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(hd[0], hd[1], rr * 0.5, 0, Math.PI * 2); g.fill();
+      var lb = P(X(0) - 16, 160 - f(0) * H, z0); g.textAlign = 'right'; g.fillStyle = cpal(hue + 0.06, 0.95); g.font = '500 18px ' + MONO; g.fillText(ly[0], lb[0], lb[1] - 8);
+      g.globalCompositeOperation = 'lighter';
+    });
+    if (live) { var p1 = P(X(u), 160, -220), p2 = P(X(u), 160, 220), p3 = P(X(u), -180, 220), p4 = P(X(u), -180, -220);
+      g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.lineTo(p4[0], p4[1]); g.closePath(); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; g.stroke(); }
+    g.globalCompositeOperation = 'source-over';
+    g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,0.92)'; g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 72, 262);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 72, 300);
+    [[72, 'left', String(c.st.hr), 'BPM', 0.5], [540, 'center', c.st.pace, '/KM', 0.72], [1008, 'right', String(c.st.el), 'M', 0.17]].forEach(function (v) {
+      g.textAlign = v[1]; g.fillStyle = cpal(v[4] + 0.06, 1); g.font = '500 64px ' + MONO; g.fillText(v[2], v[0], 1560);
+      g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = '500 20px ' + MONO; g.fillText(v[3], v[0], 1594);
+    });
+  };
+  VIS.silk3.own = true; VIS.silk3.dark = true;
   // 악보에서 '들리는 킥'만 뽑음 (스타일마다 킥 악기가 다름). 세기는 0–1로 맞추고, 그 순간의 심박 강도를 함께 둠
   function kicksOf(sc) {
     if (sc._kicks) return sc._kicks;
@@ -1471,36 +1460,23 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     colorType(c, hrN);
   };
   VIS.pigment.own = true; VIS.pigment.dark = true;
-  VIS.fluid = function (c) { // 심박 높이로 출렁이는 3D 점 수면, 박동마다 링 물결
-    colorBg(); var t = c.time, hrN = c.I(c.u), ry = 0.6 + t * 0.06, rx = 0.62, waves = c.kicks(2.4), amp = 40 + 110 * hrN;
-    g.globalCompositeOperation = 'lighter';
-    var NX = 64, NZ = 64, SP = 15;
-    for (var ix = 0; ix < NX; ix++) for (var iz = 0; iz < NZ; iz++) {
-      var x = (ix - NX / 2) * SP, z = (iz - NZ / 2) * SP, r = Math.sqrt(x * x + z * z);
-      var h = Math.sin(x * 0.012 + t * 0.9) * Math.cos(z * 0.010 - t * 0.7) * amp + Math.sin((x + z) * 0.006 + t * 0.5) * amp * 0.6;
-      for (var w = 0; w < waves.length; w++) { var dd = r - waves[w].age * 380; h += Math.exp(-dd * dd / 1800) * (1 - waves[w].age / 2.4) * 70 * waves[w].v; }
-      var q = proj(x, -h, z, ry, rx, 540, 900, 1.05); if (q[3] < 0.2) continue;
-      var tc = 0.55 - h / 400 + (x / 960) * 0.35 + t * 0.03, s = (1.6 + 2.6 * q[3]) * (1 + Math.max(0, h) / 200);
-      g.fillStyle = cpal(tc, 0.35 + 0.35 * q[3]); g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
-    }
-    var hg = g.createRadialGradient(540, 900, 10, 540, 900, 620); hg.addColorStop(0, cpal(0.6 + hrN * 0.3, 0.16 + 0.12 * c.kp)); hg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = hg; g.fillRect(0, 200, 1080, 1400);
-    colorType(c, hrN);
-  };
-  VIS.fluid.own = true; VIS.fluid.dark = true;
   VIS.nebula = function (c) { // 박동마다 숨 쉬는 무지갯빛 점 구름, 일부는 흩어졌다 다시 생김
-    colorBg(); var t = c.time, hrN = c.I(c.u), ry = t * 0.18, rx = 0.3 * Math.sin(t * 0.13), R = 300 * (1 + 0.14 * c.kp) * (0.9 + 0.25 * hrN);
+    colorBg(); var t = c.time, hrN = c.I(c.u), ry = t * 0.18, rx = 0.3 * Math.sin(t * 0.13), R = 300 * (0.9 + 0.25 * hrN);
+    // 킥마다 정해진 방향(킥 시각으로 고름)으로 표면이 솟았다가 가라앉음
+    var BUL = c.kicks(1.1).map(function (k) { var a = chash(k.t * 7.31) * Math.PI * 2, b = Math.acos(chash(k.t * 3.17) * 2 - 1), e = 1 - k.age / 1.1;
+      return [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a), e * e * (0.35 + 0.45 * k.v) * Math.min(1, k.age / 0.06)]; });
     g.globalCompositeOperation = 'lighter';
     var N = 4200, GA = Math.PI * (3 - Math.sqrt(5));
     for (var i = 0; i < N; i++) {
       var y = 1 - (i / (N - 1)) * 2, rr = Math.sqrt(1 - y * y), th = GA * i, x = Math.cos(th) * rr, z = Math.sin(th) * rr;
       var n = Math.sin(x * 3.1 + t * 0.7) * Math.cos(y * 2.7 - t * 0.5) + 0.6 * Math.sin(z * 4.3 + t * 0.9 + x * 2);
-      var shed = chash(i) < 0.18 ? ((t * 0.12 + chash(i * 7.7)) % 1) : 0, rad = R * (1 + 0.22 * n) * (1 + shed * 1.6);
+      var bl = 0; for (var bq = 0; bq < BUL.length; bq++) { var B = BUL[bq], dt = x * B[0] + y * B[1] + z * B[2]; if (dt > 0.6) bl += Math.exp(-(1 - dt) * 14) * B[3]; }
+      var shed = chash(i) < 0.18 ? ((t * 0.12 + chash(i * 7.7)) % 1) : 0, rad = R * (1 + 0.22 * n + bl) * (1 + shed * 1.6);
       var q = proj(x * rad, y * rad, z * rad, ry, rx, 540, 880, 1);
-      var a = (0.4 + 0.6 * (q[3] - 0.8) * 2.5) * (1 - shed * 0.85), s = 2.6 + 4 * q[3] * (1 - shed * 0.5);
+      var a = (0.4 + 0.6 * (q[3] - 0.8) * 2.5 + bl * 1.2) * (1 - shed * 0.85), s = (2.6 + 4 * q[3] * (1 - shed * 0.5)) * (1 + bl * 1.4);
       g.fillStyle = cpal(0.5 * n + y * 0.25 + t * 0.04 + hrN * 0.4, Math.max(0.05, a)); g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
     }
-    var hg = g.createRadialGradient(540, 880, 20, 540, 880, R * 1.9); hg.addColorStop(0, cpal(0.85 + hrN * 0.3, 0.22 + 0.2 * c.kp)); hg.addColorStop(1, 'rgba(0,0,0,0)');
+    var hg = g.createRadialGradient(540, 880, 20, 540, 880, R * 1.9); hg.addColorStop(0, cpal(0.85 + hrN * 0.3, 0.2)); hg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = hg; g.fillRect(0, 200, 1080, 1400);
     colorType(c, hrN);
   };
