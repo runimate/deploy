@@ -329,7 +329,7 @@
       var trk = cam.span * mix(0.42, 0.6, sm(g)); if (cam.P && !sh) { var pi = cl((t - cam.a0) / cam.dt, 0, cam.P.length - 1.001), p0 = Math.floor(pi), pf = pi - p0, A0 = cam.P[p0], A1 = cam.P[p0 + 1]; tx = mix(mix(A0[0], A1[0], pf), end[0], e); ty = mix(mix(A0[1], A1[1], pf), end[1], e); trk = mix(A0[2], A1[2], pf) * 0.62; }
       // 화면 위까지 지도가 차게 조금 더 내려다봄 (세로 화면은 더)
       var dist = F * mix(trk, cam.span * 0.74, e), pit = tall ? mix(mix(0.82, 0.88, sm(g)), 0.98, e) : mix(mix(0.66, 0.74, sm(g)), 0.88, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.4, sh ? 0.42 : 0.2, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + (sh ? 0.06 * Math.sin(t * 0.7) : 0), z = sc.hAt(tx, ty) * 0.6;
-      dist *= dv; if (near) { dist *= near.k; if (near.pit != null) pit = near.pit; } var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
+      dist *= dv; if (near) { dist *= near.k; pit += near.dp || 0; } var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
       return { at: [tx, ty], pit: pit, yaw: yaw, F: F, eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.1 + sc.G.R * 0.4, dist * 1.2 + sc.G.R * 1.5] };
     }
     function paintGL(t, V, tone, frac) {
@@ -394,7 +394,9 @@
       cam: function () { return cam; }, stat: function () { return sc && sc.stat; },
       // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
       where: function (V) { turn(0); var o = view(0, 1080, 1440, 0.4, V && isTall(V)); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F, ay: V ? ayOf(V) : 300 }; },
-      intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'earth', tone); } } finally { near = null; c.restore(); } return s; },
+      // k: 몇 배 멀리서, dp: 더 내려다보는 각도, tau: 달리기가 시작된 뒤의 시간(초). 줌인되는 동안에도 코스가 그려짐
+      intro: function (c, V, tone, k, dp, tau) { near = { k: k, dp: dp }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, (tau || 0) / TOTAL, V, tone); } finally { near = null; c.restore(); } return s; },
+      over: function (c, V, s) { c.save(); if (isTall(V)) { c.translate(270 * (1 - TALL), 360 * (1 - TALL)); c.scale(TALL, TALL); } words(c, s, V); c.restore(); }, // 글자만
       // 월말 결산 지구본의 제목 자리: 달 이름은 이어지는 지도 화면과 똑같은 자리. 540 기준, 화면 왼쪽 위가 0
       title: function (V) { if (!MO) return null; var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },

@@ -370,8 +370,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="play.js?v=2"></script>
 <script src="next.js?v=20"></script>
 <script src="/lib/earcut.js"></script>
-<script src="globe.js?v=21"></script><!-- EARTH 지도 로딩 -->
-<script src="atlas.js?v=20"></script><!-- EARTH (3D 지도) -->
+<script src="globe.js?v=22"></script><!-- EARTH 지도 로딩 -->
+<script src="atlas.js?v=21"></script><!-- EARTH (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1533,9 +1533,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, async function (ok) { if (myBuild !== built) return;
           if (ok && window.RMW_GLOBE) { // 영상 맨 앞에 지구본 줌인을 붙임 (제이에스 결정). 준비가 안 되면 지도부터 시작
             var fl = await window.RMW_GLOBE.film({ V: Object.assign({}, V), to: gTo, title: gTitle, land: { A: A, V: V, tone: state.tone } }); if (myBuild !== built) { if (fl) fl.close(); return; }
-            if (fl) { FILM = fl; var gm = window.RMW_GLOBE.FILM, all = gm + window.RMW_ROUTES.MS; one.ms = all; one.skip = gm; one.draw = function (c, p) { var ms = p * all; if (ms < gm) fl.draw(c, ms / 1000); else A.draw(c, (ms - gm) / window.RMW_ROUTES.MS, V, tpl, state.tone); }; lenNote(all / 1000); }
+            if (fl) { FILM = fl; var gm = window.RMW_GLOBE.LEAD, ge = window.RMW_GLOBE.FILM, all = gm + window.RMW_ROUTES.MS; one.ms = all; one.skip = gm; one.draw = function (c, p) { var ms = p * all; if (ms < ge) fl.draw(c, ms / 1000); else A.draw(c, (ms - gm) / window.RMW_ROUTES.MS, V, tpl, state.tone); }; lenNote(all / 1000); }
           }
-          atlasUI(A, ok); atlasRegions(A); if (GL && ok) { paint(tc.getContext('2d'), one, one.skip ? one.skip / one.ms : 0); GL.land({ A: A, V: V, tone: state.tone, stage: tc }, function () { if (myBuild === built) { play(one, one.skip); drawThumbs(); } }); return; } if (GL) GL.close(); if (ok) { play(one); if (!was) drawThumbs(); } else { paint(tc.getContext('2d'), one, 1); if (!was) drawThumbs(); } }); });
+          atlasUI(A, ok); atlasRegions(A); if (GL && ok) { paint(tc.getContext('2d'), one, one.skip ? one.skip / one.ms : 0); GL.land({ A: A, V: V, tone: state.tone, stage: tc }, function (tau) { if (myBuild === built) { play(one, (one.skip || 0) + (tau || 0) * 1000); drawThumbs(); } }); return; } if (GL) GL.close(); if (ok) { play(one); if (!was) drawThumbs(); } else { paint(tc.getContext('2d'), one, 1); if (!was) drawThumbs(); } }); });
         return;
       }
       atlasUI(null);

@@ -55,7 +55,8 @@
   function earthDraw(c, V, t, M, o, tone) {
     var A = atlas(M, o); if (o.thumb) { if (E.state === 'ok') A.draw(c, 1, V, 'earth', tone); else A.thumb(c, V, tone); return; }
     if (E.state !== 'ok') { plain(c, V, tone, M.name, E.state === 'fail' ? 'MAP NOT LOADED' : 'LOADING MAP'); return; }
-    var g = E.film ? window.RMW_GLOBE.FILM : 0; if (t < g) E.film.draw(c, t / 1000); else A.draw(c, Math.min(1, (t - g) / A.ms), V, 'earth', tone);
+    var G = window.RMW_GLOBE; if (G.on()) { plain(c, V, tone, '', ''); return; } // 지구본이 위를 덮고 있는 동안은 아래를 그리지 않음
+    if (E.film && t < G.FILM) E.film.draw(c, t / 1000); else A.draw(c, Math.min(1, (t - (E.film ? G.LEAD : 0)) / A.ms), V, 'earth', tone);
   }
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
@@ -67,12 +68,12 @@
       if (stale()) return; if (!ok) { G.close(); E.state = 'fail'; tell(o); return; }
       G.film({ V: V, to: to, title: title, land: { A: A, V: V, tone: o.tone } }).then(function (fl) {
         if (stale()) { if (fl) fl.close(); return; } if (E.film) E.film.close(); E.film = fl; E.state = 'ok';
-        if (GL) GL.land({ A: A, V: V, tone: o.tone, stage: o.cv }, function () { if (!stale()) tell(o, true); }); else tell(o);
+        if (GL) GL.land({ A: A, V: V, tone: o.tone, stage: o.cv }, function (tau) { if (!stale()) tell(o, tau); }); else tell(o);
       });
     });
   }
-  function tell(o, landed) { var g = E.film ? window.RMW_GLOBE.FILM : 0; o.ui(E.state, g + 15000, landed ? g : 0, E.A.info()); }
+  function tell(o, landed) { var g = E.film ? window.RMW_GLOBE.LEAD : 0; o.ui(E.state, g + 15000, landed != null ? g + landed * 1000 : 0, E.A.info()); }
   function leave() { if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (E.state === 'wait') { E.n++; E.state = ''; E.fk = ''; } }
 
-  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, leave: leave, busy: function () { return E.state !== 'ok'; }, LEN: { msticker: 10000, mdrop: 8000, mglyph: 8000, mearth: 21100 } };
+  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, leave: leave, busy: function () { return E.state !== 'ok'; }, LEN: { msticker: 10000, mdrop: 8000, mglyph: 8000, mearth: 19600 } };
 })();
