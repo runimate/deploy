@@ -34,7 +34,7 @@
   window.RMW_PHOTO = function (o) {
     var K = o.K, img = null, seg = null, ready = null, S = { bg: true, cut: true, dim: 0.5, z: 1, cx: 0.5, cy: 0.5 }, parts = [], mask = null, small = null, mode = '', brush = 1, busy = false, shown = false, L = { k: '' };
     var el = document.createElement('div'); o.box.appendChild(el); el.id = 'phoBox'; el.className = 'hidden'; el.style.marginTop = '14px';
-    var css = document.createElement('style'); css.textContent = '#phoBox .photoRow+*{margin-top:8px}#phoBox .phR{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}#phoBox .phR span{flex:0 0 auto;min-width:64px}#phoBox .phR input{flex:1;min-width:0}#phoBox .btn.on{background:var(--inv-bg);color:var(--inv-fg)}#phoBox .check{margin-top:10px}#phoBox .small{margin:8px 0 0}#phoBox .btn.done,#phoTop{background:#FC4C02;border-color:#FC4C02;color:#111}#phoTop{position:absolute;right:10px;top:10px;z-index:3;min-height:44px;padding:0 16px;border:0;border-radius:0;font:800 14px RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;line-height:1.2;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}#tplStage.phoMode canvas{touch-action:none;cursor:crosshair}'; document.head.appendChild(css);
+    var css = document.createElement('style'); css.textContent = '#phoBox .photoRow+*{margin-top:8px}#phoBox .phR{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}#phoBox .phR span{flex:0 0 auto;min-width:64px}#phoBox .phR input{flex:1;min-width:0}#phoBox .btn.on{background:var(--inv-bg);color:var(--inv-fg)}#phoBox .check{margin-top:10px}#phoBox .small{margin:8px 0 0}#phoBox .btn.done,#phoTop{background:#FC4C02;border-color:#FC4C02;color:#111}#phoTop{position:absolute;right:10px;top:10px;z-index:3;min-height:44px;padding:0 16px;border:0;border-radius:0;font:800 14px RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;line-height:1.2;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}.phoTip{position:absolute;z-index:4;left:50%;bottom:27%;transform:translateX(-50%);display:flex;align-items:stretch;white-space:nowrap;background:#FC4C02;color:#111;line-height:1.2;box-shadow:0 4px 16px rgba(0,0,0,.35);animation:phoTip .35s .25s both}.phoTip button{border:0;background:none;color:inherit;min-height:44px;cursor:pointer;font:800 13px RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif}.phoTip .t{display:flex;align-items:center;gap:8px;padding:0 4px 0 13px}.phoTip .x{width:38px;font-size:19px;font-weight:500}@keyframes phoTip{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.phoTip{animation:none}}#tplStage.phoMode canvas{touch-action:none;cursor:crosshair}'; document.head.appendChild(css);
     function q(s) { return el.querySelector(s); }
     function doneText() { return mode === 'move' ? K('위치 완료', 'Done') : K('선택 완료', 'Done'); }
     function html() {
@@ -81,9 +81,19 @@
         var s = busy ? K('인물 찾는 중…', 'Finding you…') : brush === 2 ? K('빼고 싶은 곳을 눌러주세요', 'Tap what to remove') : parts.length ? K('덜 잘린 곳을 더 눌러보세요', 'Tap any missed areas') : K('내 몸을 눌러주세요', 'Tap yourself');
         c.font = '700 18px RMInter, "Apple SD Gothic Neo", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; var w = c.measureText(s).width + 40; c.fillStyle = 'rgba(11,11,11,.84)'; c.beginPath(); c.roundRect(V.w / 2 - w / 2, V.h - 76, w, 44, 22); c.fill(); c.fillStyle = '#F4F4F0'; c.fillText(s, V.w / 2, V.h - 53); c.restore();
       },
-      show: function (v) { shown = v; el.classList.toggle('hidden', !v); if (mode) { mode = ''; stage(); } html(); o.change(); },
+      show: function (v) { shown = v; el.classList.toggle('hidden', !v); if (mode) { mode = ''; stage(); } html(); o.change(); tip(); },
       end: function () { if (mode) set(''); }
     };
+    // STACK을 고르면 사진을 넣을 수 있다고 알려주는 말풍선 (제이에스). 누르면 바로 사진 고르기, 사진을 넣거나 닫으면 사라짐
+    var tipEl = null, tipOff = false;
+    function tip() {
+      if (tipEl) { tipEl.remove(); tipEl = null; } if (!shown || img || tipOff) return;
+      tipEl = document.createElement('div'); tipEl.className = 'phoTip';
+      tipEl.innerHTML = '<button type="button" class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1.4" fill="currentColor" stroke="none"/></svg><span>' + K('내 사진을 배경에 넣을 수 있어요', 'You can add your own photo') + '</span></button><button type="button" class="x" aria-label="' + K('닫기', 'Close') + '">×</button>';
+      o.stage.appendChild(tipEl);
+      tipEl.querySelector('.t').addEventListener('click', function (e) { e.stopPropagation(); q('input[type=file]').click(); });
+      tipEl.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); tipOff = true; tip(); });
+    }
     function stage() { // 고르는 동안 미리보기 오른쪽 위에도 완료 버튼 (제이에스)
       o.stage.classList.toggle('phoMode', !!mode); var b = o.stage.querySelector('#phoTop');
       if (!mode) { if (b) b.remove(); return; }
@@ -112,7 +122,7 @@
 
     function pick(f) {
       var u = URL.createObjectURL(f), im = new Image();
-      im.onload = function () { var k = Math.min(1, 2200 / Math.max(im.width, im.height)), c = mk(im.width * k, im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var j = Math.min(1, 1024 / Math.max(c.width, c.height)); small = mk(c.width * j, c.height * j); small.getContext('2d').drawImage(c, 0, 0, small.width, small.height); img = c; parts = []; mask = null; L.k = ''; S.z = 1; S.cx = S.cy = 0.5; S.bg = true; mode = ''; stage(); html(); o.change(); o.replay(); };
+      im.onload = function () { var k = Math.min(1, 2200 / Math.max(im.width, im.height)), c = mk(im.width * k, im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var j = Math.min(1, 1024 / Math.max(c.width, c.height)); small = mk(c.width * j, c.height * j); small.getContext('2d').drawImage(c, 0, 0, small.width, small.height); img = c; parts = []; mask = null; L.k = ''; S.z = 1; S.cx = S.cy = 0.5; S.bg = true; mode = ''; stage(); html(); tip(); o.change(); o.replay(); };
       im.onerror = function () { URL.revokeObjectURL(u); alert(K('이 사진을 열 수 없어요. 다른 사진을 골라주세요.', 'This photo can\'t be opened. Please pick another one.')); };
       im.src = u;
     }
