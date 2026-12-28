@@ -396,6 +396,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var LANG = window.RMW_LANG.pick();
   function EN() { return LANG !== 'ko'; } // 영상 안의 디자인 글자는 한국어가 아니면 영어
   function K(ko, en) { return LANG === 'ko' ? ko : window.RMW_LANG.tr(en, LANG); }
+  collectUI(); // 불러오기가 시작돼 버튼 글자가 바뀌기 전에 원래 문구를 기억
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
     recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'months', tone: 'black', demo: true, per: 'year', month: now.getMonth() }; // per: 연말(year)·월말(month) 결산
@@ -437,7 +438,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     } catch (e) {}
     return false;
   }
-  function busy(btn, on, label, slow) { btn.disabled = on; btn.textContent = on ? slow ? K('기록과 코스를 불러오는 중… (최대 1분)', 'Loading activities and routes… (up to 1 min)') : K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : label; }
+  function busy(btn, on, label, slow) { btn.disabled = on; btn.textContent = on ? slow ? K('기록과 코스를 불러오는 중… (최대 1분)', 'Loading activities and routes… (up to 1 min)') : K('1년 기록 불러오는 중… (최대 40초)', 'Loading a year of activities… (up to 40s)') : K(label, UI_EN[label] || label); }
 
   // 로그인·인증번호·완료 표시는 login.js (세 소스가 같은 화면을 씀)
   var btnText = { btnMfa: ['인증하고 불러오기', 'Verify and load'], btnGarmin: ['가민 1년 기록 불러오기', 'Load a year from Garmin'], btnCoros: ['코로스 1년 기록 불러오기', 'Load a year from COROS'],
@@ -1816,9 +1817,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '스트라바 전체 기록 ZIP도 올릴 수 있어요. 지금은 스트라바에서 ZIP 다운로드 오류가 나고 있어요.': 'A full Strava archive ZIP works too, but Strava\'s ZIP download links are currently failing.',
     '출발·도착 지점 가리기': 'Hide start and finish', '지역': 'Region', '데이터 소스': 'Data source', '결산 종류': 'Report type', '합산 종목': 'Sports', '크기': 'Size', '버전 선택': 'Version'
   };
-  var uiNodes = null;
-  function applyLang() {
-    document.documentElement.lang = window.RMW_LANG.html[LANG] || LANG;
+  var uiNodes; // collectUI가 먼저 채워 둠
+  function collectUI() {
     if (!uiNodes) {
       uiNodes = [];
       var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return /[가-힣]/.test(n.nodeValue) && !n.parentNode.closest('script,style,#loaded,#err,#readyText,#routeNote') ? 1 : 2; } });
@@ -1827,7 +1827,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         ['placeholder', 'aria-label'].forEach(function (at) { var v = el.getAttribute(at); if (v && /[가-힣]/.test(v)) uiNodes.push({ el: el, at: at, ko: v }); });
       });
     }
+  }
+  function applyLang() {
+    document.documentElement.lang = window.RMW_LANG.html[LANG] || LANG;
+    collectUI();
     uiNodes.forEach(function (u) {
+      if (u.n && u.p.disabled && /^btn(Strava|Garmin|Coros|Mfa|Arc)/.test(u.p.id)) return; // 불러오는 중인 버튼은 그대로
       var key = u.ko.trim(), en = UI_EN[key], v = EN() && en != null ? u.ko.replace(key, function () { return K('', en); }) : u.ko;
       if (u.n && !u.n.isConnected && u.p.childNodes.length === 1 && u.p.firstChild.nodeType === 3) u.n = u.p.firstChild; // 불러오는 동안 글자가 바뀌었던 버튼
       if (u.n) u.n.nodeValue = v; else u.el.setAttribute(u.at, v);
