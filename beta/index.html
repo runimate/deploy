@@ -626,7 +626,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=2"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=3"></script>
+<script src="month.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -3998,7 +3998,7 @@ body.feLock .overlay{z-index:950}
     venc.configure(vcfg);
     var N = Math.round(CLIP / 1000 * FPS);
     function produce(i) {
-      render(i * 1000 / FPS);
+      render(posterT(i * 1000 / FPS));
       var fr = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
       busyProg.style.width = ((i + 1) / N * 98) + '%';
@@ -4102,6 +4102,8 @@ body.feLock .overlay{z-index:950}
     }
   });
   // 예전 방식: 화면을 실시간으로 녹화 (WebCodecs가 없는 브라우저용)
+  // 월말 결산 영상의 맨 첫 프레임(0.03초)은 완성된 화면으로: 인스타·사진 앱은 첫 프레임을 미리보기로 씀
+  function posterT(ms) { return ms === 0 && isMGfx() ? CLIP - 1 : ms; }
   async function recordRealtime() {
     if (!media && !isGfx()) { alert('먼저 사진이나 영상을 넣어주세요.'); return; }
     if (!window.MediaRecorder || !canvas.captureStream) { alert('이 브라우저는 영상 저장을 지원하지 않아요. 최신 사파리나 크롬에서 열어주세요.'); return; }
@@ -4109,7 +4111,7 @@ body.feLock .overlay{z-index:950}
     busy.classList.remove('hidden');
     try { await document.fonts.ready; } catch (e) {}
     hideGuides = true; exporting = true; exportT0 = 0; cancelled = false;
-    render(0);
+    render(posterT(0));
     var stream = canvas.captureStream(30), isVid = usesMedia() && !!media && media.type === 'video';
     if (isVid && $('withAudio').checked) {
       try {
