@@ -255,6 +255,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-vis="nebula" aria-pressed="false">NEBULA</button>
       <button type="button" data-vis="silk" aria-pressed="false">SILK</button>
       <button type="button" data-vis="spectrum" aria-pressed="false">SPECTRUM</button>
+      <button type="button" data-vis="cosmos" aria-pressed="false">COSMOS</button>
     </div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
@@ -1035,7 +1036,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   // 3:4: 비주얼마다 내용이 있는 세로 구간 [위, 아래]. 1440보다 길면 살짝 줄여서 다 넣고 양옆은 배경색으로 채움
   var FEED_BOX = { strata: [170, 1610], terrain: [170, 1610], ripple: [170, 1705], tunnel: [170, 1705], coaster: [160, 1795], rain: [195, 1690],
     routedraw: [175, 1700], routewall: [170, 1660], deck: [170, 1610], lines3: [180, 1650],
-    pigment: [190, 1660], fluid: [190, 1660], nebula: [190, 1660], silk: [190, 1660], spectrum: [190, 1660] };
+    pigment: [190, 1660], fluid: [190, 1660], nebula: [190, 1660], silk: [190, 1660], spectrum: [190, 1660], cosmos: [190, 1660] };
   var ratio = 'r916';
   function blit() {
     if (ratio === 'r916') { if (cv.height !== 1920) cv.height = 1920; vg.drawImage(full, 0, 0); return; }
@@ -1507,18 +1508,23 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   VIS.silk = function (c) { // 심박·페이스·고도를 수십 가닥 빛나는 실로, 지나온 구간은 밝게
     colorBg(); var t = c.time, u = c.u, hrN = c.I(u), p = c.kp;
     var B = [[c.I, 640, 0.80, 'HEART RATE'], [c.P, 900, 0.10, 'PACE'], [c.E, 1160, 0.42, 'ELEVATION']];
+    // 돋보기: 재생 위치 주변을 가로로 약 3배 넓혀 보여줌 (화면 양 끝은 그대로 처음·끝)
+    var ZK = c.live ? 0.2 : 0, ZW = 0.06;
+    var Lz = function (q) { return q + ZK * Math.tanh((q - u) / ZW); }, L0 = Lz(0), L1 = Lz(1);
+    var X = function (q) { return -60 + 1200 * (Lz(q) - L0) / (L1 - L0); };
+    var lens = function (q) { var d = (q - u) / ZW; return c.live ? 1 / (1 + d * d) : 0; };
     g.lineWidth = 1.6;
     B.forEach(function (b, bi) {
       g.globalCompositeOperation = 'lighter';
       for (var k = 0; k < 28; k++) {
         var ph = k * 0.16, off = (k - 14) * 3.2;
         g.beginPath();
-        for (var j = 0; j <= 120; j++) {
-          var uu = j / 120, x = -60 + uu * 1200;
-          var y = b[1] - b[0](uu) * 260 + off + Math.sin(uu * 7 + t * 0.9 + ph + bi) * (18 + k * 1.3) + Math.sin(uu * 17 - t * 1.4 + ph * 2) * 6 * (1 + p);
+        for (var j = 0; j <= 400; j++) {
+          var uu = j / 400, x = X(uu), lz = lens(uu);
+          var y = b[1] - (b[0](uu) - 0.5) * 260 * (1 + 0.9 * lz) - 130 + off * (1 + 0.8 * lz) + Math.sin(uu * 7 + t * 0.9 + ph + bi) * (18 + k * 1.3) + Math.sin(uu * 17 - t * 1.4 + ph * 2) * 6 * (1 + p);
           if (j) g.lineTo(x, y); else g.moveTo(x, y);
         }
-        var gr = g.createLinearGradient(0, 0, 1080, 0), lit = Math.max(0.02, Math.min(0.98, u));
+        var gr = g.createLinearGradient(0, 0, 1080, 0), lit = Math.max(0.02, Math.min(0.98, (X(u) + 60) / 1200));
         gr.addColorStop(0, cpal(b[2] + k * 0.006, 0.26 + 0.12 * p)); gr.addColorStop(lit, cpal(b[2] + 0.22, 0.34 + 0.16 * p));
         gr.addColorStop(Math.min(1, lit + 0.02), cpal(b[2] + 0.2, 0.04)); gr.addColorStop(1, cpal(b[2] + 0.3, 0.03));
         g.strokeStyle = gr; g.stroke();
@@ -1526,18 +1532,18 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       g.globalCompositeOperation = 'source-over'; g.fillStyle = cpal(b[2] + 0.22, 0.95); g.fillRect(72 + bi * 250, 352, 34, 4);
       g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '500 18px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillText(b[3], 116 + bi * 250, 360);
     });
-    if (c.live) { var px = -60 + u * 1200; g.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.4 * p).toFixed(3) + ')'; g.fillRect(px - 1, 420, 2, 860); }
+    if (c.live) { var px = X(u); g.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.4 * p).toFixed(3) + ')'; g.fillRect(px - 1, 420, 2, 860); }
     colorType(c, hrN);
   };
   VIS.silk.own = true; VIS.silk.dark = true;
   VIS.spectrum = function (c) { // 화면 끝에서 끝까지 출렁이는 빛의 가로선, 박동마다 위아래로 물결
-    colorBg(); var t = c.time, hrN = c.I(c.u), T = t * (0.16 + 0.22 * hrN), sh = hrN * 0.35 + t * 0.02, waves = c.kicks(1.8);
+    colorBg(); var t = c.time, hrN = c.I(c.u), T = t * 0.025, sh = hrN * 0.35 + t * 0.006, waves = c.kicks(1.8), kp = c.kp;
     g.globalCompositeOperation = 'lighter'; g.lineWidth = 2.4;
     for (var j = 0; j < 150; j++) {
-      var y0 = j * 13 - 10, col = cpalN(y0 / 1920 * 0.9 + sh), amp = 30 + 90 * hrN, kick = 0;
+      var y0 = j * 13 - 10, col = cpalN(y0 / 1920 * 0.9 + sh), amp = (30 + 70 * hrN) * (1 + 1.4 * kp), kick = 0;
       for (var w = 0; w < waves.length; w++) { var dd = Math.abs(y0 - 900) - waves[w].age * 700; kick += Math.exp(-dd * dd / 20000) * (1 - waves[w].age / 1.8) * waves[w].v; }
       g.beginPath();
-      for (var x = -20; x <= 1100; x += 20) { var v = cfield(x / 300, y0 / 300, T), y = y0 + (v - 0.5) * amp * 2 + Math.sin(x * 0.01 + t * 1.6 + j * 0.2) * kick * 60; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
+      for (var x = -20; x <= 1100; x += 20) { var v = cfield(x / 300, y0 / 300, T), y = y0 + (v - 0.5) * amp * 2 + Math.sin(x * 0.006 + j * 0.12) * kick * 150; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
       g.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (0.5 + 0.4 * kick).toFixed(3) + ')'; g.stroke();
     }
     g.globalCompositeOperation = 'source-over';
@@ -1546,6 +1552,28 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     colorType(c, hrN, true);
   };
   VIS.spectrum.own = true; VIS.spectrum.dark = true;
+  VIS.cosmos = function (c) { // NEBULA 점 느낌으로 화면 전체를 채움: 3D로 일렁이는 점 수면, 박동마다 가운데서 링이 밀려나감
+    colorBg(); var t = c.time, hrN = c.I(c.u), ry = 0.22 * Math.sin(t * 0.09), rx = 0.18 * Math.sin(t * 0.07) + 0.1, waves = c.kicks(2.2);
+    g.globalCompositeOperation = 'lighter';
+    var NX = 62, NY = 108, SPX = 1500 / NX, SPY = 2500 / NY, amp = 120 + 150 * hrN;
+    for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
+      var x = (i - NX / 2 + 0.5) * SPX, y = (j - NY / 2 + 0.5) * SPY;
+      var n = Math.sin(x * 0.0042 + t * 0.6) * Math.cos(y * 0.0033 - t * 0.45) + 0.6 * Math.sin((x * 0.7 + y) * 0.0031 + t * 0.8);
+      var r = Math.sqrt(x * x + y * y), push = 0;
+      for (var w = 0; w < waves.length; w++) { var dd = r - waves[w].age * 900; push += Math.exp(-dd * dd / 14000) * (1 - waves[w].age / 2.2) * waves[w].v; }
+      var z = -n * amp - push * 220, q = proj(x, y, z, ry, rx, 540, 960, 0.92);
+      if (q[0] < -10 || q[0] > 1090 || q[1] < -10 || q[1] > 1930) continue;
+      var a = Math.min(0.95, 0.28 + 0.5 * (q[3] - 0.85) * 3 + 0.5 * push), s = 2 + 4.2 * q[3] * (1 + 0.6 * push);
+      g.fillStyle = cpal(0.5 * n + (y / 2500) * 0.35 + t * 0.03 + hrN * 0.4, Math.max(0.06, a)); g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
+    }
+    for (var k = 0; k < 260; k++) { var lf = (t * 0.15 + chash(k * 3.1)) % 1, xx = chash(k) * 1080, yy = chash(k + 9.7) * 1920 - lf * 140, s2 = 2 + 3 * chash(k * 5.3);
+      g.fillStyle = cpal(chash(k * 2.2) + t * 0.05, 0.5 * Math.sin(lf * Math.PI)); g.fillRect(xx, yy, s2, s2); }
+    g.globalCompositeOperation = 'source-over';
+    var s1 = g.createLinearGradient(0, 0, 0, 520); s1.addColorStop(0, 'rgba(5,4,10,0.6)'); s1.addColorStop(0.45, 'rgba(5,4,10,0.4)'); s1.addColorStop(1, 'rgba(5,4,10,0)'); g.fillStyle = s1; g.fillRect(0, 0, 1080, 520);
+    var s2g = g.createLinearGradient(0, 1220, 0, 1920); s2g.addColorStop(0, 'rgba(5,4,10,0)'); s2g.addColorStop(0.5, 'rgba(5,4,10,0.5)'); s2g.addColorStop(1, 'rgba(5,4,10,0.65)'); g.fillStyle = s2g; g.fillRect(0, 1220, 1080, 700);
+    colorType(c, hrN, true);
+  };
+  VIS.cosmos.own = true; VIS.cosmos.dark = true;
   function draw(t, live) {
     var th = TH();
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = th.bg; g.fillRect(0, 0, W, H);
