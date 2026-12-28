@@ -41,7 +41,7 @@
     el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;z-index:2;background:' + BG + ';cursor:pointer;opacity:0;transition:opacity .35s;overflow:hidden';
     var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
     msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:' + FG + ';text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
-    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title && !film) titleOn(el, title, FG);
+    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); var MT = title && title.y ? title : null; if (title && !film && !MT) titleOn(el, title, FG); // MT: 월말 결산 제목은 캔버스에 직접 (달 이름이 지도 화면까지 그대로 이어짐)
     var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
@@ -93,11 +93,21 @@
         if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = FG; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
         orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
       }
-      if (!to) return;
+      if (MT) monthTitle(t, ma, true);
+      if (!to) { if (MT) monthTitle(t, 0); return; }
       function pj(kx, ky) { var p = unit(to.lon + kx / (111.19 * Math.cos(to.lat * D)), to.lat + ky / 111.19), X = (p[0] * ca - p[2] * sa) * R, Y = (-p[0] * sb * sa + p[1] * cb - p[2] * sb * ca) * R, Z = p[0] * cb * sa + p[1] * sb + p[2] * cb * ca, z = (Z - 1) * R, x2 = X * Math.cos(bea) - Y * Math.sin(bea), y2 = X * Math.sin(bea) + Y * Math.cos(bea), w = Math.max(0.15, 1 + (y2 * Math.sin(pit) - z * (1 - Math.cos(pit))) / F); return [cx + x2 / w, cy - (y2 * Math.cos(pit) + z * Math.sin(pit)) / w, Z]; }
       if (px > 2 && ma < 1 && g.runs.length) { c.strokeStyle = OR; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.8; c.globalAlpha = P(px, 2, 7) * (1 - ma) * cl(1.1 - g.runs.length / 260, 0.3, 0.9); g.runs.forEach(function (r) { c.beginPath(); r.forEach(function (q, i) { var o = pj(q[0], q[1]); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); }); c.stroke(); }); c.globalAlpha = 1; }
       var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = FG; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
       if (ma > 0) landing(u, kk, ma, pit);
+      if (MT) monthTitle(t, ma);
+    }
+
+    // 월말 결산: 2026 / October / Recap이 올라왔다가, 2026과 Recap만 사라지고 달 이름은 제자리에 남음
+    function monthTitle(t, ma, back) {
+      var s = W / (film ? film.V.w : MT.w), gone = Math.pow(P(t, TE, TE + 0.5), 3), i;
+      if (back) { var up = MT.step * (1 - ss(P(t, TE, TE + 0.7))), a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ma); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
+      c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
+      [MT.year, window.RMW_ROUTES.LONG[MT.m], 'Recap'].forEach(function (w, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), y = MT.y[i] * s, z = MT.px * s, o = i === 1 ? q : q - gone; if (q >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.fillText(w, i === 1 ? MT.mx * s : MT.x * s + c.measureText(w).actualBoundingBoxLeft, y + o * z * 1.15); c.restore(); });
     }
 
     // 실제 EARTH 지도의 첫 장면과 크기·기울기·방향을 맞춤
@@ -123,8 +133,8 @@
     if (!film) { requestAnimationFrame(frame); return g; }
     g.arrive(film.to); g.land = film.land;
     g.draw = function (x, t) { // x: 540 기준 화면
-      var V = film.V, dim = mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = BG; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
-      if (t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = FG; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
+      var V = film.V, dim = MT ? 1 : mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = BG; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
+      if (!MT && t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = FG; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
         title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : face(l[0]).replace('@', fz[0] * wide(l[0])); x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
       x.restore(); };
     g.close = function () { if (g.dead) return; g.dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };

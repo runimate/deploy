@@ -60,7 +60,7 @@
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
     if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
-    var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = [[FULL[o.M.m - 1], ''], ['', o.M.y + ' RECAP']];
+    var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = Object.assign(A.title(V), { w: V.w });
     function stale() { return now !== E || me !== E.n; }
     E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP', tone: o.tone })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
     A.ready(V, 'earth', function (ok) {

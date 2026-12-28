@@ -380,7 +380,7 @@
       var ph = isTall(V) ? 2 : 40, inkP = TONES[s.tone]; function pill(s, x, right, bg, col) { c.font = mo(15); var w = c.measureText(s).width + 26; c.fillStyle = bg; c.beginPath(); c.roundRect(right ? x - w : x, ph - 20, w, 30, 15); c.fill(); text(c, s, right ? x - 13 : x + 13, ph, mo(15), col, right ? 'right' : 'left'); }
       pill(String(opt.year), 32, false, FG, inkP); pill(hd, 508, true, fin ? ORC : FG, fin ? '#111111' : inkP);
       var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : 0.27;
-      c.font = nf(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09)); text(c, num, 30, 652, nf(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
+      c.font = nf(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09)); text(c, num, 30, 652, nf(px), FG); if (MO || s.e > 0) { c.globalAlpha = MO ? 1 : s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
       if (sc) { c.globalAlpha = 0.6; text(c, CREDIT, 32, 709, '400 7.5px "Space Mono", ui-monospace, monospace', FG); c.globalAlpha = 1; }
     }
@@ -395,6 +395,8 @@
       // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
       where: function (V) { turn(0); var o = view(0, 1080, 1440, 0.4, V && isTall(V)); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F, ay: V ? ayOf(V) : 300 }; },
       intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'earth', tone); } } finally { near = null; c.restore(); } return s; },
+      // 월말 결산 지구본의 제목 자리: 달 이름은 이어지는 지도 화면과 똑같은 자리. 540 기준, 화면 왼쪽 위가 0
+      title: function (V) { if (!MO) return null; var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }
