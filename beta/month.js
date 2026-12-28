@@ -1,4 +1,4 @@
-/* 메인 MONTHLY의 월말 결산 디자인 (DROP · GLYPH · EARTH). 그림은 연말 결산 엔진(wrapped/ 폴더)을 month 옵션으로 함께 씀
+/* 메인 MONTHLY의 월말 결산 디자인 (STICKER · DROP · GLYPH · EARTH). 그림은 연말 결산 엔진(wrapped/ 폴더)을 month 옵션으로 함께 씀
    파일이 커서 MONTHLY를 처음 누를 때 받음. index.html의 Lay.mdrop / mglyph / mearth 가 이 파일을 부름 */
 (function () {
   'use strict';
@@ -6,10 +6,12 @@
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), document.fonts.load('40px RMEX', 'JANUARY0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js').then(faces), document.fonts.load('40px RMEX', 'JANUARY0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
+  // 스티커마다 다른 글꼴
+  function faces() { var F = { SKEX: 'EX', SKAnton: 'Anton', SKGothic: 'Gothic', SKMarker: 'Marker', SKSpeed: 'Speed', SKToma: 'toma', SKPace: 'paceon', SKFutura: 'futura', SKBebas: 'n-bebas', SKRusso: 'n-russo', SKLCD: 'LCD', SKOpera: 'Opera' }; return Promise.all(Object.keys(F).map(function (k) { var f = new FontFace(k, 'url(/fonts/' + F[k] + '.woff2)'); document.fonts.add(f); return f.load(); })); }
   // 화면 자리: 540 기준. 릴스는 아래 프로필과 오른쪽 버튼에 가리지 않게 왼쪽 위로 조금 옮김
   function view(f) { return f.id === 'F' ? { x: 0, y: 0, w: 540, h: 720 } : f.id === 'R' ? { x: 19, y: -98, w: 540, h: 960 } : { x: 0, y: -120, w: 540, h: 960 }; }
   function sample(recs) { // 기록을 불러오기 전 예시: 코스 모양만 빌려 씀
@@ -33,8 +35,18 @@
       if (!ready) { plain(c, V, tone, M.name, 'LOADING'); return; }
       if (!M.recs.length) { plain(c, V, tone, M.name, 'NO ACTIVITIES'); return; }
       if (id === 'mearth') { earthDraw(c, V, t, M, o, tone); return; }
+      if (id === 'msticker') { stick(c, V, t, M, o, tone); return; }
       var A = get(id, M, o, o.thumb ? 't' : 'v'); A.draw(c, Math.min(1, t / A.ms), V, id === 'mdrop' ? 'drop' : 'sheet', tone);
     });
+  }
+
+  // STICKER: 뛴 날마다 한 장씩, 마지막에 총거리. 세로 화면은 다른 디자인처럼 90%로 줄임
+  var ST = {};
+  function stick(c, V, t, M, o, tone) {
+    var sl = o.thumb ? 't' : 'v', wet = M.recs.map(function (r) { return o.rain[o.key(r)] ? 1 : 0; }).join(''), k = keyOf(M, o) + '|' + o.seed + wet, s = ST[sl], p = opts(M, o);
+    if (!s || s.k !== k) { var R = rows(M, o.demo); R.forEach(function (r, i) { r.rain = !!+wet[i]; }); s = ST[sl] = { k: k, ph: o.photo, A: window.RM_STICKERS.scene(R, { year: p.year, month: p.month, u: p.u, noun: p.noun.toUpperCase(), seed: o.seed, shape: o.seed, color: o.color, photo: o.photo, z: o.thumb ? 0.5 : 2, half: o.mi ? 1.609344 : 1, south: M.recs.filter(function (r) { return r.start && r.start[0] < 0; }).length > M.recs.length / 2 }) }; }
+    if (s.ph !== o.photo) { s.ph = o.photo; s.A.set({ photo: o.photo }); } s.A.set({ color: o.color });
+    if (V.h > 800) { var a = 0.9, x = 27, y = 36, W = { x: (V.x - x) / a, y: (V.y - y) / a, w: V.w / a, h: V.h / a }; c.save(); c.translate(x, y); c.scale(a, a); s.A.draw(c, Math.min(1, t / s.A.ms), W, tone); c.restore(); } else s.A.draw(c, Math.min(1, t / s.A.ms), V, tone);
   }
 
   // EARTH: 고를 때만 지도를 받음. 받는 동안 지구본 → 준비되면 지구본 줌인(6.1초) + 지도(15초)
@@ -62,5 +74,5 @@
   function tell(o, landed) { var g = E.film ? window.RMW_GLOBE.FILM : 0; o.ui(E.state, g + 15000, landed ? g : 0, E.A.info()); }
   function leave() { if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (E.state === 'wait') { E.n++; E.state = ''; E.fk = ''; } }
 
-  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, leave: leave, busy: function () { return E.state !== 'ok'; }, LEN: { mdrop: 8000, mglyph: 8000, mearth: 21100 } };
+  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, leave: leave, busy: function () { return E.state !== 'ok'; }, LEN: { msticker: 10000, mdrop: 8000, mglyph: 8000, mearth: 21100 } };
 })();

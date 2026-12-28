@@ -426,6 +426,17 @@ body.feLock .overlay{z-index:950}
   <div class="card">
     <label class="fld" id="titleWrap" style="margin:0 0 14px">장소 / 제목<input type="text" id="inTitle" placeholder="예: 북한산 둘레길, 한강 러닝"><span class="small" id="titleHint" style="display:block;margin-top:6px;font-weight:500">결과물에 표시돼요. 비워두면 그 자리에 기록한 날짜가 들어가요.</span></label>
     <div id="gfxWrap" class="hidden">
+      <div id="mStkWrap" class="hidden" style="margin-bottom:14px">
+        <h3>총거리 스티커 컬러</h3>
+        <div class="sw" id="mSwatches" role="group" aria-label="총거리 스티커 컬러" style="margin-bottom:14px"></div>
+        <h3>폴라로이드</h3>
+        <div class="row" style="margin-bottom:14px">
+          <label class="btn" style="position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center"><span id="mPhotoLbl">사진 넣기</span><input type="file" id="mPhotoIn" accept="image/*" aria-label="폴라로이드에 넣을 사진" style="position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer"></label>
+          <button type="button" class="btn hidden" id="mPhotoX">사진 빼기</button>
+        </div>
+        <h3>스티커 배치</h3>
+        <button type="button" class="btn" id="mShuffle" style="width:100%">다르게 섞기</button>
+      </div>
       <h3 class="gObjEl">오브젝트</h3>
       <div class="seg gObjEl" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
         <button type="button" data-gobj="1" aria-pressed="true">MONO</button>
@@ -613,7 +624,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=1"></script>
+<script src="month.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -668,7 +679,7 @@ body.feLock .overlay{z-index:950}
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
   // 사진 없이 기록만으로 완성되는 디자인 (LAYOUTS의 gfx: true)
-  function isMGfx() { return mode === 'monthly' && /^m(drop|glyph|earth)$/.test(st.layout); } // 월말 결산 (month.js)
+  function isMGfx() { return mode === 'monthly' && /^m(sticker|drop|glyph|earth)$/.test(st.layout); } // 월말 결산 (month.js)
   function isGfx() { return isMGfx() || mode !== 'monthly' && (st.layout === 'board' || st.layout === 'kaleido'); }
   function takesPhoto() { return !isGfx() || st.layout === 'board'; }                       // 사진을 넣을 수 있는 디자인
   function usesMedia() { return !isGfx() || (st.layout === 'board' && !!media && st.gPhoto); } // 지금 사진·영상을 쓰는 중
@@ -2039,7 +2050,8 @@ body.feLock .overlay{z-index:950}
   }
 
   var MLAYOUTS = [
-    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' }, // 월말 결산: 맨 앞, 처음 들어오면 기본 선택
+    { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' }, // 월말 결산: 맨 앞, 처음 들어오면 기본 선택
+    { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
     { id: 'mglyph', name: 'GLYPH', gfx: true, tag: 'NEW' },
     { id: 'mearth', name: 'EARTH', gfx: true, tag: 'NEW', map: true },
     { id: 'mcal', name: 'CALENDAR' },
@@ -2051,9 +2063,34 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH }; }
-  ['mdrop', 'mglyph', 'mearth'].forEach(function (id) {
-    Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(), { thumb: c !== ctx })); } };
+  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain }; }
+  // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
+  st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
+  function mPhotoUI() { $('mPhotoX').classList.toggle('hidden', !mPhoto); $('mPhotoLbl').textContent = mPhoto ? '사진 바꾸기' : '사진 넣기'; }
+  $('mShuffle').addEventListener('click', function () { st.mSeed++; restartAnim(); });
+  $('mPhotoX').addEventListener('click', function () { mPhoto = null; mPhotoUI(); restartAnim(); });
+  $('mPhotoIn').addEventListener('change', function (e) {
+    var fl = e.target.files[0]; e.target.value = ''; if (!fl) return; var url = URL.createObjectURL(fl), im = new Image();
+    im.onload = function () { var k = Math.min(1, 900 / Math.min(im.naturalWidth, im.naturalHeight)), v = document.createElement('canvas'); v.width = Math.round(im.naturalWidth * k); v.height = Math.round(im.naturalHeight * k); v.getContext('2d').drawImage(im, 0, 0, v.width, v.height); URL.revokeObjectURL(url); mPhoto = v; mPhotoUI(); restartAnim(); };
+    im.onerror = function () { URL.revokeObjectURL(url); alert('이 사진은 열 수 없어요. 다른 사진을 골라주세요.'); }; im.src = url;
+  });
+  // 그 달에 비 온 날 뛰었는지: 뛴 지역마다 한 번씩만 한 달 날씨를 물어봄 (Open-Meteo). 답이 오면 우산 스티커가 들어감
+  function rainSync() {
+    if (mode !== 'monthly' || st.layout !== 'msticker' || monthPool() === SAMPLE_MONTH) return;
+    var M = monthAgg(monthTypes(), 1), G = {}, today = new Date(Date.now() - 432e5).toISOString().slice(0, 10), y = M.key.replace('.', '-');
+    M.recs.forEach(function (w) { if (!w.start) return; var id = y + '|' + w.start[0].toFixed(0) + '|' + w.start[1].toFixed(0); (G[id] = G[id] || []).push(w); });
+    Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length; }).slice(0, 4).forEach(function (id) {
+      if (mRainAsked[id]) return; mRainAsked[id] = 1; var L = G[id], end = y + '-' + String(M.ndays).padStart(2, '0'); if (end > today) end = today; if (end < y + '-01') return;
+      var old = Date.now() - new Date(y + '-01T12:00:00').getTime() > 80 * 864e5, base = old ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
+      fetch(base + '?latitude=' + L[0].start[0].toFixed(2) + '&longitude=' + L[0].start[1].toFixed(2) + '&start_date=' + y + '-01&end_date=' + end + '&hourly=weather_code&timezone=auto').then(function (q) { return q.json(); }).then(function (j) {
+        var H = j && j.hourly && j.hourly.weather_code; if (!H) return; var add = {}, any = false;
+        workouts[src].forEach(function (w) { if (!w.start || y + '|' + w.start[0].toFixed(0) + '|' + w.start[1].toFixed(0) !== id || String(w.date).slice(0, 7) !== M.key) return; var hm = /^(\d{1,2}):(\d{2})/.exec(w.startTime || ''), h = (hm ? +hm[1] + hm[2] / 60 : 8) + (w.timeSec || 0) / 7200, c = H[(+String(w.date).slice(8, 10) - 1) * 24 + clamp(Math.round(h), 0, 23)]; if (c != null && wxCode(c) === 'rain') { add[wxKey(w)] = 1; any = true; } });
+        if (any) (function put() { if (exporting) { setTimeout(put, 500); return; } mRain = Object.assign({}, mRain, add); restartAnim(); })(); // 저장하는 중에는 그림을 바꾸지 않음
+      }).catch(function () { delete mRainAsked[id]; });
+    });
+  }
+  ['msticker', 'mdrop', 'mglyph', 'mearth'].forEach(function (id) {
+    Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(), { thumb: c !== ctx, key: wxKey })); } };
   });
   function monthLoad() {
     window.RM_MONTH.load().then(function () { if (mode === 'monthly') { earthSync(); restartAnim(); } }).catch(function (e) { console.warn('month', e); if (isMGfx()) showErr('월말 결산 디자인을 불러오지 못했어요. 인터넷 연결을 확인하고 MONTHLY를 다시 눌러주세요.'); });
@@ -2061,11 +2098,11 @@ body.feLock .overlay{z-index:950}
   function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || (st.layout === 'mearth' && window.RM_MONTH.busy())); $('btnVideo').disabled = $('btnImage').disabled = w; }
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
   function earthSync() {
-    saveLock(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;
+    saveLock(); rainSync(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;
     window.RM_MONTH.earth(Object.assign(monthOpt(), { f: st.fmt, M: monthAgg(monthTypes(), 1), box: document.querySelector('.stageIn'), cv: canvas, ui: function (state, ms, skip, info) {
       if (st.layout !== 'mearth' || mode !== 'monthly') return; saveLock();
       $('kindNote').textContent = state === 'fail' ? '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 EARTH를 다시 눌러주세요.' : state !== 'ok' ? '지도를 불러오는 중이에요. 몇 초 걸려요.'
-        : (monthPool() === SAMPLE_MONTH ? '예시 지도예요. 기록을 불러오면 내가 뛴 곳으로 바뀌어요.' : '이 달 코스 ' + info.total + '개로 만든 지도예요. 거리 숫자는 그 달 총합이에요.') + ' 자주 출발하고 도착하는 곳 둘레 약 300m의 코스는 지워서 집 위치가 드러나지 않아요. 영상은 ' + Math.round(ms / 1000) + '초예요.';
+        : monthPool() === SAMPLE_MONTH ? '예시 지도예요. 기록을 불러오면 내가 뛴 곳으로 바뀌어요.' : '이 달 코스 ' + info.total + '개로 만든 지도예요. 집 위치가 드러나지 않게 자주 출발하는 곳 둘레는 지워요.';
       if (state === 'ok') { if (CLIP !== ms) { window.RM_MONTH.LEN.mearth = ms; applyClip('mearth'); } t0 = performance.now() - skip; lastLoop = 0; queueThumbs(); }
     } }));
   }
@@ -3569,8 +3606,8 @@ body.feLock .overlay{z-index:950}
     var ph = takesPhoto(), on = usesMedia(), brd = g && st.layout === 'board';
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
-    $('kindNote').textContent = brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
-    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    $('kindNote').textContent = isMGfx() && st.layout === 'msticker' ? '사진 없이 바로 저장해도 되고, 내 사진 한 장을 폴라로이드로 붙여도 돼요.' : brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
     document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3624,7 +3661,7 @@ body.feLock .overlay{z-index:950}
     $('mapNote').textContent = msg;
     $('mapNote').classList.toggle('hidden', !msg);
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
-    if (isGfx() && curBtn && curBtn.disabled) { setLayout(mode === 'monthly' ? 'mdrop' : 'board'); return; }
+    if (isGfx() && curBtn && curBtn.disabled) { setLayout(mode === 'monthly' ? 'msticker' : 'board'); return; }
     if (isMap() && curBtn && curBtn.disabled) setLayout(/^nk/.test(st.layout) || current().type === 'run' ? 'nkN1' : 'big');
     if (!ok && isAcg()) setLayout(mode === 'monthly' ? 'mcal' : LAYOUTS[0].id); // 러닝 기록으로 돌아오면 맨 앞 레이아웃
   }
