@@ -259,7 +259,7 @@
 
   /* ---------- 한 해 기록 → 화면 ---------- */
   window.RMW_ATLAS = function (recs, opt) {
-    var MO = opt.month != null, fit = MO ? window.RMW_ROUTES.monthFit(opt.month, n0(recs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, live = LIVE, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+    var MO = opt.month != null, fit = MO ? window.RMW_ROUTES.monthFit(opt.month, n0(recs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl, 0.85) : null, live = LIVE, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, sc = null, seg = null, cam = null, hero = null, key = '', info = null, fail = '', legs = [], L0 = 0, L1 = 1, G1 = 1, last = true, tour = false;
     // 그림 자리는 화면 맨 위부터 글자 바로 위까지. 보는 곳을 그 한가운데에 둠. low: 세로 화면에서 90%로 줄인 글자 자리
     function isTall(V) { return V.tall != null ? V.tall : V.h / V.w >= 1.5; }

@@ -49,13 +49,14 @@
   }
 
   // 월말 결산: 달 이름은 Heros 볼드, 첫 글자만 대문자, 모든 달이 같은 크기 (가장 긴 September가 폭에 가득 차는 크기). 그래서 그림 자리도 달마다 같음
-  // 숫자 글꼴은 window.RM_NUM: 'hero'면 Heros 볼드, 아니면 EX. 높이는 달 이름과 맞춤
+  // 숫자도 Heros 볼드, 달 이름과 같은 크기
   var LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], FIT = {}, fc = null;
   function hero(px) { return '700 ' + px + 'px RMHelv, Arial, sans-serif'; }
-  function monthFit(m, total, unit) { // 글꼴을 불러온 뒤에 불러야 함 → { px, x, base: 달 이름, npx, nf, kr: 숫자 크기·글꼴·단위 비율, mart: 그림 자리의 아래 끝 }
-    var hn = window.RM_NUM === 'hero', id = m + total + unit + hn; if (FIT[id]) return FIT[id]; fc = fc || document.createElement('canvas').getContext('2d'); fc.textAlign = 'left'; fc.font = hero(100);
-    var px = 47600 / fc.measureText('September').width, cap = fc.measureText('H').actualBoundingBoxAscent * px / 100, tall = fc.measureText('b').actualBoundingBoxAscent * px / 100, deep = fc.measureText('p').actualBoundingBoxDescent * px / 100, x = 32 + fc.measureText(LONG[m]).actualBoundingBoxLeft * px / 100;
-    var nf = hn ? hero : ex, kr = hn ? 0.34 : 0.27; fc.font = nf(100); var need = (fc.measureText(total).width + fc.measureText(unit).width * kr) / 100 + 0.09, npx = Math.min(cap / fc.measureText('0').actualBoundingBoxAscent * 100, 476 / need), base = 652 - cap - deep - 11;
+  function monthFit(m, total, unit, k) { // k: 글자 크기 배율 (EARTH·GLYPH 0.85)
+    // 글꼴을 불러온 뒤에 불러야 함 → { px, x, base: 달 이름, npx, nf, kr: 숫자 크기·글꼴·단위 비율, mart: 그림 자리의 아래 끝 }
+    k = k || 1; var id = m + total + unit + k; if (FIT[id]) return FIT[id]; fc = fc || document.createElement('canvas').getContext('2d'); fc.textAlign = 'left'; fc.font = hero(100);
+    var px = 47600 * k / fc.measureText('September').width, cap = fc.measureText('H').actualBoundingBoxAscent * px / 100, tall = fc.measureText('b').actualBoundingBoxAscent * px / 100, deep = fc.measureText('p').actualBoundingBoxDescent * px / 100, x = 32 + fc.measureText(LONG[m]).actualBoundingBoxLeft * px / 100;
+    var nf = hero, kr = 0.34; fc.font = nf(100); var need = (fc.measureText(total).width + fc.measureText(unit).width * kr) / 100 + 0.09, npx = Math.min(cap / fc.measureText('0').actualBoundingBoxAscent * 100, 476 / need), base = 652 - cap - deep - 11;
     return (FIT[id] = { px: px, x: x, base: base, npx: npx, nf: nf, kr: kr, mart: Math.round(base - Math.max(cap, tall) - 18) });
   }
   function monthName(c, m, color, dy, fit) { c.globalAlpha = 1; text(c, LONG[m], fit.x, fit.base + (dy || 0), hero(fit.px), color); }
@@ -77,7 +78,7 @@
       if (r.p) { geo.push(r); perM[r.m]++; }
     });
     var G = geo.length, best = geo.reduce(function (a, b) { return !a || b.km > a.km ? b : a; }, null);
-    var fit = MO ? monthFit(opt.month, n0(runs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl) : null, range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
+    var fit = MO ? monthFit(opt.month, n0(runs.reduce(function (a, r) { return a + r.km; }, 0) * opt.u.d), opt.u.dl, 0.85) : null, range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     var layers = {}, key = '', done = 0, last = -1;
 
     function layer(id, w, h) {

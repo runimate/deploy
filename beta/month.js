@@ -3,11 +3,10 @@
 (function () {
   'use strict';
   var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  window.RM_NUM = /[?&]num=hero/.test(location.search) ? 'hero' : ''; // 시안 비교용: 주소 뒤에 ?num=hero를 붙이면 숫자도 Heros
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js?v=3').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -63,7 +62,7 @@
     if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
     var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = [[FULL[o.M.m - 1], ''], ['', o.M.y + ' RECAP']];
     function stale() { return now !== E || me !== E.n; }
-    E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP' })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
+    E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP', tone: o.tone })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }
     A.ready(V, 'earth', function (ok) {
       if (stale()) return; if (!ok) { G.close(); E.state = 'fail'; tell(o); return; }
       G.film({ V: V, to: to, title: title, land: { A: A, V: V, tone: o.tone } }).then(function (fl) {

@@ -1526,7 +1526,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         if (!was) { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
         var ar = A.area, gTo = ar && { lat: ar.lat, lon: ar.lon, runs: state.demo ? [] : (ar.runs || []).map(function (r) { return r.ll; }).filter(Boolean) };
         var gTitle = isMo() ? [[MONS[state.month], ''], ['', state.year + ' RUNNING']] : [[String(state.year), ''], ['', 'YEAR IN RUNNING']];
-        if (!was && gTo && window.RMW_GLOBE && window.RMW_GLOBE.start({ box: $('tplStage'), cv: tc, title: gTitle, text: 'LOADING MAP' })) {
+        if (!was && gTo && window.RMW_GLOBE && window.RMW_GLOBE.start({ box: $('tplStage'), cv: tc, title: gTitle, text: 'LOADING MAP', tone: state.tone })) {
           GL = window.RMW_GLOBE; setTimeout(function () { if (myBuild === built) GL.arrive(gTo); }, 900);
         }
         document.fonts.load(MONO(17, 700), 'ABC0123').then(function () { return document.fonts.load('40px RMEX', '0123456789,KMI'); }).catch(function () {}).then(function () { A.ready(V, tpl, async function (ok) { if (myBuild !== built) return;
