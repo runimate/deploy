@@ -27,10 +27,11 @@
   // 제목: 글자가 아래에서 올라왔다가 위로 사라짐. 떠 있는 동안 지구본은 살짝 어두워짐
   var TS = 0.45, TE = 2.7; // 나타나는 때, 사라지기 시작하는 때(초)
   var CSS = '#rmGlobe .gt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;color:#fff;pointer-events:none;font:700 calc(var(--w)*.064)/1.3 "Space Mono",ui-monospace,monospace}#rmGlobe .gt span{display:block;overflow:hidden}#rmGlobe .gt i{display:block;font-style:normal;transform:translateY(110%);transition:transform .7s cubic-bezier(.16,1,.3,1)}#rmGlobe .gt b{font:400 calc(var(--w)*.17)/1.05 RMEX,sans-serif}#rmGlobe .gt span+span i{transition-delay:.09s}#rmGlobe .gt.in i{transform:none}#rmGlobe .gt.out i{transform:translateY(-110%);transition:transform .5s cubic-bezier(.7,0,.84,0)}#rmGlobe canvas{transition:opacity .6s}#rmGlobe.dim canvas{opacity:.38}';
-  function wide(s) { if (!s) return 1; var x = document.createElement('canvas').getContext('2d'); x.font = '100px RMEX, sans-serif'; return Math.min(1, 0.88 / 0.17 / (x.measureText(s).width / 100)); } // 긴 달 이름이 화면을 넘지 않게
+  function face(s) { return s && s !== s.toUpperCase() ? '700 @px RMHelv, Arial, sans-serif' : '@px RMEX, sans-serif'; } // 첫 글자만 대문자인 달 이름은 Heros 볼드
+  function wide(s) { if (!s) return 1; if (s !== s.toUpperCase()) return 0.9; var x = document.createElement('canvas').getContext('2d'); x.font = '100px RMEX, sans-serif'; return Math.min(1, 0.88 / 0.17 / (x.measureText(s).width / 100)); } // 긴 달 이름이 화면을 넘지 않게
   function titleOn(el, T) { // T: [[숫자, 글자], [숫자, 글자]] 줄마다
     var st = document.createElement('style'), h = document.createElement('p'); st.textContent = CSS; h.className = 'gt';
-    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; var bk = wide(l[0]); if (bk < 1) b.style.fontSize = 'calc(var(--w)*' + (0.17 * bk).toFixed(4) + ')'; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
+    T.forEach(function (l) { var s = document.createElement('span'), i = document.createElement('i'); if (l[0]) { var b = document.createElement('b'); b.textContent = l[0]; if (l[0] !== l[0].toUpperCase()) { b.style.fontFamily = 'RMHelv, Arial, sans-serif'; b.style.fontWeight = 700; } var bk = wide(l[0]); if (bk < 1) b.style.fontSize = 'calc(var(--w)*' + (0.17 * bk).toFixed(4) + ')'; i.appendChild(b); } i.appendChild(document.createTextNode(l[1])); s.appendChild(i); h.appendChild(s); });
     el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
     setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
   }
@@ -123,7 +124,7 @@
     g.draw = function (x, t) { // x: 540 기준 화면
       var V = film.V, dim = mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = '#000'; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
       if (t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
-        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : fz[0] * wide(l[0]) + 'px RMEX, sans-serif'; x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
+        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : face(l[0]).replace('@', fz[0] * wide(l[0])); x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
       x.restore(); };
     g.close = function () { if (g.dead) return; g.dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
     return g;

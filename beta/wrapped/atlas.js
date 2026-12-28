@@ -307,13 +307,13 @@
       var C = [(at(X, 0.06) + at(X, 0.94)) / 2, (at(Y, 0.06) + at(Y, 0.94)) / 2], span = cl(Math.max(at(X, 0.95) - at(X, 0.05), (at(Y, 0.95) - at(Y, 0.05)) * 0.9), 1800, R * 1.7), K = [];
       for (i = 0; i <= 12; i++) { var tt = leg.t0 + (leg.g1 - leg.t0) * i / 12, sx = 0, sy = 0, w = 0; runs.forEach(function (r) { if (!r.q || r.in < 0.5) return; var g = Math.exp(-Math.pow((r.at - tt) / Math.max(0.3, (leg.g1 - leg.t0) * 0.12), 2)); for (var j = 0; j < r.q.length; j += 12) { sx += r.q[j][0] * g; sy += r.q[j][1] * g; w += g; } }); K.push(w > 1e-6 ? [mix(C[0], cl(sx / w, -R, R), 0.55), mix(C[1], cl(sy / w, -R, R), 0.55)] : C); }
       cam = { C: C, span: span, K: K };
-      if (!leg.show) { // 카메라 길: 지금 그려지는 코스를 비추고, 다음 코스가 그려지기 조금 전에 먼저 옮겨 감. 서로 먼 곳을 오갈 때는 저절로 물러났다가 다가감
-        var tg = []; runs.forEach(function (r) { if (!r.q || r.in < 0.5) return; var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; r.q.forEach(function (q) { if (!q[3]) return; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); if (x1 < x0) return; tg.push({ at: r.at, r: r, x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: Math.log(cl(Math.max(x1 - x0, y1 - y0) * 1.25, 1300, R * 1.7)) }); });
+      if (!leg.show) { // 카메라 길: 첫 코스를 적당히 가까이서 비추며 시작해, 지금까지 그린 코스를 모두 담으면서 끝까지 천천히 물러나기만 함 (다시 다가가지 않음)
+        var tg = []; runs.forEach(function (r) { if (!r.q || r.in < 0.5) return; var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; r.q.forEach(function (q) { if (!q[3]) return; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); if (x1 < x0) return; tg.push({ at: r.at, b: [Math.max(x0, C[0] - span * 0.6), Math.min(x1, C[0] + span * 0.6), Math.max(y0, C[1] - span * 0.6), Math.min(y1, C[1] + span * 0.6)] }); });
         if (tg.length) {
-          var n = 320, a0 = leg.t0 - 1.5, a1 = leg.g1 + 1, dt = (a1 - a0) / n, sg = cl((leg.g1 - leg.t0) / tg.length * 0.5, 0.45, 0.8), raw = [], P = [], k = 0, m = Math.ceil(sg * 2.6 / dt), j;
-          for (i = 0; i <= n; i++) { var tm = a0 + dt * i; while (k < tg.length - 1 && tm >= tg[k + 1].at - Math.min(0.45, (tg[k + 1].at - tg[k].at) * 0.45)) k++; var o = tg[k], px = o.x, py = o.y; if (live > 0.8) { var ff = 1 - Math.pow(1 - cl((tm - o.at) / live), 2), tq = o.r.q[Math.round(mix(o.r.i0, o.r.i1, ff))]; px = mix(px, tq[0], 0.3); py = mix(py, tq[1], 0.3); } raw.push([px, py, o.s]); }
-          for (i = 0; i <= n; i++) { var w0 = 0, mxx = 0, myy = 0, ms = 0, vv = 0; for (j = -m; j <= m; j++) { var q = raw[cl(i + j, 0, n)], ww = Math.exp(-Math.pow(j * dt / sg, 2) / 2); w0 += ww; mxx += q[0] * ww; myy += q[1] * ww; ms += q[2] * ww; } mxx /= w0; myy /= w0; for (j = -m; j <= m; j++) { q = raw[cl(i + j, 0, n)]; vv += Math.exp(-Math.pow(j * dt / sg, 2) / 2) * (Math.pow(q[0] - mxx, 2) + Math.pow(q[1] - myy, 2)); }
-            var gg = sm(cl((a0 + dt * i - leg.t0) / (leg.g1 - leg.t0))); P.push([mix(mxx, C[0], 0.3 * gg), mix(myy, C[1], 0.3 * gg), Math.max(Math.hypot(Math.exp(ms / w0), 2 * Math.sqrt(vv / w0)), span * 0.72 * gg)]); }
+          var n = 240, a0 = leg.t0 - 1.5, a1 = leg.g1 + 1, dt = (a1 - a0) / n, sg = 1.5, raw = [], P = [], k = 0, m = Math.ceil(sg * 2.6 / dt), bb = tg[0].b.slice(), j, big = 0, s0 = span * 0.5;
+          for (i = 0; i <= n; i++) { var tm = a0 + dt * i; while (k < tg.length - 1 && tm >= tg[k + 1].at - 0.6) { k++; var b = tg[k].b; bb = [Math.min(bb[0], b[0]), Math.max(bb[1], b[1]), Math.min(bb[2], b[2]), Math.max(bb[3], b[3])]; } raw.push([(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * 0.9) * 1.1]); }
+          for (i = 0; i <= n; i++) { var w0 = 0, X0 = 0, Y0 = 0, Z0 = 0; for (j = -m; j <= m; j++) { var q = raw[cl(i + j, 0, n)], ww = Math.exp(-Math.pow(j * dt / sg, 2) / 2); w0 += ww; X0 += q[0] * ww; Y0 += q[1] * ww; Z0 += q[2] * ww; }
+            var gg = cl((a0 + dt * i - leg.t0) / (leg.g1 - leg.t0)), mv = sm(gg); big = Math.max(big, mix(s0, span, mv), Math.min(Z0 / w0, span * 1.05)); P.push([mix(X0 / w0, C[0], mv), mix(Y0 / w0, C[1], mv), big]); }
           cam.P = P; cam.a0 = a0; cam.dt = dt;
         }
       }
@@ -328,7 +328,7 @@
       var end = sh ? cam.H || cam.C : cam.H ? [mix(cam.C[0], cam.H[0], 0.4), mix(cam.C[1], cam.H[1], 0.4)] : cam.C, tx = mix(cr(0), end[0], e), ty = mix(cr(1), end[1], e), F = 2.3;
       var trk = cam.span * mix(0.42, 0.6, sm(g)); if (cam.P && !sh) { var pi = cl((t - cam.a0) / cam.dt, 0, cam.P.length - 1.001), p0 = Math.floor(pi), pf = pi - p0, A0 = cam.P[p0], A1 = cam.P[p0 + 1]; tx = mix(mix(A0[0], A1[0], pf), end[0], e); ty = mix(mix(A0[1], A1[1], pf), end[1], e); trk = mix(A0[2], A1[2], pf) * 0.62; }
       // 화면 위까지 지도가 차게 조금 더 내려다봄 (세로 화면은 더)
-      var dist = F * mix(trk, cam.span * 0.74, e), pit = tall ? mix(mix(0.82, 0.88, sm(g)), 0.98, e) : mix(mix(0.66, 0.74, sm(g)), 0.88, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.62, 0.42, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + 0.06 * Math.sin(t * 0.7), z = sc.hAt(tx, ty) * 0.6;
+      var dist = F * mix(trk, cam.span * 0.74, e), pit = tall ? mix(mix(0.82, 0.88, sm(g)), 0.98, e) : mix(mix(0.66, 0.74, sm(g)), 0.88, e), dv = !tour ? 1 : last ? mix(1.9, 1, io((t - L0) / 1.3)) * mix(1.5, 1, e) : mix(1, 2.2, Math.pow(cl((t - L1 + 0.55) / 0.55), 2)), yaw = mix(sh ? -0.3 : -0.4, sh ? 0.42 : 0.2, cl((t - L0) / ((last ? TOTAL : L1) - L0))) + (sh ? 0.06 * Math.sin(t * 0.7) : 0), z = sc.hAt(tx, ty) * 0.6;
       dist *= dv; if (near) { dist *= near.k; if (near.pit != null) pit = near.pit; } var eye = [tx - Math.sin(yaw) * Math.cos(pit) * dist, ty - Math.cos(yaw) * Math.cos(pit) * dist, z + Math.sin(pit) * dist], gr = sc.hAt(eye[0], eye[1]) + 120; if (eye[2] < gr) eye[2] = gr;
       return { at: [tx, ty], pit: pit, yaw: yaw, F: F, eye: eye, M: mat(eye, [tx, ty, z], W, H, F, 1 - 2 * frac, dist), pk: F * W / 2, dist: dist, fog: [dist * 1.1 + sc.G.R * 0.4, dist * 1.2 + sc.G.R * 1.5] };
     }
@@ -379,7 +379,8 @@
       // 지도가 맨 위까지 차서, 위쪽 글자는 둥근 배경 위에
       var ph = isTall(V) ? 2 : 40, inkP = TONES[s.tone]; function pill(s, x, right, bg, col) { c.font = mo(15); var w = c.measureText(s).width + 26; c.fillStyle = bg; c.beginPath(); c.roundRect(right ? x - w : x, ph - 20, w, 30, 15); c.fill(); text(c, s, right ? x - 13 : x + 13, ph, mo(15), col, right ? 'right' : 'left'); }
       pill(String(opt.year), 32, false, FG, inkP); pill(hd, 508, true, fin ? ORC : FG, fin ? '#111111' : inkP);
-      c.font = ex(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * 0.27) / 100 + 0.09)); text(c, num, 30, 652, ex(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; }
+      var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : 0.27;
+      c.font = nf(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09)); text(c, num, 30, 652, nf(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
       if (sc) { c.globalAlpha = 0.6; text(c, CREDIT, 32, 709, '400 7.5px "Space Mono", ui-monospace, monospace', FG); c.globalAlpha = 1; }
     }

@@ -169,9 +169,8 @@
   function scene(recs, opt) { // recs: [{ d:'2026-12-14', km, sec, elev, p 코스(지름 1) }]  opt: { year, month, u:{d,dl,e,el}, color, shape, seed, noun }
     var u = opt.u, S0 = opt.seed || 1, runs = recs.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }), N = runs.length, km = 0, sec = 0, elev = 0, far = 0; runs.forEach(function (r) { km += r.km; sec += r.sec; elev += r.elev; r.kk = r.km * (opt.half || 1); far = Math.max(far, r.kk); });
     var name = FULL[opt.month], L = null;
-    function monthPx(c) { var b = box(c, name, 'ex'); return Math.min(476 / b.w, 90 / b.a) * 100; }
     function layout(c, V) {
-      var b = box(c, name, 'ex'), px = monthPx(c), bot = 652 - b.a * px / 100 - 26, A = V.w * (bot - V.y), want = Math.max(N + 6, Math.round(A / 13800)), nf = Math.min(20, want - N), R = Math.sqrt(A * 1.12 / PI / (N + nf)) ; R = cl(R, 44, 92);
+      var fit = window.RMW_ROUTES.monthFit(opt.month, '0', u.dl), down = 646, bot = down - fit.px * 0.74 - 18, A = V.w * (bot - V.y), want = Math.max(N + 6, Math.round(A / 13800)), nf = Math.min(20, want - N), R = Math.sqrt(A * 1.12 / PI / (N + nf)) ; R = cl(R, 44, 92);
       function F1(n) { return FILL.concat(EARN).filter(function (f) { return f.n === n; })[0]; }
       // 꼭 붙는 것: 처음 하프·마라톤·울트라를 뛴 날 바로 다음, 비 온 날 바로 다음에 우산, 겨울엔 눈사람, 저녁 러닝이 많으면(40% 이상) 달
       var pair = {}, taken = 0; EARN.forEach(function (e) { if (e.need < 21) return; for (var j = 0; j < N; j++) if (runs[j].kk >= e.need && !(runs[j].kk >= e.to)) { (pair[j] = pair[j] || []).push(e); taken++; break; } });
@@ -188,14 +187,14 @@
       fill.forEach(function (f, j) { var ms = !!ms0[j], r = R * (ms ? 0.95 : 0.76 + 0.14 * rnd(j + 0.9)), q = ms0[j] || spot(j + 50, r); items.push({ sp: f, o: {}, R: r, x: q[0], y: q[1], a: (rnd(j + 0.17 + S0) - 0.5) * (ms ? 0.3 : 0.6), ord: (((j * 0.618 + 0.3 + rnd(S0)) % 1) * N + 0.01) / N * 0.97 }); });
       if (photoAt) items.push({ sp: PHOTO, o: { im: opt.photo, cap: name }, R: photoAt[2], x: photoAt[0], y: photoAt[1], a: (rnd(S0 + 0.6) < 0.5 ? -1 : 1) * 0.1, ord: 0.3 }); // 사진은 초반(약 2초)에 붙음. 뒤에 붙는 스티커는 사진을 가리지 않는 자리로 (spot의 q.photo)
       items.sort(function (a, b) { return a.ord - b.ord; }); items.forEach(function (it, i) { it.at = 0.35 + 5.6 * i / items.length; });
-      L = { V: V.y + ',' + V.h, items: items, bot: bot, px: px, b: b, hero: null }; return L;
+      L = { V: V.y + ',' + V.h, items: items, bot: bot, fit: fit, down: down, hero: null }; return L;
     }
     function draw(c, p, V, tone) {
       var t = p * TOT_MS / 1000, BG = { black: '#000000', gray: '#3D3D3D', white: '#FFFFFF' }[tone] || '#000000', FG = tone === 'white' ? '#111111' : '#FFFFFF'; if (!L || L.V !== V.y + ',' + V.h) layout(c, V);
       c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); var H = 6.5, D = 0.17, hit = H + D, sh = t > hit ? 9 * Math.exp(-(t - hit) * 9) * Math.sin((t - hit) * 80) : 0; c.translate(sh, sh * 0.6);
       L.items.forEach(function (o) { var q = (t - o.at) / D; if (q <= 0) return; if (!o.k) o.k = make(o.sp, o.o, o.R, opt.z); var w = cl(q), z = 1 + 1.1 * (1 - w) * (1 - w), s = q > 1 && q < 1.7 ? 1 - 0.07 * Math.sin((q - 1) / 0.7 * PI) : 1; put(c, o.k, o.x, o.y, o.a + (1 - w) * 0.35, z * s, 1 - w, cl(q * 6)); });
       if (t > H) { var hk = opt.shape + '|' + opt.color; if (!L.hero || L.hk !== hk) { L.hk = hk; L.hero = make(TOTAL[opt.shape % TOTAL.length], { color: opt.color, total: Math.round(km * u.d).toLocaleString('en-US'), u: u.dl }, 152, opt.z); } var w2 = (t - H) / D, u2 = cl(w2), z2 = 1 + 1.5 * (1 - u2) * (1 - u2), s2 = w2 > 1 ? 1 - 0.08 * Math.exp(-(w2 - 1) * 0.9) * Math.cos((w2 - 1) * 2.4) : 1; put(c, L.hero, 270, (V.y + L.bot) / 2 + 4, -0.1 + (1 - u2) * 0.35, z2 * s2, 1 - u2, cl(w2 * 6)); }
-      c.restore(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = FG; c.font = font('ex', L.px); c.fillText(name, 32 + L.b.l * L.px / 100, 652 + sh * 0.6);
+      c.restore(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = FG; window.RMW_ROUTES.monthName(c, opt.month, FG, L.down - L.fit.base + sh * 0.6, L.fit);
       var done = N * cl((t - 0.35) / 5.6), i = Math.min(N, Math.round(done)), S = 0, E = 0; runs.forEach(function (r, j) { if (j < i) { S += r.sec; E += r.elev; } }); foot(c, [String(opt.year), i + ' ' + (opt.noun || 'RUNS'), Math.round(S / 3600) + ' HOURS', '+' + Math.round(E * u.e).toLocaleString('en-US') + ' ' + u.el, 'RUNIMATE\u00AE'], FG);
     }
     function foot(c, L, col) { var px = 14, w, sum; do { c.font = font('mono', px); w = L.map(function (s) { return c.measureText(s).width; }); sum = w.reduce(function (a, b) { return a + b; }, 0); } while (sum > 476 - 12 * (L.length - 1) && --px > 8); var x = 32, g = (476 - sum) / (L.length - 1); c.fillStyle = col; c.textAlign = 'left'; L.forEach(function (s, i) { c.fillText(s, x, 692); x += w[i] + g; }); }

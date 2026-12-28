@@ -2,11 +2,12 @@
    파일이 커서 MONTHLY를 처음 누를 때 받음. index.html의 Lay.mdrop / mglyph / mearth 가 이 파일을 부름 */
 (function () {
   'use strict';
-  var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  var HERE = document.currentScript.src.replace(/[^\/]*$/, ''), ready = false, going = null, BG = { black: '#000000', white: '#FFFFFF', gray: '#3D3D3D' }, FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  window.RM_NUM = /[?&]num=hero/.test(location.search) ? 'hero' : ''; // 시안 비교용: 주소 뒤에 ?num=hero를 붙이면 숫자도 Heros
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js?v=2').then(faces), document.fonts.load('40px RMEX', 'JANUARY0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'play.js'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(HERE + 'stickers.js?v=3').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -24,7 +25,7 @@
   }
   function keyOf(M, o) { var a = 0; M.recs.forEach(function (r) { a = (a * 31 + Math.round(r.km * 1000) + r.timeSec) % 1e9; }); return [M.key, M.recs.length, a, o.mi, o.demo].join('|'); }
   function inV(c, f, V, fn) { c.save(); c.scale(f.W / 540, f.W / 540); c.translate(-V.x, -V.y); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); fn(); c.restore(); }
-  function plain(c, V, tone, name, msg) { var fg = tone === 'white' ? '#111111' : '#FFFFFF', x = V.x + V.w / 2, y = V.y + V.h / 2; c.fillStyle = BG[tone] || BG.black; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '100px RMEX, sans-serif'; c.font = Math.min(80, 40000 / c.measureText(name).width) + 'px RMEX, sans-serif'; c.fillText(name, x, y); c.font = '700 15px "Space Mono", ui-monospace, monospace'; c.fillText(msg, x, y + 34); }
+  function plain(c, V, tone, name, msg) { var fg = tone === 'white' ? '#111111' : '#FFFFFF', x = V.x + V.w / 2, y = V.y + V.h / 2; c.fillStyle = BG[tone] || BG.black; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '700 80px RMHelv, Arial, sans-serif'; c.fillText(name.charAt(0) + name.slice(1).toLowerCase(), x, y); c.font = '700 15px "Space Mono", ui-monospace, monospace'; c.fillText(msg, x, y + 34); }
 
   // DROP · GLYPH: 화면용과 썸네일용을 따로 두어 서로 다시 그리지 않게 함
   var made = {};
