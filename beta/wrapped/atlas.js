@@ -372,6 +372,18 @@
       if (!area) return; var M = 40075016.68 * Math.cos(area.lat * Math.PI / 180), k = 470 / (area.z < 14 ? 13000 : 6800), cx = mx(area.lon), cy = my(area.lat); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.strokeStyle = ORC; c.lineWidth = 1.6; c.lineJoin = 'round'; c.globalAlpha = 0.55;
       legs[legs.length - 1].runs.forEach(function (r, n) { var P = opt.demo ? null : r.ll; if (!P) { if (!opt.demo || n % 3) return; P = null; } c.beginPath(); if (P) P.forEach(function (q, i) { if (i % 3) return; c.lineTo(270 + (mx(q[1]) - cx) * M * k, ayOf(V) + (my(q[0]) - cy) * M * k * 0.62); }); else { var a = rnd(n) * 6.28, x = 270, y = ayOf(V); c.moveTo(x, y); for (var s = 0; s < 9; s++) { a += (rnd(n + s * 0.3) < 0.4 ? 1.57 : 0) * (rnd(n + s) < 0.5 ? 1 : -1); var l = 20 + 34 * rnd(n * 3 + s); x += Math.cos(Math.round(a / 0.785) * 0.785 + 0.3) * l; y += Math.sin(Math.round(a / 0.785) * 0.785 + 0.3) * l * 0.6; c.lineTo(x, y); } } c.stroke(); }); c.restore();
     }
+    function size(c) { // 아래 큰 숫자의 글꼴·크기. 연말은 로딩의 2026도 같은 크기
+      var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : 0.27; c.textAlign = 'left'; c.font = nf(100);
+      return { nf: nf, kr: kr, px: MO ? fit.npx : Math.min(118, 476 / ((c.measureText(n0(km * u.d)).width + c.measureText(u.dl).width * kr) / 100 + 0.09)) };
+    }
+    // 연말 지구본의 제목 (제이에스): 2026은 거리 숫자와 같은 자리·크기, 그 위에 YEAR IN RUNNING
+    function yearTitle(V) {
+      var x = document.createElement('canvas').getContext('2d'), q = isTall(V) ? TALL : 1, X = function (a) { return a * q + 270 * (1 - q) - V.x; }, Y = function (a) { return low(V, a) - V.y; };
+      return { rows: function () { // 글꼴을 받은 뒤의 크기로 그리도록 그릴 때마다 잼
+        var z = size(x); x.font = ex(z.px); var cap = x.measureText('0').actualBoundingBoxAscent;
+        return [{ s: 'YEAR IN RUNNING', f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - cap - 18) }, { s: String(opt.year), f: ex('@'), px: z.px * q, x: X(30), y: Y(652) }];
+      }, y: [0], step: 40 * q, ga: Y(470), gb: Y(580) };
+    }
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
       var full = n0(km * u.d), num = n0(km * u.d === 0 ? 0 : s.km * u.d), px = 118, FG = s.FG; if (s.e >= 1 || s.i >= N && s.t > START + DR) num = full;
       var ar = legs[s.K].area, nm = ar && ar.en ? ar.en.slice(0, 13) : '', fin = hero && last && s.t > (tour ? L0 + 0.35 : START + DR + 0.6), hd = fin ? (nm && (tour || pickd >= 0) ? nm + ' \u00B7 ' : hero.km >= most - 0.01 ? 'LONGEST ' : '') + MON[hero.m] + ' ' + hero.day + ' \u00B7 ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl : s.i && s.i < N ? (nm && pickd >= 0 ? nm + ' \u00B7 ' : '') + MON[s.r.m] + ' ' + s.r.day : range;
@@ -379,8 +391,7 @@
       // 지도가 맨 위까지 차서, 위쪽 글자는 둥근 배경 위에
       var ph = isTall(V) ? 2 : 40, inkP = TONES[s.tone]; function pill(s, x, right, bg, col) { c.font = mo(15); var w = c.measureText(s).width + 26; c.fillStyle = bg; c.beginPath(); c.roundRect(right ? x - w : x, ph - 20, w, 30, 15); c.fill(); text(c, s, right ? x - 13 : x + 13, ph, mo(15), col, right ? 'right' : 'left'); }
       pill(String(opt.year), 32, false, FG, inkP); pill(hd, 508, true, fin ? ORC : FG, fin ? '#111111' : inkP);
-      var nf = MO ? fit.nf : ex, kr = MO ? fit.kr : 0.27;
-      c.font = nf(100); px = MO ? fit.npx : Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * kr) / 100 + 0.09)); text(c, num, 30, 652, nf(px), FG); if (MO || s.e > 0) { c.globalAlpha = MO ? 1 : s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
+      var z = size(c), nf = z.nf, kr = z.kr; px = z.px; text(c, num, 30, 652, nf(px), FG); if (MO || s.e > 0) { c.globalAlpha = MO ? 1 : s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, nf(px * kr), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
       if (sc) { c.globalAlpha = 0.6; text(c, CREDIT, 32, 709, '400 7.5px "Space Mono", ui-monospace, monospace', FG); c.globalAlpha = 1; }
     }
@@ -398,7 +409,7 @@
       intro: function (c, V, tone, k, dp, tau) { near = { k: k, dp: dp }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, (tau || 0) / TOTAL, V, tone); } finally { near = null; c.restore(); } return s; },
       over: function (c, V, s) { c.save(); if (isTall(V)) { c.translate(270 * (1 - TALL), 360 * (1 - TALL)); c.scale(TALL, TALL); } words(c, s, V); c.restore(); }, // 글자만
       // 월말 결산 지구본의 제목 자리: 달 이름은 이어지는 지도 화면과 똑같은 자리. 540 기준, 화면 왼쪽 위가 0
-      title: function (V) { if (!MO) return null; var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
+      title: function (V) { if (!MO) return yearTitle(V); var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }

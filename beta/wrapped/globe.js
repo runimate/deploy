@@ -73,6 +73,24 @@
       function f(u) { var x = Math.sin(u), z = Math.cos(u), y = z * 0.3, q = 1.012 / Math.sqrt(1 + y * y); return [cx + R * q * (x * Math.cos(I) - y * Math.sin(I)), cy + R * q * (x * Math.sin(I) + y * Math.cos(I)), z]; }
       [false, true].forEach(function (front) { for (var i = n - 1; i >= 0; i--) { var p = f(hd - len * i / n), q = f(hd - len * (i + 1) / n); if ((p[2] >= 0) !== front) continue; c.globalAlpha = al * (1 - i / n) * (front ? 1 : 0.22); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (!i) { c.fillStyle = FG; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fill(); } } }); c.globalAlpha = 1; }
 
+    // 우주: 지구 뒤로 별과, 지도처럼 얇은 선으로 그린 행성. 다가가면 바깥으로 흩어지며 사라짐
+    var SKY = null;
+    function sky(t, R, R0, cx, cy, al) {
+      if (al <= 0) return; var s = W / 540, i, z = Math.pow(R / R0, 0.55), hw = W / 2, hh = H / 2;
+      if (!SKY) { SKY = []; var sd = 7, rn = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (i = 0; i < Math.round(150 * H / W); i++) { var m = rn(); SKY.push([rn(), rn(), 0.45 + 0.95 * m * m * m, 0.22 + 0.6 * m * m, rn() * 6.28, 0.6 + 1.6 * rn(), 1 + 2.5 * m]); } }
+      function at(x, y) { return [cx + (x - hw) * z, cy + (y - hh) * z]; }
+      function free(p, pad) { return Math.hypot(p[0] - cx, p[1] - cy) > R + pad; } // 지구에 가려지는 것은 그리지 않음
+      c.fillStyle = FG; SKY.forEach(function (q) { var p = at(((q[0] * W * 1.1 + t * q[6] * s) % (W * 1.1)) - W * 0.05, q[1] * H); if (!free(p, 3 * s)) return; c.globalAlpha = al * q[3] * (0.72 + 0.28 * Math.sin(t * q[5] * 1.7 + q[4])); c.beginPath(); c.arc(p[0], p[1], q[2] * s, 0, 7); c.fill(); });
+      function planet(x, y, r, draw) { var p = at(x * W + t * 1.6 * s, y); if (!free(p, r * 2.1 * s)) return; c.save(); c.translate(p[0], p[1]); c.scale(s * Math.sqrt(z), s * Math.sqrt(z)); c.strokeStyle = FG; c.lineWidth = 0.9; c.globalAlpha = al * 0.62; draw(r); c.restore(); }
+      var edge = Math.min(0.13 * H, hh - R0 * 0.78);
+      planet(0.86, edge * 0.62, 11, function (r) { // 고리 행성
+        c.rotate(-0.38); c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.save(); c.clip(); c.globalAlpha *= 0.55; [-0.45, 0.1, 0.5].forEach(function (k) { c.beginPath(); c.ellipse(0, r * k, r * 1.1, r * 0.16, 0, 0, Math.PI); c.stroke(); }); c.restore(); c.strokeStyle = FG; c.lineWidth = 0.9; c.globalAlpha = al * 0.62;
+        [1.62, 1.95].forEach(function (k) { c.beginPath(); c.ellipse(0, 0, r * k, r * k * 0.3, 0, -0.62 + (k > 1.7 ? 0.1 : 0), Math.PI + 0.62 - (k > 1.7 ? 0.1 : 0)); c.stroke(); }); });
+      planet(0.09, edge * 1.02, 5.5, function (r) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.globalAlpha *= 0.5; [0.35, 0.72].forEach(function (k) { c.beginPath(); c.ellipse(0, 0, r * k, r, 0.35, -1.57, 1.57); c.stroke(); }); }); // 달
+      planet(0.2, edge * 0.3, 2.6, function (r) { c.fillStyle = OR; c.globalAlpha = al * 0.85; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); // 붉은 행성
+      c.globalAlpha = 1;
+    }
+
     function frame(at) {
       if (g.dead) return; if (!film) requestAnimationFrame(frame); var t = film ? at : (performance.now() - g.t0) / 1000, m = g.d == null ? 0 : t - g.d, to = g.to, Ld = g.land, R0 = Math.min(W * 0.44, H * 0.3), cx = W / 2, cy = H / 2;
       if (g.d != null && !to) { finish(0.6); return; } // 위치가 하나도 없는 기록
@@ -97,6 +115,7 @@
         gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(bgv, bgv, bgv, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(white ? gl.ZERO : gl.ONE, gl.ONE_MINUS_SRC_COLOR); // 화이트에서는 선이 어둡게
         gl.uniformMatrix3fv(U.M, false, [ca, -sb * sa, cb * sa, 0, cb, sb, -sa, -sb * ca, cb * ca]); gl.uniform1f(U.R, R); gl.uniform1f(U.F, F); gl.uniform2f(U.pit, Math.cos(pit), Math.sin(pit)); gl.uniform2f(U.bea, Math.cos(bea), Math.sin(bea)); gl.uniform2f(U.off, cx - W / 2, H / 2 - cy); gl.uniform2f(U.hf, W / 2, H / 2);
         var nr = g.near ? P(Math.log(R), Math.log(2700), Math.log(4600)) * P(t, g.nearAt, g.nearAt + 0.4) : 0, far = 1 - 0.5 * P(Math.log(px), Math.log(5), Math.log(40)); gl.uniform2f(U.vis, app * (1 - nr) * far, nr * far); if (nr < 1) dl('world'); if (nr > 0) for (var i = 0; i < g.near; i++) dl('near' + i);
+        sky(t, R, R0, cx, cy, P(t, 0.1, 1) * (1 - ss(P(R / R0, 1.15, 3))));
         if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = FG; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
         orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
       }
@@ -111,7 +130,9 @@
     function monthTitle(t, ma, back) {
       var s = W / (film ? film.V.w : MT.w), lv = g.rs == null ? 0 : P(t, g.rs + 0.1, g.rs + 0.6), gone = lv * lv * lv, i;
       if (back) { var up = MT.step, a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ss(lv)); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
-      c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
+      c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+      if (MT.rows) { MT.rows().forEach(function (w, i) { var o = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)) - gone, z = w.px * s, y = w.y * s; if (o >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.font = w.f.replace('@', z); c.fillText(w.s, w.x * s, y + o * z * 1.15); c.restore(); }); return; } // 연말: 모두 사라지고 같은 자리에 거리
+      c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
       [MT.year, window.RMW_ROUTES.LONG[MT.m], 'Recap'].forEach(function (w, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), y = MT.y[i] * s, z = MT.px * s, o = i === 1 ? q : q - gone; if (q >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.fillText(w, i === 1 ? MT.mx * s : MT.x * s + c.measureText(w).actualBoundingBoxLeft, y + o * z * 1.15); c.restore(); });
     }
 
