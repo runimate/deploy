@@ -370,7 +370,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="play.js?v=2"></script>
 <script src="next.js?v=20"></script>
 <script src="/lib/earcut.js"></script>
-<script src="globe.js?v=20"></script><!-- EARTH 지도 로딩 -->
+<script src="globe.js?v=21"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=20"></script><!-- EARTH (3D 지도) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
@@ -1524,7 +1524,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       tc.addEventListener('click', function () { play(one); });
       if (tpl === 'earth') {
         var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null); atlasRegions(A);
-        if (!was) { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
+        if (was) paint(wait, one, 0); else { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
         var ar = A.area, gTo = ar && { lat: ar.lat, lon: ar.lon, runs: state.demo ? [] : (ar.runs || []).map(function (r) { return r.ll; }).filter(Boolean) };
         var gTitle = isMo() ? [[MONS[state.month], ''], ['', state.year + ' RUNNING']] : [[String(state.year), ''], ['', 'YEAR IN RUNNING']];
         if (!was && gTo && window.RMW_GLOBE && window.RMW_GLOBE.start({ box: $('tplStage'), cv: tc, title: gTitle, text: 'LOADING MAP', tone: state.tone })) {
@@ -1846,6 +1846,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     b.addEventListener('click', function () {
       state.tone = b.dataset.tone;
       document.querySelectorAll('[data-tone]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (slides[0] && slides[0].name === 'earth') { rebuild(false); drawThumbs(); return; } // EARTH는 앞의 지구본도 새 배경색으로 다시 만듦
       var o = slides[0]; if (o && o.isRoute && o.p >= 1) paint(o.cv.getContext('2d'), o, 1); // 재생 중이면 다음 프레임부터 바뀜
       drawThumbs();
     });
