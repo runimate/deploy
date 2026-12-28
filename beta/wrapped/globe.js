@@ -93,19 +93,18 @@
         if (R < 1200) { c.globalAlpha = 0.5 * P(t, 0, 0.8) * (1 - P(R, 500, 1200)); c.strokeStyle = FG; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.globalAlpha = 1; }
         orbit(t, R0, W / 2, H / 2, (g.d == null ? app : 1 - P(m, 0, 0.7)));
       }
-      if (MT) monthTitle(t, ma, true);
-      if (!to) { if (MT) monthTitle(t, 0); return; }
+      if (!to) { if (MT) { monthTitle(t, 0, true); monthTitle(t, 0); } return; }
       function pj(kx, ky) { var p = unit(to.lon + kx / (111.19 * Math.cos(to.lat * D)), to.lat + ky / 111.19), X = (p[0] * ca - p[2] * sa) * R, Y = (-p[0] * sb * sa + p[1] * cb - p[2] * sb * ca) * R, Z = p[0] * cb * sa + p[1] * sb + p[2] * cb * ca, z = (Z - 1) * R, x2 = X * Math.cos(bea) - Y * Math.sin(bea), y2 = X * Math.sin(bea) + Y * Math.cos(bea), w = Math.max(0.15, 1 + (y2 * Math.sin(pit) - z * (1 - Math.cos(pit))) / F); return [cx + x2 / w, cy - (y2 * Math.cos(pit) + z * Math.sin(pit)) / w, Z]; }
       if (px > 2 && ma < 1 && g.runs.length) { c.strokeStyle = OR; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.8; c.globalAlpha = P(px, 2, 7) * (1 - ma) * cl(1.1 - g.runs.length / 260, 0.3, 0.9); g.runs.forEach(function (r) { c.beginPath(); r.forEach(function (q, i) { var o = pj(q[0], q[1]); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); }); c.stroke(); }); c.globalAlpha = 1; }
       var dot = out(P(m, 0.95, 1.35)) * (1 - P(px, 3, 9)), o = pj(0, 0); if (dot > 0 && o[2] > 0.1) { var w = (m * 1.1) % 1; c.globalAlpha = dot; c.fillStyle = FG; c.beginPath(); c.arc(o[0], o[1], 4.5, 0, 7); c.fill(); c.globalAlpha = dot * (1 - w); c.strokeStyle = OR; c.lineWidth = 2; c.beginPath(); c.arc(o[0], o[1], 6 + w * 24, 0, 7); c.stroke(); c.globalAlpha = 1; }
       if (ma > 0) landing(u, kk, ma, pit);
-      if (MT) monthTitle(t, ma);
+      if (MT) { monthTitle(t, ma, true); monthTitle(t, ma); }
     }
 
-    // 월말 결산: 2026 / October / Recap이 올라왔다가, 2026과 Recap만 사라지고 달 이름은 제자리에 남음
+    // 월말 결산: 2026 / October / Recap이 올라왔다가, 지도로 줌인되는 끝에 2026과 Recap만 사라지면서 거리가 나옴. 달 이름은 제자리에 남음
     function monthTitle(t, ma, back) {
-      var s = W / (film ? film.V.w : MT.w), gone = Math.pow(P(t, TE, TE + 0.5), 3), i;
-      if (back) { var up = MT.step * (1 - ss(P(t, TE, TE + 0.7))), a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ma); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
+      var s = W / (film ? film.V.w : MT.w), lv = g.t2 == null ? 0 : P(t - g.t2, 1.5, 2.1), gone = lv * lv * lv, i;
+      if (back) { var up = MT.step, a = ss(P(t, TS - 0.2, TS + 0.5)) * (1 - ss(lv)); if (a <= 0) return; var gr = c.createLinearGradient(0, (MT.ga - up) * s, 0, (MT.gb - up) * s); gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(1, 'rgba(' + rgb + ',.95)'); c.globalAlpha = a; c.fillStyle = gr; c.fillRect(0, (MT.ga - up) * s, W, H); c.globalAlpha = 1; return; }
       c.fillStyle = FG; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; c.font = '700 ' + MT.px * s + 'px RMHelv, Arial, sans-serif';
       [MT.year, window.RMW_ROUTES.LONG[MT.m], 'Recap'].forEach(function (w, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), y = MT.y[i] * s, z = MT.px * s, o = i === 1 ? q : q - gone; if (q >= 1 || o <= -1) return; c.save(); c.beginPath(); c.rect(0, y - z * 0.86, W, z * 1.12); c.clip(); c.fillText(w, i === 1 ? MT.mx * s : MT.x * s + c.measureText(w).actualBoundingBoxLeft, y + o * z * 1.15); c.restore(); });
     }
