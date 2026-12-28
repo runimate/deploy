@@ -101,7 +101,7 @@
     // 실제 EARTH 지도의 첫 장면과 크기·기울기·방향을 맞춤
     function prepLand() {
       var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
-      var top = y0 / s, VV = { x: V.x, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
+      var top = y0 / s, VV = { x: V.x, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0, ay: o.ay, tall: V.h / V.w >= 1.5 }; // 위아래를 화면 끝까지 넓힌 자리
       g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + ((o.ay || 300) - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
       g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
     }
