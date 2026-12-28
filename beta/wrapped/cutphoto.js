@@ -1,4 +1,4 @@
-/* 연말 STACK: 배경 사진과 컷아웃 (제이에스, 2026-12-28 베타)
+/* 연말 STACK: 배경 사진과 컷아웃 (제이에스, 2026-12-28)
    배경 사진 → 쌓이는 코스 → 잘라낸 사람 → 글자 순서로 겹침. 사진은 서버로 보내지 않음.
    인물 인식은 메인 데일리의 컷아웃과 같은 도구(MediaPipe magic touch, CPU).
    RMW_PHOTO({ box: 버튼 자리, stage: 미리보기 칸, view(): 지금 화면 V, K(ko, en), paint(): 끝 장면 다시 그리기, replay(), change(): 배경 상태가 바뀜 }) */
@@ -34,11 +34,12 @@
   window.RMW_PHOTO = function (o) {
     var K = o.K, img = null, seg = null, ready = null, S = { bg: true, cut: true, dim: 0.5, z: 1, cx: 0.5, cy: 0.5 }, parts = [], mask = null, small = null, mode = '', brush = 1, busy = false, shown = false, L = { k: '' };
     var el = document.createElement('div'); o.box.appendChild(el); el.id = 'phoBox'; el.className = 'hidden'; el.style.marginTop = '14px';
-    var css = document.createElement('style'); css.textContent = '#phoBox .photoRow+*{margin-top:8px}#phoBox .phR{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}#phoBox .phR span{flex:0 0 auto;min-width:64px}#phoBox .phR input{flex:1;min-width:0}#phoBox .btn.on{background:var(--inv-bg);color:var(--inv-fg)}#phoBox .check{margin-top:10px}#phoBox .small{margin:8px 0 0}#tplStage.phoMode canvas{touch-action:none;cursor:crosshair}'; document.head.appendChild(css);
+    var css = document.createElement('style'); css.textContent = '#phoBox .photoRow+*{margin-top:8px}#phoBox .phR{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}#phoBox .phR span{flex:0 0 auto;min-width:64px}#phoBox .phR input{flex:1;min-width:0}#phoBox .btn.on{background:var(--inv-bg);color:var(--inv-fg)}#phoBox .check{margin-top:10px}#phoBox .small{margin:8px 0 0}#phoBox .btn.done,#phoTop{background:#FC4C02;border-color:#FC4C02;color:#111}#phoTop{position:absolute;right:10px;top:10px;z-index:3;min-height:44px;padding:0 16px;border:0;border-radius:0;font:800 14px RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif;line-height:1.2;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}#tplStage.phoMode canvas{touch-action:none;cursor:crosshair}'; document.head.appendChild(css);
     function q(s) { return el.querySelector(s); }
+    function doneText() { return mode === 'move' ? K('위치 완료', 'Done') : K('선택 완료', 'Done'); }
     function html() {
       el.innerHTML = '<div class="photoRow"><button type="button" class="btn" data-p="pick">' + (img ? K('사진 바꾸기', 'Change photo') : K('배경 사진 넣기', 'Add a background photo')) + '</button>' + (img ? '<button type="button" class="btn" data-p="x" style="flex:0 0 auto;padding:0 14px">' + K('빼기', 'Remove') + '</button>' : '') + '<input type="file" accept="image/*" class="hidden"></div>'
-        + (img ? '<div class="photoRow"><button type="button" class="btn' + (mode === 'cut' ? ' on' : '') + '" data-p="cut" aria-pressed="' + (mode === 'cut') + '">' + (mode === 'cut' ? K('선택 완료', 'Done') : mask ? K('컷아웃 다시 고르기', 'Edit cutout') : K('컷아웃', 'Cutout')) + '</button><button type="button" class="btn' + (mode === 'move' ? ' on' : '') + '" data-p="move" aria-pressed="' + (mode === 'move') + '">' + (mode === 'move' ? K('위치 완료', 'Done') : K('사진 위치', 'Move photo')) + '</button></div>'
+        + (img ? '<div class="photoRow"><button type="button" class="btn' + (mode === 'cut' ? ' done' : '') + '" data-p="cut" aria-pressed="' + (mode === 'cut') + '">' + (mode === 'cut' ? doneText() : mask ? K('컷아웃 다시 고르기', 'Edit cutout') : K('컷아웃', 'Cutout')) + '</button><button type="button" class="btn' + (mode === 'move' ? ' done' : '') + '" data-p="move" aria-pressed="' + (mode === 'move') + '">' + (mode === 'move' ? doneText() : K('사진 위치', 'Move photo')) + '</button></div>'
           + (mode === 'cut' ? '<div class="seg" role="group" aria-label="' + K('인물 고르기 방식', 'Selection tool') + '"><button type="button" data-b="1" aria-pressed="' + (brush === 1) + '">' + K('+ 더하기', '+ Add') + '</button><button type="button" data-b="2" aria-pressed="' + (brush === 2) + '">' + K('− 빼기', '− Remove') + '</button><button type="button" data-p="undo"' + (parts.length ? '' : ' disabled') + '>' + K('되돌리기', 'Undo') + '</button><button type="button" data-p="clear"' + (parts.length ? '' : ' disabled') + '>' + K('처음부터', 'Reset') + '</button></div><p class="small">' + K('미리보기에서 내 몸을 누르세요. 덜 잘린 곳은 더하기, 같이 잘린 것은 빼기로 눌러요. 사진은 이 기기 안에서만 처리돼요.', 'Tap yourself in the preview. Use Add for missed areas and Remove for extras. Your photo stays on this device.') + '</p>' : '')
           + (mode === 'move' ? '<p class="small">' + K('미리보기를 끌어서 옮기고, 크기는 아래에서 맞춰요.', 'Drag the preview to move the photo. Set the size below.') + '</p>' : '')
           + '<p class="small hidden" data-p="msg" role="status"></p>'
@@ -83,7 +84,12 @@
       show: function (v) { shown = v; el.classList.toggle('hidden', !v); if (mode) { mode = ''; stage(); } html(); o.change(); },
       end: function () { if (mode) set(''); }
     };
-    function stage() { o.stage.classList.toggle('phoMode', !!mode); }
+    function stage() { // 고르는 동안 미리보기 오른쪽 위에도 완료 버튼 (제이에스)
+      o.stage.classList.toggle('phoMode', !!mode); var b = o.stage.querySelector('#phoTop');
+      if (!mode) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'phoTop'; b.addEventListener('click', function (e) { e.stopPropagation(); set(''); }); o.stage.appendChild(b); }
+      b.textContent = doneText();
+    }
     function set(m) { mode = m; brush = 1; stage(); html(); if (m) o.paint(); else o.replay(); }
     function redraw() { if (mode) o.paint(); else o.still(); }
 
@@ -129,7 +135,7 @@
     });
     // 미리보기 위: 컷아웃은 누르기, 위치는 끌기
     var at = null; function pt(e) { var r = o.stage.querySelector('canvas').getBoundingClientRect(), V = o.view(); return { x: (e.clientX - r.left) / r.width * V.w, y: (e.clientY - r.top) / r.height * V.h }; }
-    o.stage.addEventListener('pointerdown', function (e) { if (!mode || !e.isPrimary) return; e.preventDefault(); at = pt(e); if (mode === 'cut') { tap(at); at = null; } else try { o.stage.setPointerCapture(e.pointerId); } catch (x) {} });
+    o.stage.addEventListener('pointerdown', function (e) { if (!mode || !e.isPrimary || e.target.id === 'phoTop') return; e.preventDefault(); at = pt(e); if (mode === 'cut') { tap(at); at = null; } else try { o.stage.setPointerCapture(e.pointerId); } catch (x) {} });
     o.stage.addEventListener('pointermove', function (e) { if (mode !== 'move' || !at || !e.isPrimary) return; var p = pt(e), V = o.view(); S.cx += (p.x - at.x) / V.w; S.cy += (p.y - at.y) / V.h; at = p; o.paint(); });
     ['pointerup', 'pointercancel'].forEach(function (n) { o.stage.addEventListener(n, function () { at = null; }); });
     html(); return api;
