@@ -153,6 +153,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .sv{min-height:34px;padding:0 10px;border:1.5px solid #111;background:transparent;color:#111;font:800 12px RMInter,-apple-system,sans-serif;white-space:nowrap}
 .svBar .sv:active{background:#111;color:#EFEBE3}
 .rm-thumbs #tplChips{gap:6px}
+#tplChips button{position:relative}
+.newTag{position:absolute;left:7px;top:7px;background:#FC4C02;color:#111;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.1;pointer-events:none}
 .rm-thumbs #tplChips button{flex:0 0 auto;padding:3px 3px 6px;font-size:10px;letter-spacing:0}
 #sportSeg button{flex:1 1 auto;padding-left:6px;padding-right:6px}
 .stageIn{position:relative;line-height:0}
@@ -1405,18 +1407,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['months', 'INCURSION', 1], ['earth', 'EARTH', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['earth', 'EARTH', 1, 'NEW'], ['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['stack', 'STACK', 1], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
-      var cv = document.createElement('canvas'); cv.className = 'th'; b.appendChild(cv); b.appendChild(document.createTextNode(t[1]));
+      var cv = document.createElement('canvas'); cv.className = 'th'; b.appendChild(cv); b.appendChild(document.createTextNode(t[1])); if (t[3]) { var tg = document.createElement('span'); tg.className = 'newTag'; tg.textContent = t[3]; tg.setAttribute('aria-hidden', 'true'); b.appendChild(tg); }
       b.addEventListener('click', function () { state.tpl = t[0]; state.picked = true; rebuild(false); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
       $('tplChips').appendChild(b);
     });
   }
   // 플랫폼별 테마: 확실히 잘 나오는 순서. 스트라바는 1년 코스를 모두 주므로 원래 순서 그대로
   //  가민(달마다 긴 기록 3개)·코로스(최대 100개)는 코스가 일부뿐이라 WARP·STACK·GLYPH는 코스가 90% 이상 있을 때만, INCURSION은 기록이 있는 달마다 코스가 있을 때만
-  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['drop', 'sticker', 'burst', 'report', 'earth', 'months', 'stack', 'sheet', 'rush'], ORDER = {}; // 플랫폼별 순서는 베타에서만 { garmin: SOME, coros: SOME }
+  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['earth', 'drop', 'sticker', 'burst', 'report', 'months', 'stack', 'sheet', 'rush'], ORDER = {}; // 플랫폼별 순서는 베타에서만 { garmin: SOME, coros: SOME }
   function tplPlan(recs, hasRoutes) {
     var src = state.demo ? state.src : state.from, part = !!ORDER[src], mon = {}, on = {}, n = 0;
     recs.forEach(function (r) { var m = r.d.slice(5, 7), g = !!(r.track || r.poly); mon[m] = mon[m] || g; if (g) n++; });
@@ -1508,7 +1510,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     };
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
-    var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : plan.list[0]; // 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
+    var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? plan.list.filter(function (t) { return t !== 'earth'; })[0] : plan.list[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
     tplUI(tpl, plan);
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
