@@ -1,4 +1,4 @@
-/* 런말정산: STICKER(sticker) 스티커. play.js와 같은 규격, routes.js가 먼저 있어야 함 */
+/* 런말정산 베타: STICKER(sticker) 스티커. play.js와 같은 규격, routes.js가 먼저 있어야 함 */
 (function () {
   'use strict';
   var OR = '#FC4C02', TAU = Math.PI * 2, START = 0.4, DRAW = 11, END = 3.6, TOTAL = START + DRAW + END, TALL = 0.9;
@@ -24,7 +24,7 @@
   }
 
   window.RMW_NEXT = function (recs, opt) {
-    var u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
+    var MO = opt.month != null, FLR = MO ? window.RMW_ROUTES.MART : 552, u = opt.u, runs = recs.map(function (r) { return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: Math.max(60, r.sec), elev: r.elev || 0, sport: r.sport, ride: !!r.ride, p: r.p || null }; })
       .sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, best = null;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
@@ -70,13 +70,13 @@
       if (!stk || stk.V !== V.y) {
         // 화면 맨 위부터 숫자 바로 위까지 빈틈없이. 기록이 적으면 스티커를 키움
         var size = function (r) { return 32 + 34 * Math.pow(cl((r.ride ? r.km / 3 : r.km) / 34), 0.8); }, sum = 0; runs.forEach(function (r) { sum += Math.PI * Math.pow(size(r), 2); });
-        var big = cl(Math.sqrt(2.6 * V.w * (550 - V.y) / sum), 0.8, 2.6), used = [], months = [], first = {}, HY = (V.y + 552) / 2 + 6; runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); /* 그 달의 첫 스티커에는 월 이름 */ stk = runs.map(function (r, j) { // 비어 있는 자리부터 채워 화면을 고르게 덮음
-          var mon = r !== best && first[r.m] === r.i, R = mon ? cl(56 * big, 46, 78) : size(r) * big, b = null; for (var i = 0; i < (mon ? 160 : 60); i++) { var x = V.x + V.w * rnd(j * 3.3 + i), y = V.y + (552 - R - V.y) * rnd(j * 7.1 + i + 0.5), d = 1e9; used.slice(-60).forEach(function (q, n, a) { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) + (a.length - n) * 1.6); });
+        var big = cl(Math.sqrt(2.6 * V.w * (FLR - 2 - V.y) / sum), 0.8, 2.6), used = [], months = [], first = {}, HY = (V.y + FLR) / 2 + (MO ? 2 : 6); if (!MO) runs.forEach(function (r) { if (r !== best && first[r.m] == null) first[r.m] = r.i; }); /* 그 달의 첫 스티커에는 월 이름 */ stk = runs.map(function (r, j) { // 비어 있는 자리부터 채워 화면을 고르게 덮음
+          var mon = r !== best && first[r.m] === r.i, R = mon ? cl(56 * big, 46, 78) : size(r) * big, b = null; for (var i = 0; i < (mon ? 160 : 60); i++) { var x = V.x + V.w * rnd(j * 3.3 + i), y = V.y + (FLR - R - V.y) * rnd(j * 7.1 + i + 0.5), d = 1e9; used.slice(-60).forEach(function (q, n, a) { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) + (a.length - n) * 1.6); });
             months.forEach(function (q) { var g = Math.hypot((q[0] - x) / 1.25, (q[1] - y) / 0.62) - R * 0.9 - q[2] * 0.8; if (g < 0) d += g * 25; }); // 월 스티커는 되도록 덮지 않음
             if (mon) { d -= 6 * Math.max(0, 172 + R * 0.7 - Math.hypot(x - 270, y - HY)); x < V.x + R * 1.3 && (d -= 6 * (V.x + R * 1.3 - x)); x > V.x + V.w - R * 1.3 && (d -= 6 * (x - V.x - V.w + R * 1.3)); y < V.y + R * 0.7 && (d -= 6 * (V.y + R * 0.7 - y)); } if (!b || d > b[2]) b = [x, y, d]; } used.push(b); if (mon) months.push([b[0], b[1], R * 0.6]);
-          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; if (mon) k = 4; return { r: r, mon: mon, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * (mon ? 0.4 : 0.75), c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], P: r.p ? thin(r.p, 70) : null, tag: R > 42 * big && rnd(j + 0.44) < 0.6, at: r.at };
+          var k = [0, 1, 2, 3, 4, 5, 0, 4][Math.floor(rnd(j + 0.21) * 8)]; if (mon) k = 4; return { r: r, mon: mon, x: b[0], y: b[1], R: R, k: k, a: (rnd(j + 0.77) - 0.5) * (mon ? 0.4 : 0.75), c: POP[(j * 4 + Math.floor(rnd(j) * 3)) % POP.length], P: r.p ? thin(r.p, 70) : null, tag: MO || (R > 42 * big && rnd(j + 0.44) < 0.6), at: r.at };
         });
-        stk.V = V.y; stk.hero = { r: best, x: 270, y: (V.y + 552) / 2 + 6, R: 172, k: 2, a: -0.12, c: [OR, '#FFFFFF'], P: best.p ? thin(best.p, 140) : null, tag: true, hero: true, at: START + DRAW + 0.35 };
+        stk.V = V.y; stk.hero = { r: best, x: 270, y: (V.y + FLR) / 2 + (MO ? 2 : 6), R: 172, k: 2, a: -0.12, c: [OR, '#FFFFFF'], P: best.p ? thin(best.p, 140) : null, tag: true, hero: true, at: START + DRAW + 0.35 };
       }
       var b = board(c, 'sticker', BG, t), D = 0.17, H = stk.hero, hit = H.at + D, sh = t > hit ? 9 * Math.exp(-(t - hit) * 9) * Math.sin((t - hit) * 80) : 0;
       function place(g, o, u, lf) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + (1 - u) * 0.35); var z = 1 + (o.hero ? 1.5 : 1.1) * (1 - u) * (1 - u); g.scale(z, z); g.globalAlpha = cl(u * 40); sticker(g, o, lf, light); g.restore(); }
@@ -106,12 +106,14 @@
       var t = p * TOTAL, FG = light ? '#111111' : '#FFFFFF', BG = TONES[tone]; c.globalAlpha = 1; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
       var i = 0; while (i < N && runs[i].at <= t) i++;
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, v = i ? [r.km0 + r.km * f, i, r.sec0 + r.sec * f, r.elev0 + r.elev * f] : [0, 0, 0, 0];
-      var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] : '', FG], hide = 0, kmA = null, dy = 0, o;
-      if (style === 'sticker') { if (V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); bigYear(c, V, FG); } // 글자는 모두 스티커 뒤에 깔림
+      var full = cl(t - runs[N - 1].at - 0.4, 0, 9), head = [i ? MON[r.m] + (MO ? ' ' + r.day : '') : '', FG], hide = 0, kmA = null, dy = 0, o;
+      if (style === 'sticker') { if (V.y > -50) text(c, head[0], 508, 45, mo(17), head[1], 'right'); if (!MO) bigYear(c, V, FG); } // 글자는 모두 스티커 뒤에 깔림
       o = ({ sticker: stickers })[style](c, t, V, FG, BG, light) || {}; if (o.n) { v = o.n; full = o.full; } if (o.head) head = o.head; dy = o.dy || 0;
+      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, dy * 0.6);
       c.globalAlpha = 1; if (style !== 'sticker') { text(c, String(opt.year), 32, 45, mo(17), FG); text(c, head[0], 508, 45, mo(17), head[1], 'right'); }
       var KM = 0.27; c.font = ex(100); var px = Math.min(118, 476 / ((c.measureText(FULL).width + c.measureText(u.dl).width * KM) / 100 + 0.09)), s = n0(v[0] * u.d);
       if (hide < 1) { c.globalAlpha = 1 - hide; text(c, s, 30, 652 + dy * 0.6, ex(px), FG); }
+      if (MO) { c.font = ex(px); c.textAlign = 'left'; if (30 + c.measureText(FULL).width + px * 0.09 + c.measureText(u.dl).width * KM < 440) text(c, String(opt.year), 508, 652, mo(17), FG, 'right'); }
       if (kmA != null) { c.globalAlpha = kmA; text(c, u.dl, 508, 646, ex(px * 0.4), FG, 'right'); }
       else { var ka = sm(full / 0.7); if (ka > 0) { c.font = ex(px); var kx = 30 + c.measureText(s).width + px * 0.09; c.globalAlpha = ka; text(c, u.dl, kx, 652 + dy * 0.6, ex(px * KM), FG); } }
       c.globalAlpha = 1; window.RMW_ROUTES.foot(c, [v[1] + ' ' + opt.noun.toUpperCase(), n0(v[2] / 3600) + ' HOURS', '+' + n0(v[3] * u.e) + ' ' + u.el], FG);

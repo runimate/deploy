@@ -48,7 +48,13 @@
     var x = 32, gap = (476 - sum) / (list.length - 1); list.forEach(function (s, i) { text(c, s, x, 692, mo(px), color); x += w[i] + gap; });
   }
 
+  // 월말정산: 세 글자 달 이름을 거리 숫자 바로 위에 폭 가득. 언제나 맨 앞이라 공·스티커·코스에 가려지지 않음 (제이에스: 달 이름이 크게 잘 보여야 함)
+  var MART = 405; // 월말정산에서 그림이 쓰는 자리의 아래 끝
+  function monthName(c, m, color, dy) { c.font = ex(100); c.textAlign = 'left'; var q = c.measureText(MON[m]), w = q.actualBoundingBoxLeft + q.actualBoundingBoxRight, h = q.actualBoundingBoxAscent, px = 100 * Math.min(476 / w, 126 / h); c.globalAlpha = 1; text(c, MON[m], 32 + q.actualBoundingBoxLeft * px / 100, 548 + (dy || 0), ex(px), color); }
+  function monthRange(opt) { return MON[opt.month] + ' 1 \u2013 ' + (opt.lastDay || new Date(opt.year, opt.month + 1, 0).getDate()); }
+
   window.RMW_ROUTES = function (recs, opt) {
+    var MO = opt.month != null;
     var u = opt.u, runs = recs.map(function (r) {
       return { m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), k: r.d + (r.t || ''), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, p: r.p || shape(r.ll) };
     }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
@@ -63,7 +69,7 @@
       if (r.p) { geo.push(r); perM[r.m]++; }
     });
     var G = geo.length, best = geo.reduce(function (a, b) { return !a || b.km > a.km ? b : a; }, null);
-    var range = 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
+    var range = MO ? monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     var layers = {}, key = '', done = 0, last = -1;
 
     function layer(id, w, h) {
@@ -130,13 +136,14 @@
     }
 
     // ---- 질주: 날짜순으로 공중에 놓인 코스들 사이를 1인칭으로 뚫고 달림 ----
-    var LEN = 16500, SP = LEN / Math.max(1, N), FAR = 2600, SEE = 250, air = null; // SEE: 코스가 이만큼 앞에 왔을 때 숫자가 올라감
+    var LEN = MO ? cl(N * 270, 3200, 16500) : 16500, SP = LEN / Math.max(1, N), FAR = 2600, SEE = 250, air = null; // SEE: 코스가 이만큼 앞에 왔을 때 숫자가 올라감
     function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
     function wayX(z) { return 150 * Math.sin(z / 900) + 55 * Math.sin(z / 370); }
     function wayY(z) { return 50 * Math.sin(z / 700 + 1); }
     function build() {
-      air = geo.map(function (r, j) {
-        var flat = rnd(j) < 0.42, size = 560 + 340 * rnd(j + 0.3) , z0 = r.i * SP + SEE, step = Math.max(1, Math.ceil(r.p.length / 220)), P = [];
+      var echo = MO && G ? Math.min(16, Math.ceil(FAR / SP)) : 0, list = geo.slice(); for (var e0 = 0; e0 < echo; e0++) list.push(geo[e0 % G]); // 월말: 기록이 적어 앞이 비지 않게 같은 코스를 멀리 한 번 더 놓음
+      air = list.map(function (r, j) {
+        var flat = rnd(j) < 0.42, size = 560 + 340 * rnd(j + 0.3) , z0 = (j < G ? r.i : N + j - G) * SP + SEE, step = Math.max(1, Math.ceil(r.p.length / 220)), P = [];
         var pitch = flat ? Math.PI / 2 + (rnd(j + 0.1) - 0.5) * 0.5 : (rnd(j + 0.1) - 0.5) * 1.3, yaw = flat ? rnd(j + 0.2) * TAU : (rnd(j + 0.2) - 0.5) * 1.5;
         var a = rnd(j + 0.4) * TAU, o = 130 * rnd(j + 0.5), ox = Math.cos(a) * o, oy = flat ? (rnd(j + 0.6) < 0.78 ? 150 : -190) : Math.sin(a) * o;
         var cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -145,7 +152,7 @@
           if (flat) { q = x * cy - y * sy; y = x * sy + y * cy; x = q; P.push([x + ox, y * cp + oy, y * sp]); }
           else { q = y * sp; P.push([x * cy + q * sy + ox, y * cp + oy, q * cy - x * sy]); }
         }
-        return { z: z0, P: P, r: r };
+        return { z: z0, P: P, r: r, echo: j >= G };
       });
     }
     function rush(c, t, e, V, FG, BG, light, CX, CY) {
@@ -157,8 +164,8 @@
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(CX, CY); c.rotate(roll); c.lineJoin = c.lineCap = 'round';
       for (var j = air.length - 1; j >= 0; j--) {
         var A = air[j], zc = A.z * sq - cam; if (zc > far || zc < -480) continue;
-        var bx = wayX(A.z), by = wayY(A.z), lit = end < 0.01 && zc < SEE + 120, base = cl((far - zc) / (far * 0.55)), P = A.P;
-        base *= (end > 0 ? 1 - 0.55 * end : 1) * cl(Math.sqrt(400 / N), 0.45, 1);
+        var bx = wayX(A.z), by = wayY(A.z), lit = end < 0.01 && zc < SEE + 120 && !A.echo, base = cl((far - zc) / (far * 0.55)), P = A.P;
+        base *= (end > 0 ? 1 - 0.55 * end : 1) * cl(Math.sqrt(400 / N), 0.45, 1); if (A.echo) base *= 0.75 * (1 - end);
         c.strokeStyle = lit ? OR : FG;
         var chunk = zc < 900 ? 3 : 400; // 가까운 코스는 조각마다 굵기를 다르게 해서 원근을 살림
         for (var i = 0; i < P.length - 1; i += chunk) {
@@ -183,9 +190,9 @@
       }
       c.restore();
       // 글자 자리는 배경색으로 부드럽게 비워 둠
-      var g1 = c.createLinearGradient(0, 470, 0, 590), z0 = BG + '00'; g1.addColorStop(0, z0); g1.addColorStop(1, BG); c.fillStyle = g1; c.fillRect(V.x, 470, V.w, V.y + V.h - 470);
+      var ga = MO ? 325 : 470, g1 = c.createLinearGradient(0, ga, 0, MO ? 425 : 590), z0 = BG + '00'; g1.addColorStop(0, z0); g1.addColorStop(1, BG); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
       var g2 = c.createLinearGradient(0, V.y, 0, 90); g2.addColorStop(0, BG); g2.addColorStop(cl((50 - V.y) / (90 - V.y)), BG + 'D9'); g2.addColorStop(1, z0); c.fillStyle = g2; c.fillRect(V.x, V.y, V.w, 90 - V.y);
-      if (e > 1.4 && best) glow(c, best, CX, CY, 430, io((e - 1.4) / 1.3), 1, 3.8, light);
+      if (e > 1.4 && best) glow(c, best, CX, CY, MO ? 330 : 430, io((e - 1.4) / 1.3), 1, 3.8, light);
     }
 
     // 9:16은 릴스·스토리 버튼에 닿지 않게 내용을 90%로 줄여 좌우 여백을 넓힘 (32 → 56). 배경과 WARP의 코스는 화면 끝까지 채움
@@ -214,7 +221,7 @@
       var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0;
       var kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0;
       var g = 0; while (g < G && geo[g].at <= t) g++;
-      var CX = 270, CY = 306, D = 478, e = t - START - DRAW, headR = i ? MON[r.m] : '', headC = FG;
+      var CX = 270, CY = MO ? 236 : 306, D = MO ? 336 : 478, e = t - START - DRAW, headR = i ? MON[r.m] + (MO ? ' ' + r.day : '') : '', headC = FG;
       var fade = function (q) { return Math.pow(1 - cl((q - 1) * LIVE / COOL), 2); };
       var aAll = cl(0.27 * Math.sqrt(186 / Math.max(1, G)), light ? 0.13 : 0.1, 0.9);
       var j, q, l;
@@ -231,6 +238,16 @@
         c.globalAlpha = 1;
         for (j = 0; j < g; j++) { q = (t - geo[j].at) / LIVE; if (q < 1 + COOL / LIVE) { var a = cell(geo[j].m); glow(c, geo[j], a[0], a[1], MS, q < 1 ? io(q) : 1, q < 1 ? 1 : fade(q) * 0.8, 2, light); } }
         headR = e > 1.6 && best ? bestText() : ''; if (headR) headC = OR;
+      } else if (style === 'sheet' && MO) {
+        // 월말정산 GLYPH: 달력. 뛴 날 자리에 그날의 코스가 글자처럼 놓임 (일요일부터)
+        var dn = new Date(opt.year, opt.month + 1, 0).getDate(), d0 = new Date(opt.year, opt.month, 1).getDay(), wk = Math.ceil((d0 + dn) / 7), cw = 476 / 7, ch = 332 / wk, gs = Math.min(cw, ch) - 4;
+        var slot = function (d) { var n = d0 + d - 1; return [32 + cw * (n % 7 + 0.5), 70 + ch * (Math.floor(n / 7) + 0.5)]; };
+        var gz = function (r) { return gs * (0.78 + 0.22 * Math.sqrt(r.ride ? cl((r.km - 15) / 85) : cl((r.km - 4) / 22))); }, ran = {}; runs.forEach(function (r) { if (r.at <= t) ran[r.day] = r.p ? 2 : ran[r.day] || 1; });
+        while (done < G && geo[done].at + LIVE <= t) { q = geo[done]; var b2 = slot(q.day); ink(layer('all', 540, 640), q, b2[0], b2[1], gz(q), q === best ? OR : FG, 1, 1.9); done++; }
+        for (var dd = 1; dd <= dn; dd++) { var s2 = slot(dd); if (ran[dd] === 2) continue; c.globalAlpha = ran[dd] ? 1 : 0.32; text(c, String(dd), s2[0], s2[1] + 4.5, mo(13), FG, 'center'); } c.globalAlpha = 1; // 안 뛴 날은 옅은 날짜, 코스 없는 기록은 진한 날짜
+        if (layers.all) c.drawImage(layers.all.canvas, 0, 0, 540, 640);
+        for (j = 0; j < g; j++) { q = (t - geo[j].at) / LIVE; if (q < 1 + COOL / LIVE) { var d2 = slot(geo[j].day); glow(c, geo[j], d2[0], d2[1], gz(geo[j]) * (q < 1 ? 1 + 1.4 * (1 - eo(q)) : 1), q < 1 ? eo(q * 1.3) : 1, q < 1 ? 1 : fade(q), 2.2, light); } }
+        headR = i < N ? (i ? MON[r.m] + ' ' + r.day : '') : range;
       } else if (style === 'sheet') {
         // 코스 수에 맞춰 칸 수를 정함
         var AW = 476, AH = 470, cols = Math.max(4, Math.ceil(Math.sqrt(G * AW / AH))), cs = AW / cols, rows = Math.ceil(G / cols), rh = Math.min(cs, AH / rows), lw = cl(cs / 28, 0.7, 2.6);
@@ -253,7 +270,7 @@
       }
 
       // 글자
-      c.globalAlpha = 1;
+      c.globalAlpha = 1; if (MO) monthName(c, opt.month, FG);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, headR, 508, 45, mo(17), headC, 'right');
       var full = n0(km * u.d), px = 118, KM = 0.27, need; // 숫자 + 단위가 476 안에 들어오게
       c.font = ex(100); need = (c.measureText(full).width + c.measureText(u.dl).width * KM) / 100 + 0.09; px = Math.min(118, 476 / need);
@@ -266,5 +283,5 @@
     function bestText() { return MON[best.m] + ' ' + best.day + ', ' + (best.km * u.d).toFixed(1) + ' ' + u.dl; }
     return { count: G, draw: draw, ms: TOTAL * 1000 };
   };
-  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
+  window.RMW_ROUTES.MS = TOTAL * 1000; window.RMW_ROUTES.shape = shape; window.RMW_ROUTES.foot = foot; window.RMW_ROUTES.monthName = monthName; window.RMW_ROUTES.monthRange = monthRange; window.RMW_ROUTES.MART = MART; window.RMW_ROUTES.BG = function (t) { return TONES[toneOf(t)]; };
 })();

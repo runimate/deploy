@@ -33,22 +33,22 @@
     el.appendChild(st); el.appendChild(h); if (document.fonts) document.fonts.load('40px RMEX', '0123456789').catch(function () {});
     setTimeout(function () { h.className = 'gt in'; el.className = 'dim'; }, TS * 1000); setTimeout(function () { h.className = 'gt out'; el.className = ''; }, TE * 1000); setTimeout(function () { h.remove(); }, TE * 1000 + 700);
   }
-  function make(text, title, box, pic) {
+  function make(text, title, box, pic, film) { // film: 저장 영상용. 화면에 띄우지 않고 시각을 정해 한 장씩 그림
     var g = { t0: performance.now(), d: null, B: {}, dead: false }, el = document.createElement('div'), W, H, k = Math.min(2, window.devicePixelRatio || 1);
     el.id = 'rmGlobe'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;z-index:2;background:#000;cursor:pointer;opacity:0;transition:opacity .35s;overflow:hidden';
     var cv = document.createElement('canvas'), top = document.createElement('canvas'), msg = document.createElement('p'); cv.style.cssText = top.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
     msg.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:#fff;text-align:center;font:700 12px/1.5 "Space Mono",ui-monospace,monospace;transition:opacity .4s'; msg.textContent = text;
-    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title) titleOn(el, title);
+    el.appendChild(cv); el.appendChild(top); el.appendChild(msg); if (title && !film) titleOn(el, title);
     var gl = cv.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
     var pr = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(pr, o); }); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     var U = {}; ['M', 'R', 'F', 'pit', 'bea', 'off', 'hf', 'nud', 'vis'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); }); gl.bindAttribLocation(pr, 0, 'p'); var ap = gl.getAttribLocation(pr, 'p'), ak = gl.getAttribLocation(pr, 'k'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(ak);
     function buf(n, a) { if (g.dead) return; var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); g.B[n] = { b: b, n: a.length / 5 }; }
     function dl(n) { var b = g.B[n]; if (!b) return; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(ap, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(ak, 1, gl.FLOAT, false, 20, 16); [0, 0.5].forEach(function (x) { gl.uniform1f(U.nud, x); gl.drawArrays(gl.LINES, 0, b.n); }); }
-    function size() { var q = pic.getBoundingClientRect(), z = box.getBoundingClientRect(); W = q.width; H = q.height; el.style.left = (q.left - z.left - box.clientLeft) + 'px'; el.style.top = (q.top - z.top - box.clientTop) + 'px'; el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.setProperty('--w', W + 'px'); cv.width = top.width = Math.round(W * k); cv.height = top.height = Math.round(H * k); }
-    box.style.position = 'relative'; size(); window.addEventListener('resize', size);
+    function size() { if (film) { W = film.V.w; H = film.V.h; k = 2; cv.width = top.width = W * k; cv.height = top.height = H * k; return; } var q = pic.getBoundingClientRect(), z = box.getBoundingClientRect(); W = q.width; H = q.height; el.style.left = (q.left - z.left - box.clientLeft) + 'px'; el.style.top = (q.top - z.top - box.clientTop) + 'px'; el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.setProperty('--w', W + 'px'); cv.width = top.width = Math.round(W * k); cv.height = top.height = Math.round(H * k); }
+    if (!film) { box.style.position = 'relative'; window.addEventListener('resize', size); } size();
     el.addEventListener('click', function () { if (g.d != null && g.cb) finish(); }); // 도착한 뒤에는 누르면 바로 건너뜀
-    var c = top.getContext('2d'); box.appendChild(el); requestAnimationFrame(function () { el.style.opacity = 1; });
-    world().then(function (a) { buf('world', a); g.tw = (performance.now() - g.t0) / 1000; }).catch(function (e) { console.warn(e); g.tw = 0; });
+    var c = top.getContext('2d'); if (!film) box.appendChild(el); if (!film) requestAnimationFrame(function () { el.style.opacity = 1; });
+    g.got = world().then(function (a) { buf('world', a); g.tw = film ? 0 : (performance.now() - g.t0) / 1000; }).catch(function (e) { console.warn(e); g.tw = 0; });
     var slow = setTimeout(function () { if (g.d == null) msg.textContent = g.slow || text; }, 20000);
 
     function finish(fade) { // 화면을 걷어냄
@@ -57,9 +57,9 @@
     }
     g.finish = finish;
     g.arrive = function (o) {
-      if (g.d != null) return; g.d = (performance.now() - g.t0) / 1000; g.to = o; msg.style.opacity = 0; if (!o) return;
+      if (g.d != null) return; g.d = film ? 0.9 : (performance.now() - g.t0) / 1000; g.to = o; msg.style.opacity = 0; if (!o) return;
       var L = []; for (var i = Math.floor((o.lon - 6 + 180) / 10); i <= Math.floor((o.lon + 6 + 180) / 10); i++) for (var j = Math.max(0, Math.floor((o.lat - 9 + 90) / 10)); j <= Math.min(17, Math.floor((o.lat + 9 + 90) / 10)); j++) L.push([(i + 36) % 36, j]);
-      Promise.all(L.map(function (q, n) { return bin(q[0] + '_' + q[1]).then(function (b) { buf('near' + n, lines(b, 2, 2500, q[0] * 10 - 175, q[1] * 10 - 85, [[1, 1, 0], [0.5, 1, 0]])); return 1; }).catch(function () { return 0; }); })).then(function (r) { g.near = r.length; g.nearAt = (performance.now() - g.t0) / 1000; });
+      g.got2 = Promise.all(L.map(function (q, n) { return bin(q[0] + '_' + q[1]).then(function (b) { buf('near' + n, lines(b, 2, 2500, q[0] * 10 - 175, q[1] * 10 - 85, [[1, 1, 0], [0.5, 1, 0]])); return 1; }).catch(function () { return 0; }); })).then(function (r) { g.near = r.length; g.nearAt = film ? 0 : (performance.now() - g.t0) / 1000; });
       var cs = Math.cos(o.lat * D); g.runs = (o.runs || []).map(function (ll) { var a = Math.floor(ll.length * 0.12), e = ll.length - a, st = Math.max(1, Math.floor((e - a) / 60)), P = []; for (var i = a; i < e; i += st) P.push([(ll[i][1] - o.lon) * 111.19 * cs, (ll[i][0] - o.lat) * 111.19]); return P; }).filter(function (p) { return p.length > 1 && Math.abs(p[0][0]) < 40 && Math.abs(p[0][1]) < 40; }).slice(0, 240); // 양 끝(집 근처)은 잘라냄
     };
 
@@ -67,14 +67,15 @@
       function f(u) { var x = Math.sin(u), z = Math.cos(u), y = z * 0.3, q = 1.012 / Math.sqrt(1 + y * y); return [cx + R * q * (x * Math.cos(I) - y * Math.sin(I)), cy + R * q * (x * Math.sin(I) + y * Math.cos(I)), z]; }
       [false, true].forEach(function (front) { for (var i = n - 1; i >= 0; i--) { var p = f(hd - len * i / n), q = f(hd - len * (i + 1) / n); if ((p[2] >= 0) !== front) continue; c.globalAlpha = al * (1 - i / n) * (front ? 1 : 0.22); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (!i) { c.fillStyle = '#fff'; c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fill(); } } }); c.globalAlpha = 1; }
 
-    function frame() {
-      if (g.dead) return; requestAnimationFrame(frame); var t = (performance.now() - g.t0) / 1000, m = g.d == null ? 0 : t - g.d, to = g.to, Ld = g.land, R0 = Math.min(W * 0.44, H * 0.3), cx = W / 2, cy = H / 2;
+    function frame(at) {
+      if (g.dead) return; if (!film) requestAnimationFrame(frame); var t = film ? at : (performance.now() - g.t0) / 1000, m = g.d == null ? 0 : t - g.d, to = g.to, Ld = g.land, R0 = Math.min(W * 0.44, H * 0.3), cx = W / 2, cy = H / 2;
       if (g.d != null && !to) { finish(0.6); return; } // 위치가 하나도 없는 기록
       var lon = 150 - V0 * t, lat = TILT, R = R0 * out(P(t, 0, 0.8)), pit = 0, bea = 0, F = 2.3 * Math.min(W, H * 0.75) / 2, u = 0, kk = 99;
       if (to) {
         var l0 = 150 - V0 * g.d, x = to.lon; while (x > l0 - 60) x -= 360; var h = P(m, 0, 1.7), hh = 3 * h * h - 2 * h * h * h; lon = l0 * (1 - hh) + x * hh - V0 * 1.7 * (h * h * h - 2 * h * h + h); lat = mix(TILT, to.lat, ss(h));
         var r1 = KM * HOLD; R = R0 * Math.exp(Math.log(r1 / R0) * ss(P(m, 0.8, T1))) * (1 + 0.02 * Math.max(0, m - T1)); // 기다리는 동안에도 아주 천천히 다가감
         if (m >= T1 && t > TE + 0.3 && Ld !== undefined) {
+          if (film && g.t2 == null) { g.t2 = g.d + T1; g.R2 = r1; prepLand(); }
           if (g.t2 == null) { g.t2 = t; g.R2 = R; if (!Ld) { finish(0.7); return; } prepLand(); }
           u = t - g.t2; var S = g.S, q = ss(P(u, 0, 2.1)); F = S.F; R = g.R2 * Math.exp(Math.log(S.R / g.R2) * q); kk = S.R / R;
           var el0 = mix(S.pit, PI / 2, ss(Math.log(Math.max(1, kk)) / Math.log(9))); pit = PI / 2 - el0; bea = S.yaw * ss(q); cx = mix(W / 2, S.x, q); cy = mix(H / 2, S.y, q); lon = mix(lon, x + S.dlon, q); lat = mix(lat, to.lat + S.dlat, q);
@@ -100,11 +101,12 @@
     function prepLand() {
       var L = g.land, V = L.V, w = Math.min(W, H * V.w / V.h), s = w / V.w, x0 = (W - w) / 2, y0 = (H - V.h * s) / 2, o = L.A.where(L.V);
       var top = y0 / s, VV = { x: 0, w: V.w, y: V.y - top, h: V.h + 2 * top, off: 0 }; // 위아래를 화면 끝까지 넓힌 자리
-      g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + (300 - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
+      g.S = { F: o.F * w / 2, R: o.F * w / 2 / o.dist * KM * 1000, pit: o.pit, yaw: o.yaw, x: W / 2, y: y0 + ((o.ay || 300) - V.y) * s, dlat: o.y / 111190, dlon: o.x / (111190 * Math.cos(g.to.lat * D)), s: s, x0: x0, y0: y0, VV: VV };
       g.off = document.createElement('canvas'); g.off.width = Math.round(VV.w * 2); g.off.height = Math.round(VV.h * 2); g.last = document.createElement('canvas'); g.last.width = Math.round(V.w * 2); g.last.height = Math.round(V.h * 2);
     }
     function landing(u, kk, ma, pit) {
       var L = g.land, S = g.S, V = L.V, VV = S.VV, oc = g.off.getContext('2d'), e = io(P(u, 2.35, 3.15)), done = kk <= 1.0005;
+      if (film && kk > 1.0005) g.full = false; // 앞으로 되감으면 다시 그림
       if (!g.full) { oc.setTransform(2, 0, 0, 2, 0, -VV.y * 2); L.A.intro(oc, VV, L.tone, kk, PI / 2 - pit, false); if (done) { g.full = true; var lc = g.last.getContext('2d'); lc.setTransform(2, 0, 0, 2, 0, -V.y * 2); L.A.intro(lc, V, L.tone, 1, PI / 2 - pit, true); } }
       var r = { left: 0, top: 0, width: W, height: H }, s = mix(S.s, r.width / V.w, e), x = mix(S.x0, r.left, e), y = mix(S.y0, r.top, e), wide = S.x0 > 2;
       if (e > 0) { el.style.background = 'none'; cv.style.display = 'none'; } // 뒤의 화면이 드러남
@@ -113,9 +115,17 @@
       c.drawImage(g.off, x, y - (V.y - VV.y) * s, VV.w * s, VV.h * s);
       if (wide && e < 1 && L.tone === 'black') { var fw = V.w * s * 0.2; [[x - 1, x + fw], [x + V.w * s + 1, x + V.w * s - fw]].forEach(function (q) { var gr = c.createLinearGradient(q[0], 0, q[1], 0); gr.addColorStop(0, 'rgba(0,0,0,' + (1 - e) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(Math.min(q[0], q[1]) - 1, 0, fw + 2, H); }); } // PC: 지도 양옆이 잘려 보이지 않게
       var f = P(u, 2.0, 2.45); if (g.full && f > 0) { c.globalAlpha = f; c.drawImage(g.last, x, y, V.w * s, V.h * s); } c.restore();
-      if (u > 2.5) finish(0.12);
+      if (u > 2.5 && !film) finish(0.12);
     }
-    requestAnimationFrame(frame); return g;
+    if (!film) { requestAnimationFrame(frame); return g; }
+    g.arrive(film.to); g.land = film.land;
+    g.draw = function (x, t) { // x: 540 기준 화면
+      var V = film.V, dim = mix(1, 0.38, ss(P(t, TS, TS + 0.6)) * (1 - ss(P(t, TE, TE + 0.6)))); frame(t); x.save(); x.fillStyle = '#000'; x.fillRect(V.x, V.y, V.w, V.h); x.globalAlpha = dim; if (!(g.land && t > g.d + T1 + 2.1)) x.drawImage(cv, V.x, V.y, V.w, V.h); x.drawImage(top, V.x, V.y, V.w, V.h); x.globalAlpha = 1;
+      if (t > TS && t < TE + 0.6) { var y = V.y + V.h / 2, a = [V.w * 0.18, V.w * 0.085], fz = [V.w * 0.17, V.w * 0.064]; y -= (a[0] + a[1]) / 2; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; // 제목: 아래에서 올라왔다가 위로
+        title.forEach(function (l, i) { var q = 1 - out(P(t, TS + i * 0.09, TS + 0.7 + i * 0.09)), w = Math.pow(P(t, TE, TE + 0.5), 3); x.save(); x.beginPath(); x.rect(V.x, y, V.w, a[i]); x.clip(); x.font = i ? '700 ' + fz[1] + 'px "Space Mono", ui-monospace, monospace' : fz[0] + 'px RMEX, sans-serif'; x.fillText(l[0] || l[1], V.x + V.w / 2, y + a[i] * (i ? 0.72 : 0.86) + (q - w) * a[i] * 1.1); x.restore(); y += a[i]; }); }
+      x.restore(); };
+    g.close = function () { if (g.dead) return; g.dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
+    return g;
   }
 
   var api = window.RMW_GLOBE = {
@@ -124,6 +134,11 @@
     start: function (o) { if (run || !api.ok()) return false; try { run = make(o.text, o.title, o.box, o.cv); if (run) run.slow = o.slow; } catch (e) { console.warn('globe', e); var x = document.getElementById('rmGlobe'); if (x) x.remove(); run = null; } return !!run; },
     arrive: function (o) { if (run) run.arrive(o); },
     land: function (L, cb) { if (!run) { cb(); return; } if (run.land !== undefined) return; run.cb = cb; run.land = L; },
+    FILM: 6100, // 저장 영상 앞에 붙는 지구본 길이(ms)
+    film: function (o) { // o: { V, to: {lat, lon, runs}, land: {A, V, tone}, title } → 준비되면 { draw(c, 초), close() }, 안 되면 null
+      if (!api.ok()) return Promise.resolve(null); var g; try { g = make('', o.title, null, null, o); } catch (e) { console.warn('globe film', e); } if (!g) return Promise.resolve(null);
+      return Promise.race([Promise.all([g.got, g.got2]).then(function () { return true; }), new Promise(function (r) { setTimeout(r, 12000, false); })]).then(function (ok) { if (ok && g.B.world) return g; g.close(); return null; });
+    },
     close: function () { if (run) { run.cb = null; run.finish(0.3); } },
     warm: function () { if (api.ok()) world().catch(function () {}); }
   };

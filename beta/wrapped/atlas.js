@@ -259,11 +259,11 @@
 
   /* ---------- 한 해 기록 → 화면 ---------- */
   window.RMW_ATLAS = function (recs, opt) {
-    var u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+    var MO = opt.month != null, AY = MO ? 222 : 300, u = opt.u, runs = recs.map(function (r) { return { d: r.d, k: r.d + (r.t || ''), m: +r.d.slice(5, 7) - 1, day: +r.d.slice(8, 10), km: r.km, sec: r.sec, elev: r.elev, ride: !!r.ride, ll: r.ll && r.ll.length > 1 ? r.ll : null }; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var N = runs.length, km = 0, sec = 0, elev = 0, sc = null, seg = null, cam = null, hero = null, key = '', info = null, fail = '', legs = [], L0 = 0, L1 = 1, G1 = 1, last = true, tour = false;
     function warp(x) { return 0.1 * x + 0.9 * x * x * (3 - 2 * x); }
     function inv(y) { var a = 0, b = 1; for (var i = 0; i < 24; i++) { var m = (a + b) / 2; if (warp(m) < y) a = m; else b = m; } return a; }
-    var areas = opt.area ? [opt.area] : opt.demo ? [{ lat: 37.527, lon: 126.957, z: 14 }, { lat: 35.16, lon: 129.14, z: 14 }, { lat: 33.507, lon: 126.515, z: 14 }] : pickAreas(runs), range = 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
+    var areas = opt.area ? [opt.area] : opt.demo ? [{ lat: 37.527, lon: 126.957, z: 14 }, { lat: 35.16, lon: 129.14, z: 14 }, { lat: 33.507, lon: 126.515, z: 14 }] : pickAreas(runs), range = MO ? window.RMW_ROUTES.monthRange(opt) : 'JAN \u2013 ' + MON[opt.lastMonth == null ? 11 : opt.lastMonth];
     // 코스가 있는 기록 중 가장 길게 뛴 것
     var top = runs.reduce(function (a, r) { return (r.ll || opt.demo) && (!a || r.km > a.km) ? r : a; }, null), most = runs.reduce(function (a, r) { return Math.max(a, r.km); }, 0);
     if (opt.demo && !opt.area) { runs.forEach(function (r) { var y = r.ll ? r.ll[0][0] : 37; r.ak = r === top ? 1 : y < 34 ? 2 : y < 36 ? 1 : 0; }); areas.forEach(function (a, k) { a.runs = runs.filter(function (r) { return r.ak === k; }); }); }
@@ -337,24 +337,25 @@
       var t = p * TOTAL, FG = tone === 'white' ? '#111111' : '#FFFFFF', BG = TONES[tone], i = 0; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
       var K = 0; while (K < legs.length - 1 && t >= legs[K].t1) K++; turn(K);
       if (sc && initGL()) {
-        var frac = (300 - V.y) / V.h, o = paintGL(t, V, tone, frac); c.drawImage(cv, V.x, V.y, V.w, V.h);
+        var frac = (AY - V.y) / V.h, o = paintGL(t, V, tone, frac); c.drawImage(cv, V.x, V.y, V.w, V.h);
         legs[K].runs.forEach(function (r) { if (!r.q) return; var f = (t - r.at) / LIVE; if (f <= 0 || f > 1.25) return; f = 1 - Math.pow(1 - cl(f), 2); var q = r.q[Math.min(r.q.length - 1, Math.round(f * (r.q.length - 1)))]; if (!q[3]) return; var s = spot(o, V, q); if (!s) return; c.globalAlpha = cl((1.25 - (t - r.at) / LIVE) * 4); c.fillStyle = tone === 'white' ? '#111111' : '#FFFFFF'; c.beginPath(); c.arc(s[0], s[1], 3.6, 0, 6.29); c.fill(); });
         if (hero && o.h2 > 0 && o.h2 < 1) { var hq = hero.q[Math.round(o.h2 * (hero.q.length - 1))], hs = hq[3] && spot(o, V, hq); if (hs) { c.globalAlpha = 1; c.fillStyle = FG; c.beginPath(); c.arc(hs[0], hs[1], 6, 0, 6.29); c.fill(); } }
         var veil = tour ? Math.max(K ? 1 - cl((t - L0) / 0.35) : 0, last ? 0 : cl((t - L1 + 0.3) / 0.3)) : 0; c.globalAlpha = 1; if (veil > 0) { c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); c.globalAlpha = 1; }
       } else flat(c, V, t, FG);
       // 글자 자리는 배경색으로 부드럽게 비움
-      var g1 = c.createLinearGradient(0, 455, 0, 590); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, 455, V.w, V.y + V.h - 455);
+      var ga = MO ? 315 : 455, g1 = c.createLinearGradient(0, ga, 0, MO ? 428 : 590); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
       var g2 = c.createLinearGradient(0, V.y, 0, 110); g2.addColorStop(0, BG); g2.addColorStop(1, BG + '00'); c.fillStyle = g2; c.fillRect(V.x, V.y, V.w, 110 - V.y);
       while (i < N && runs[i].at <= t) i++; var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0, e = cl((t - START - DR + 0.1) / 0.6);
       return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG };
     }
     function flat(c, V, t, FG) { // 지도 없이 코스 자리만 (썸네일, 지도를 못 받았을 때)
       if (!area) return; var M = 40075016.68 * Math.cos(area.lat * Math.PI / 180), k = 470 / (area.z < 14 ? 13000 : 6800), cx = mx(area.lon), cy = my(area.lat); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.strokeStyle = ORC; c.lineWidth = 1.6; c.lineJoin = 'round'; c.globalAlpha = 0.55;
-      legs[legs.length - 1].runs.forEach(function (r, n) { var P = opt.demo ? null : r.ll; if (!P) { if (!opt.demo || n % 3) return; P = null; } c.beginPath(); if (P) P.forEach(function (q, i) { if (i % 3) return; c.lineTo(270 + (mx(q[1]) - cx) * M * k, 300 + (my(q[0]) - cy) * M * k * 0.62); }); else { var a = rnd(n) * 6.28, x = 270, y = 300; c.moveTo(x, y); for (var s = 0; s < 9; s++) { a += (rnd(n + s * 0.3) < 0.4 ? 1.57 : 0) * (rnd(n + s) < 0.5 ? 1 : -1); var l = 20 + 34 * rnd(n * 3 + s); x += Math.cos(Math.round(a / 0.785) * 0.785 + 0.3) * l; y += Math.sin(Math.round(a / 0.785) * 0.785 + 0.3) * l * 0.6; c.lineTo(x, y); } } c.stroke(); }); c.restore();
+      legs[legs.length - 1].runs.forEach(function (r, n) { var P = opt.demo ? null : r.ll; if (!P) { if (!opt.demo || n % 3) return; P = null; } c.beginPath(); if (P) P.forEach(function (q, i) { if (i % 3) return; c.lineTo(270 + (mx(q[1]) - cx) * M * k, AY + (my(q[0]) - cy) * M * k * 0.62); }); else { var a = rnd(n) * 6.28, x = 270, y = AY; c.moveTo(x, y); for (var s = 0; s < 9; s++) { a += (rnd(n + s * 0.3) < 0.4 ? 1.57 : 0) * (rnd(n + s) < 0.5 ? 1 : -1); var l = 20 + 34 * rnd(n * 3 + s); x += Math.cos(Math.round(a / 0.785) * 0.785 + 0.3) * l; y += Math.sin(Math.round(a / 0.785) * 0.785 + 0.3) * l * 0.6; c.lineTo(x, y); } } c.stroke(); }); c.restore();
     }
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
       var full = n0(km * u.d), num = n0(km * u.d === 0 ? 0 : s.km * u.d), px = 118, FG = s.FG; if (s.e >= 1 || s.i >= N && s.t > START + DR) num = full;
       var ar = legs[s.K].area, nm = ar && ar.en ? ar.en.slice(0, 13) : '', fin = hero && last && s.t > (tour ? L0 + 0.35 : START + DR + 0.6), hd = fin ? (nm && (tour || pickd >= 0) ? nm + ' \u00B7 ' : hero.km >= most - 0.01 ? 'LONGEST ' : '') + MON[hero.m] + ' ' + hero.day + ' \u00B7 ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl : s.i && s.i < N ? (nm && pickd >= 0 ? nm + ' \u00B7 ' : '') + MON[s.r.m] + ' ' + s.r.day : range;
+      if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG);
       text(c, String(opt.year), 32, 45, mo(17), FG); text(c, hd, 508, 45, mo(17), fin ? ORC : FG, 'right');
       c.font = ex(100); px = Math.min(118, 476 / ((c.measureText(full).width + c.measureText(u.dl).width * 0.27) / 100 + 0.09)); text(c, num, 30, 652, ex(px), FG); if (s.e > 0) { c.globalAlpha = s.e; var kx = 30 + c.measureText(num).width + px * 0.09; text(c, u.dl, kx, 652, ex(px * 0.27), FG); c.globalAlpha = 1; }
       window.RMW_ROUTES.foot(c, [s.i + ' ' + String(opt.noun).toUpperCase(), n0(s.sec / 3600) + ' HOURS', '+' + n0(s.el * u.e) + ' ' + u.el], FG);
@@ -369,7 +370,7 @@
       areas: function () { return areas.map(function (a) { return { ko: a.ko, en: a.en, n: a.runs ? a.runs.length : 0 }; }); }, names: function () { return Promise.all(areas.map(function (a) { return a.en ? null : nameOf(a); })); }, error: function () { return fail; }, area: area,
       cam: function () { return cam; }, stat: function () { return sc && sc.stat; },
       // 지구본 로딩(globe.js)용: 첫 장면의 시점, 멀리서 다가가는 첫 장면
-      where: function () { turn(0); var o = view(0, 1080, 1440, 0.4); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F }; },
+      where: function () { turn(0); var o = view(0, 1080, 1440, 0.4); return { x: o.at[0], y: o.at[1], dist: o.dist, pit: o.pit, yaw: o.yaw, F: o.F, ay: AY }; },
       intro: function (c, V, tone, k, pit, full) { near = { k: k, pit: pit }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, 0, V, tone); if (full) { near = null; draw(c, 0, V, 'earth', tone); } } finally { near = null; c.restore(); } return s; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
