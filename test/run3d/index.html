@@ -108,6 +108,6 @@ $('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;err('');try{c
  const d=new Date((P[0][2]||Date.now()/1000)*1000),w=norm({date:d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),km:ls,timeSec:lt||ls*330,paceProfile:pp,sportType:'run'});w.ll=P.map(p=>[p[0],p[1]]);L.gpx.unshift(w);choose(w)}catch(x){err('이 파일에서 코스를 읽지 못했어요. GPX 파일인지 확인해주세요.')}};
 ui();list();requestAnimationFrame(frame);
 // 예시: 한강을 도는 코스 (대충 찍은 지점을 실제 산책로와 다리로 이음)
-if(!code)make({date:'DEC 27',type:'RUN',km:10.2,sec:3000,pp:null,un:'KM',u:1,demo:1},{way:[[37.5030,126.9800],[37.5095,126.9930],[37.5205,126.9930],[37.5150,126.9800],[37.5030,126.9800]]});else say('LOADING RECORDS');
+if(!code)make({date:'DEC 27',type:'RUN',km:10.2,sec:3000,pp:null,un:'KM',u:1,demo:1},{way:[[37.5068,126.9790],[37.5145,126.9965],[37.5168,126.9780]]});else say('LOADING RECORDS');
 window.__t={set(o,a,b){Object.assign(S,o);on=false;if(a!=null)t=a;if(b!=null)s=b;ui();size()},make,R:()=>R};
 }</script></body></html>

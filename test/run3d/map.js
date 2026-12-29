@@ -85,7 +85,7 @@
     var G = { cx: mx(lo), cy: my(la), M: 40075016.68 * Math.cos(la * Math.PI / 180) }, raw = src.map(function (q) { return [(mx(q[1]) - G.cx) * G.M, (G.cy - my(q[0])) * G.M]; });
     raw = raw.filter(function (p, i) { return !i || Math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1]) > 0.5; });
     var len = 0; raw.forEach(function (p, i) { if (i) len += Math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1]); }); if (!(len > 300)) return Promise.reject(new Error('short'));
-    var Z = 14, n = Math.pow(2, Z), T = G.M / n, along = even(raw, 150), tiles = {}, PAD = opt.way ? 1000 : 850;
+    var Z = 14, n = Math.pow(2, Z), T = G.M / n, along = even(raw, 150), tiles = {}, PAD = small ? 950 : 1500;
     along.forEach(function (p) { var tx = (p[0] / G.M + G.cx) * n, ty = (G.cy - p[1] / G.M) * n, r = PAD / T; for (var i = Math.floor(tx - r); i <= Math.floor(tx + r); i++) for (var j = Math.floor(ty - r); j <= Math.floor(ty + r); j++) { var d = Math.hypot(Math.max(i - tx, 0, tx - i - 1), Math.max(j - ty, 0, ty - j - 1)) * T, k = i + ',' + j; if (d < PAD && (!tiles[k] || tiles[k][2] > d)) tiles[k] = [i, j, d]; } });
     var list = Object.keys(tiles).map(function (k) { return tiles[k]; }).sort(function (a, b) { return a[2] - b[2]; }).slice(0, small ? 40 : 72), B = [1e9, -1e9, 1e9, -1e9]; // 지도 범위
     list.forEach(function (q) { var x0 = (q[0] / n - G.cx) * G.M, y1 = (G.cy - q[1] / n) * G.M; B = [Math.min(B[0], x0), Math.max(B[1], x0 + T), Math.min(B[2], y1 - T), Math.max(B[3], y1)]; });
@@ -171,6 +171,10 @@
     var R = blur(even(Q, 3), 3, 1), tag = []; R.forEach(function (p) { if (p[3] < 0.5) p[2] = Math.max(p[2], hAt(p[0], p[1])); p[2] += 0; });
     var RG = new Grid(120); R.forEach(function (p, i) { if (i % 6 === 0) RG.add(p[0], p[1], p[0], p[1], p); }); function toRoute(x, y, r) { var d = 1e9; RG.near(x, y, r, function (p) { d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); }); return d; }
 
+    /* 코스와 겹치는 다리: 머리 위로 너무 낮으면 들어 올리고, 같은 높이로 나란하면 코스에 맞춤 */
+    chains.forEach(function (l) { var P = l.p, off = P.map(function (p) { var o = 0; RG.near(p[0], p[1], l.w / 2 + 9, function (q) { var d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > l.w / 2 + 9) return; var h = p[2] - q[2], want = h > 1.4 && h < 5.6 ? 5.6 - h : h > -1.8 && h <= 1.4 ? -0.1 - h : 0; if (Math.abs(want) > Math.abs(o)) o = want; }); return o; }); if (!off.some(Boolean)) return;
+      l.p = P.map(function (p, i) { var up = 0, dn = 0; for (var j = Math.max(0, i - 12); j <= Math.min(P.length - 1, i + 12); j++) { var f = off[j] * Math.exp(-Math.pow((i - j) / 5, 2)); up = Math.max(up, f); dn = Math.min(dn, f); } return [p[0], p[1], p[2] + (off[i] || up + dn)]; }); });
+
     /* 건물: 코스 가까운 것부터, 먼 곳은 큰 것만. 코스가 지나가는 자리의 건물은 뺌 */
     var seenB = new Set(), cand = []; blds.forEach(function (o) { var key = Math.round(o.x) + ',' + Math.round(o.y) + ',' + o.p.length; if (seenB.has(key)) return; seenB.add(key); var d = Math.min(900, toRoute(o.x, o.y, 900)); o.d = d; o.v = o.h * Math.sqrt(o.A) / (1 + Math.pow(Math.max(0, d - 120) / 200, 2)); cand.push(o); });
     cand.sort(function (a, b) { return b.v - a.v; }); var budget = small ? 700000 : 1700000, nv = 0, BG = new Grid(60), out = [], hole = 0;
@@ -210,10 +214,10 @@
 
   // 예시용: 찍어 둔 지점들을 실제 길(산책로 우선)로 이음
   function follow(way, segs) {
-    var id = new Map(), N = []; function node(p) { var k = Math.round(p[0] / 4) + ',' + Math.round(p[1] / 4), v = id.get(k); if (v == null) { v = N.length; id.set(k, v); N.push({ p: p, e: [] }); } return v; }
-    segs.forEach(function (g) { if (g.c === 'motorway' || g.c === 'trunk' && !g.br) return; var a = node(g.a), b = node(g.b), L = Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1]) * (g.cyc ? 0.5 : g.c === 'path' ? 0.6 : g.w >= 9 ? 1 : 1.4); if (a !== b) { N[a].e.push([b, L]); N[b].e.push([a, L]); } });
+    var id = new Map(), N = []; function node(p) { var k = Math.round(p[0] / 4) + ',' + Math.round(p[1] / 4), v = id.get(k); if (v == null) { v = N.length; id.set(k, v); N.push({ p: p, e: [], f: 0 }); } return v; }
+    segs.forEach(function (g) { if (g.c === 'motorway' || g.c === 'trunk' && !g.br) return; var a = node(g.a), b = node(g.b), L = Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1]) * (g.cyc ? 0.5 : g.c === 'path' ? 0.6 : g.w >= 9 ? 1 : 1.4); if (a !== b) { N[a].e.push([b, L]); N[b].e.push([a, L]); } if (g.c === 'path') N[a].f = N[b].f = 1; });
     var comp = new Int32Array(N.length).fill(-1), big = 0, cnt = []; N.forEach(function (_, s) { if (comp[s] >= 0) return; var c = cnt.length, q = [s], m = 0; comp[s] = c; while (q.length) { var v = q.pop(); m++; N[v].e.forEach(function (e) { if (comp[e[0]] < 0) { comp[e[0]] = c; q.push(e[0]); } }); } cnt.push(m); if (m > cnt[big]) big = c; });
-    var W = way.map(function (w) { var b = -1, bd = 1e12; N.forEach(function (n, i) { if (comp[i] !== big) return; var d = Math.hypot(n.p[0] - w[0], n.p[1] - w[1]); if (d < bd) { bd = d; b = i; } }); return b; }), out = [];
+    var W = way.map(function (w) { var b = -1, bd = 1e12; N.forEach(function (n, i) { if (comp[i] !== big) return; var d = Math.hypot(n.p[0] - w[0], n.p[1] - w[1]) + (n.f ? 0 : 250); if (d < bd) { bd = d; b = i; } }); return b; }), out = [];
     for (var k = 0; k < W.length - 1; k++) { var D = new Float64Array(N.length).fill(1e15), F = new Int32Array(N.length).fill(-1), h = [[0, W[k]]]; D[W[k]] = 0; var end = W[k + 1];
       while (h.length) { var o = h[0], z = h.pop(); if (h.length) { h[0] = z; for (var i = 0; ;) { var l = 2 * i + 1, m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (l + 1 < h.length && h[l + 1][0] < h[m][0]) m = l + 1; if (m === i) break; var t = h[m]; h[m] = h[i]; h[i] = t; i = m; } } if (o[1] === end) break; if (o[0] > D[o[1]]) continue; N[o[1]].e.forEach(function (e) { var d = o[0] + e[1]; if (d < D[e[0]]) { D[e[0]] = d; F[e[0]] = o[1]; h.push([d, e[0]]); var i = h.length - 1; while (i) { var p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; var t = h[p]; h[p] = h[i]; h[i] = t; i = p; } } }); }
       var P = []; for (var v = end; v >= 0; v = F[v]) P.push(N[v].p); if (P.length < 2) return null; P.reverse(); out = out.concat(k ? P.slice(1) : P); }
