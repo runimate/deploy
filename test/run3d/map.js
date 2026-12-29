@@ -172,8 +172,11 @@
     var RG = new Grid(120); R.forEach(function (p, i) { if (i % 6 === 0) RG.add(p[0], p[1], p[0], p[1], p); }); function toRoute(x, y, r) { var d = 1e9; RG.near(x, y, r, function (p) { d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); }); return d; }
 
     /* 코스와 겹치는 다리: 머리 위로 너무 낮으면 들어 올리고, 같은 높이로 나란하면 코스에 맞춤 */
-    chains.forEach(function (l) { var P = l.p, off = P.map(function (p) { var o = 0; RG.near(p[0], p[1], l.w / 2 + 9, function (q) { var d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > l.w / 2 + 9) return; var h = p[2] - q[2], want = h > 1.4 && h < 5.6 ? 5.6 - h : h > -1.8 && h <= 1.4 ? -0.1 - h : 0; if (Math.abs(want) > Math.abs(o)) o = want; }); return o; }); if (!off.some(Boolean)) return;
-      l.p = P.map(function (p, i) { var up = 0, dn = 0; for (var j = Math.max(0, i - 12); j <= Math.min(P.length - 1, i + 12); j++) { var f = off[j] * Math.exp(-Math.pow((i - j) / 5, 2)); up = Math.max(up, f); dn = Math.min(dn, f); } return [p[0], p[1], p[2] + (off[i] || up + dn)]; }); });
+    chains.forEach(function (l) {
+      l.p = even(l.p, 7); for (var pass = 0; pass < 2; pass++) { var P = l.p, H0 = P.map(function (p) { var b = null, bd = l.w / 2 + 5; RG.near(p[0], p[1], bd, function (q) { var d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; b = p[2] - q[2]; } }); return b; });
+      var off = H0.map(function (h, i) { if (h === null) return null; var v = []; for (var j = Math.max(0, i - 8); j <= Math.min(H0.length - 1, i + 8); j++) if (H0[j] !== null) v.push(H0[j]); v.sort(function (a, b) { return a - b; }); var md = v[v.length >> 1]; return md > 2.6 ? Math.max(0, 5.6 - h) : md > -2.6 ? -0.12 - h : Math.min(0, -4.5 - h); });
+      if (!off.some(function (o) { return o; })) return;
+      l.p = P.map(function (p, i) { if (off[i] !== null) return [p[0], p[1], p[2] + off[i]]; var best = 0, bj = 99; for (var j = Math.max(0, i - 24); j <= Math.min(P.length - 1, i + 24); j++) if (off[j] !== null && Math.abs(j - i) < bj) { bj = Math.abs(j - i); best = off[j]; } return [p[0], p[1], p[2] + best * sm(1 - bj / 24)]; }); } });
 
     /* 건물: 코스 가까운 것부터, 먼 곳은 큰 것만. 코스가 지나가는 자리의 건물은 뺌 */
     var seenB = new Set(), cand = []; blds.forEach(function (o) { var key = Math.round(o.x) + ',' + Math.round(o.y) + ',' + o.p.length; if (seenB.has(key)) return; seenB.add(key); var d = Math.min(900, toRoute(o.x, o.y, 900)); o.d = d; o.v = o.h * Math.sqrt(o.A) / (1 + Math.pow(Math.max(0, d - 120) / 200, 2)); cand.push(o); });
@@ -198,6 +201,9 @@
     ['bridge', 'under', 'city', 'high', 'water', 'wood'].forEach(function (kn) { if (hl.length >= 3 || kn === 'water' && hl.some(function (h) { return h.k === 'under'; })) return; var b = null; sc[kn].forEach(function (o) { if (o[1] > 0 && (!b || o[1] > b[1]) && D[o[0]] < LEN - 60 && free(D[o[0]])) b = o; }); if (b) hl.push({ s: Math.max(0, D[b[0]] - (kn === 'under' ? 34 : 18)), k: kn }); });
     [0.12, 0.45, 0.78, 0.3, 0.62].forEach(function (f) { if (hl.length < 3 && free(LEN * f)) hl.push({ s: LEN * f, k: 'route' }); }); hl.sort(function (a, b) { return a.s - b.s; }); while (hl.length < 3) hl.push({ s: LEN * (hl.length + 0.5) / 3, k: 'route' });
 
+    var DK = new Grid(40), block = []; chains.forEach(function (l) { for (var i = 0; i < l.p.length - 1; i++) { var a = l.p[i], b = l.p[i + 1]; DK.add(Math.min(a[0], b[0]) - l.w / 2, Math.min(a[1], b[1]) - l.w / 2, Math.max(a[0], b[0]) + l.w / 2, Math.max(a[1], b[1]) + l.w / 2, [a, b, l.w]); } });
+    R.forEach(function (p, i) { DK.near(p[0], p[1], 0, function (g) { var q = toSeg(p[0], p[1], g[0], g[1]); if (q[3] > g[2] / 2) return; var z = mix(g[0][2], g[1][2], q[2]) - p[2]; if (z > 0.2 && z < 3.6) block.push(Math.round(D[i])); }); });
+
     /* 그릴 자료 */
     var rl = roads.map(function (l) { var d = 1e9; l.p.forEach(function (p) { d = Math.min(d, toRoute(p[0], p[1], 600)); }); return { d: d, r: { p: even(l.p, d < 300 ? 12 : 40).map(function (p) { return [p[0], p[1], 0]; }), w: l.cyc && l.c === 'path' ? 4 : l.w, c: l.w >= 9 ? 'main' : 'lane', g: true, far: d > 300 } }; }).filter(function (o) { return o.d < 600 || o.r.c === 'main'; }).map(function (o) { return o.r; });
     var parts = [], cur = null; R.forEach(function (p, i) { var kd = p[3] > 0.5 ? 2 : p[4] > 0.5 ? 1 : 0; if (!cur || cur.k !== kd) { if (cur) cur.p.push(p); cur = { k: kd, p: [p] }; parts.push(cur); } else if (i % 3 === 0 || i === N - 1) cur.p.push(p); });
@@ -209,7 +215,7 @@
       for (i = fx0; i < fx1; i++) for (j = fy0; j < fy1; j++) { X = i * fs; Y = j * fs; if (X > B[0] + 30 && X + fs < B[1] - 30 && Y > B[2] + 30 && Y + fs < B[3] - 30) continue; add([X, Y, fh(X, Y)], [X + fs, Y, fh(X + fs, Y)], [X + fs, Y + fs, fh(X + fs, Y + fs)], [X, Y + fs, fh(X, Y + fs)], 2); }
     }
     return { real: true, blds: out, roads: rl, decks: chains.map(function (l) { var d = 1e9; l.p.forEach(function (p) { d = Math.min(d, toRoute(p[0], p[1], 400)); }); return { p: l.p, w: Math.max(3.4, l.w), near: d < 120, L: l.L }; }), trees: trees, lamps: lamps, ground: ground, hAt: hAt, route: R.map(function (p) { return [p[0], p[1], p[2]]; }), hl: hl, name: name, mask: { cv: mc, x: B[0], y: B[2], w: MW * res, h: MH * res, top: B[3] },
-      stat: { tiles: list.length, blds: out.length, all: cand.length, dropped: drop.size, roads: roads.length, bridges: chains.length, matched: Math.round(hit * 100), dem: !!dem, far: !!far, zr: Math.round(zr), len: Math.round(LEN), trees: trees.length, ms: Math.round(performance.now() - t0) } };
+      stat: { tiles: list.length, blds: out.length, all: cand.length, dropped: drop.size, block: block, roads: roads.length, bridges: chains.length, matched: Math.round(hit * 100), dem: !!dem, far: !!far, zr: Math.round(zr), len: Math.round(LEN), trees: trees.length, ms: Math.round(performance.now() - t0) } };
   }
 
   // 예시용: 찍어 둔 지점들을 실제 길(산책로 우선)로 이음
