@@ -260,7 +260,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       <button type="button" data-vis="part" aria-pressed="false">PART</button>
       <button type="button" data-vis="orb" aria-pressed="false">ORB</button>
     </div>
-    <div class="palrow" id="palRow"><button type="button" id="btnPal">컬러 바꾸기 ↻</button><span id="palName">PRISM</span></div>
     <p class="lab">배경</p>
     <div class="opts" role="group" aria-label="배경">
       <button type="button" data-theme="black" aria-pressed="true">BLACK</button>
@@ -1415,6 +1414,15 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   function hexRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
   function setPal(i) { palIdx = i; CSTOPS = PALS[i][1].map(hexRgb); CSTOPS.push(CSTOPS[0]); var el = document.getElementById('palName'); if (el) el.textContent = PALS[i][0]; }
   setPal(0);
+  // 색은 고르지 않고 PRISM·VIOLET·SUNSET·LAVA 네 가지 사이를 무작위 순서로 천천히 오감 (5초 머물고 3초 동안 섞이며 넘어감)
+  var CYC = [0, 2, 3, 7], cycFrom = CYC[Math.floor(Math.random() * 4)], cycTo = cycFrom, cycT0 = -1e9, HOLD = 5, FADE = 3;
+  function nextCyc() { var n; do { n = CYC[Math.floor(Math.random() * 4)]; } while (n === cycFrom); return n; }
+  function updatePal() {
+    var now = performance.now() / 1000;
+    if (now - cycT0 > HOLD + FADE) { cycFrom = cycTo; cycTo = nextCyc(); cycT0 = now; }
+    var m = smooth01(clamp((now - cycT0 - HOLD) / FADE, 0, 1)), A = PALS[cycFrom][1].map(hexRgb), B = PALS[cycTo][1].map(hexRgb);
+    CSTOPS = A.map(function (a, i) { return [a[0] + (B[i][0] - a[0]) * m, a[1] + (B[i][1] - a[1]) * m, a[2] + (B[i][2] - a[2]) * m]; }); CSTOPS.push(CSTOPS[0]);
+  }
   function cpalN(t) { t = ((t % 1) + 1) % 1 * 6; var i = Math.floor(t), f = t - i, A = CSTOPS[i], B = CSTOPS[i + 1]; f = f * f * (3 - 2 * f); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; }
   function cpal(t, a) { var q = cpalN(t); return 'rgba(' + (q[0] | 0) + ',' + (q[1] | 0) + ',' + (q[2] | 0) + ',' + a.toFixed(3) + ')'; }
   function chash(n) { var s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -1677,7 +1685,6 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     g.fillStyle = INKc + '0.5)'; g.font = '400 18px ' + TMONO; g.fillText(c.sub, 72, 290);
     g.fillStyle = INKc + '0.92)'; g.font = '700 44px ' + TMONO; g.fillText(c.st.hr + ' BPM', 72, 1500);
     g.fillStyle = INKc + '0.5)'; g.font = '400 20px ' + TMONO; g.fillText(c.st.km + ' KM · ' + c.st.pace + ' /KM · ' + c.st.el + ' M', 72, 1540);
-    g.textAlign = 'right'; g.fillText(PALS[palIdx][0], 1008, 1540);
     g.strokeStyle = INKc + '0.2)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, RO + 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.u); g.stroke();
   };
   VIS.orb.own = true; VIS.orb.paper = true;
@@ -1708,6 +1715,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   };
   VIS.cosmos.own = true; VIS.cosmos.dark = true;
   function draw(t, live) {
+    updatePal();
     var th = TH();
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = th.bg; g.fillRect(0, 0, W, H);
     if (!score) return;
@@ -1941,7 +1949,7 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     var pr = document.getElementById('palRow'); if (pr) pr.classList.toggle('hidden', !(V.dark || V.paper));
   }
   group('vis', function (v) { vis = v; syncThemeLock(); });
-  $('btnPal').addEventListener('click', function () { var n; do { n = Math.floor(Math.random() * PALS.length); } while (n === palIdx && PALS.length > 1); setPal(n); });
+
   syncThemeLock();
   function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
   function rollParts() { // HEART 킥은 3종 중 랜덤·베이스는 PULSE / TECH 킥은 TIGHT·베이스 3종 중 랜덤 / ARP 화성 3종 중 랜덤
