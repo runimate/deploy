@@ -985,11 +985,24 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       var e2 = new Engine(oc, oc.destination, sc.style);
       sc.ev.forEach(function (e) { e2.play(e, e.t + 0.05); });
       var buf = await oc.startRendering();
-      // 악기 조합마다 음량이 달라서: 전체 음량(RMS)을 비슷하게 맞춤 (피크는 넘지 않게)
-      var ss = 0, pk = 0, n0 = 0;
-      for (var ch = 0; ch < buf.numberOfChannels; ch++) { var cd = buf.getChannelData(ch); for (var i = 0; i < cd.length; i += 4) { var x = cd[i]; ss += x * x; n0++; if (Math.abs(x) > pk) pk = Math.abs(x); } }
-      var rms = Math.sqrt(ss / Math.max(1, n0)), gn = clamp(0.12 / Math.max(1e-4, rms), 0.6, 1.8); if (pk * gn > 0.95) gn = 0.95 / Math.max(1e-4, pk);
-      if (Math.abs(gn - 1) > 0.03) for (var ch2 = 0; ch2 < buf.numberOfChannels; ch2++) { var cd2 = buf.getChannelData(ch2); for (var j = 0; j < cd2.length; j++) cd2[j] *= gn; }
+      // 음량 맞추기: 곡이 연주되는 구간의 평균 음량(RMS)을 −14dB 근처(0.2)로 키우고,
+      // 튀는 킥은 리미터로 부드럽게 눌러서 찢어짐 없이 −1dB(0.89)를 넘지 않게 함
+      var nch = buf.numberOfChannels, len = buf.length, act = Math.min(len, Math.ceil(sr * (sc.D + 0.3))), CH = [], OR = [];
+      for (var ch = 0; ch < nch; ch++) { CH.push(buf.getChannelData(ch)); OR.push(Float32Array.from(CH[ch])); }
+      var rmsOf = function (A) { var ss = 0, n0 = 0; for (var c1 = 0; c1 < nch; c1++) for (var i = 0; i < act; i += 2) { var x = A[c1][i]; ss += x * x; n0++; } return Math.sqrt(ss / Math.max(1, n0)); };
+      var BS = 64, NB = Math.ceil(len / BS), CEIL = 0.89, LA = 3, rel = 1 - Math.exp(-BS / (sr * 0.08)); // 미리 보기 약 6ms, 풀림 80ms
+      var process = function (gn) {
+        var need = new Float32Array(NB), env = new Float32Array(NB), cur = 1;
+        for (var bk = 0; bk < NB; bk++) { var pk = 0, e0 = Math.min(len, (bk + 1) * BS); for (var c2 = 0; c2 < nch; c2++) { var o = OR[c2]; for (var j = bk * BS; j < e0; j++) { var ax = Math.abs(o[j]); if (ax > pk) pk = ax; } } need[bk] = Math.min(1, CEIL / Math.max(1e-6, pk * gn)); }
+        for (var b2 = 0; b2 < NB; b2++) { var tg = 1; for (var k = 0; k <= LA && b2 + k < NB; k++) tg = Math.min(tg, need[b2 + k]); cur = tg < cur ? tg : cur + (tg - cur) * rel; env[b2] = cur; }
+        for (var c3 = 0; c3 < nch; c3++) { var o3 = OR[c3], d3 = CH[c3]; for (var b3 = 0; b3 < NB; b3++) { var g0 = env[b3], g1 = b3 + 1 < NB ? env[b3 + 1] : g0, s0 = b3 * BS, e3 = Math.min(len, s0 + BS);
+          for (var q = s0; q < e3; q++) { var v = o3[q] * gn * (g0 + (g1 - g0) * (q - s0) / BS); d3[q] = v > 0.95 ? 0.95 : v < -0.95 ? -0.95 : v; } } }
+      };
+      var rms = rmsOf(OR), gn = clamp(0.2 / Math.max(1e-4, rms), 0.5, 4);
+      process(gn);
+      var r1 = rmsOf(CH); if (r1 < 0.19) { gn *= clamp(0.2 / Math.max(1e-4, r1), 1, 1.5); process(gn); } // 리미터가 깎은 만큼 한 번 더 보정
+      var pk2 = 0; for (var c4 = 0; c4 < nch; c4++) for (var i2 = 0; i2 < act; i2++) { var y = Math.abs(CH[c4][i2]); if (y > pk2) pk2 = y; }
+      window.__pulseLevel = { style: sc.style, before: +(20 * Math.log10(rms)).toFixed(1), after: +(20 * Math.log10(rmsOf(CH))).toFixed(1), peak: +pk2.toFixed(3) };
       rendered = { score: sc, buf: buf };
       return buf;
     })();
