@@ -1436,16 +1436,15 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     },
     // COSMOS: 가운데 정렬 포스터 — 점 위에 떠 있는 거대한 외곽선 숫자
     cosmos: function (c, hrN) {
-      tReset(); g.textAlign = 'center';
-      g.fillStyle = '#FFFFFF'; g.font = '700 24px ' + TMONO; g.fillText('P U L S E   T O   B E A T', 540, 250);
-      g.fillStyle = W8(0.6); g.font = '400 22px ' + TMONO; g.fillText(c.sub, 540, 290);
-      var t = String(c.st.hr), fs = fitFont(t, '400 #px RMAnton, Impact, sans-serif', 620, 900);
-      g.font = '400 ' + fs + 'px RMAnton, Impact, sans-serif'; g.lineWidth = 4 + 6 * c.kp; g.strokeStyle = '#FFFFFF'; g.lineJoin = 'round'; g.strokeText(t, 540, 1180);
+      tReset(); g.textAlign = 'center'; var SER = '"Instrument Serif", Georgia, serif';
+      g.fillStyle = '#FFFFFF'; g.font = '400 64px ' + SER; g.fillText('Pulse to beat', 540, 262);
+      g.fillStyle = W8(0.6); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.sub, 540, 304);
+      var t = String(c.st.hr), fs = fitFont(t, 'italic #px ' + SER, 640, 900);
+      g.font = 'italic ' + fs + 'px ' + SER; g.lineWidth = 3 + 5 * c.kp; g.strokeStyle = '#FFFFFF'; g.lineJoin = 'round'; g.strokeText(t, 540, 1180);
       g.fillStyle = 'rgba(5,4,10,0.35)'; g.fillText(t, 540, 1180);
-      g.fillStyle = '#FFFFFF'; g.font = '700 26px ' + TMONO; g.fillText('BEATS PER MINUTE', 540, 1250);
-      g.fillStyle = W8(0.7); g.font = '400 24px ' + TMONO; g.fillText(c.st.km + ' KM   ' + c.st.pace + ' /KM   ' + c.st.el + ' M', 540, 1600);
+      g.fillStyle = '#FFFFFF'; g.font = 'italic 48px ' + SER; g.fillText(c.live ? 'beats per minute' : 'average beats per minute', 540, 1260);
+      g.fillStyle = W8(0.7); g.font = '400 24px RMHelv, Arial, sans-serif'; g.fillText(c.st.km + ' KM  ·  ' + c.st.pace + ' /KM  ·  ' + c.st.el + ' M', 540, 1600);
     },
-    // TUNNEL: 소실점에 숫자, 링을 따라 도는 원형 글자
     tunnel: function (c, hrN, cx, cy) {
       tReset(); cx = cx || 540; cy = cy || 900;
       var txt = 'PULSE TO BEAT  ✦  ' + c.sub.replace(/·/g, ' ✦ ') + '  ✦  ', R = 330, rot = -c.time * 0.12;
@@ -1504,8 +1503,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     spectrum: function (c, hrN) {
       tReset(); g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.font = '700 26px RMHelv, Arial, sans-serif'; g.fillText('PULSE TO BEAT', 72, 262);
       g.fillStyle = W8(0.55); g.font = '400 22px ' + TMONO; g.fillText(c.sub, 72, 298);
-      var t = String(c.st.hr), fs = fitFont(t, '700 #px RMHerosCn, Arial Narrow, sans-serif', 900, 960);
-      g.textAlign = 'center'; g.font = '700 ' + fs + 'px RMHerosCn, Arial Narrow, sans-serif';
+      var t = String(c.st.hr), fs = fitFont(t, '700 #px RMHelv, Arial, sans-serif', 760, 960);
+      g.textAlign = 'center'; g.font = '700 ' + fs + 'px RMHelv, Arial, sans-serif';
       g.fillStyle = 'rgba(5,4,10,0.55)'; g.fillText(t, 540, 1260); g.lineWidth = 2.5; g.strokeStyle = W8(0.95); g.strokeText(t, 540, 1260);
       g.textAlign = 'left'; g.fillStyle = '#FFFFFF'; g.font = '700 24px ' + TMONO; g.fillText('BPM', 72, 1330);
       g.textAlign = 'right'; g.fillStyle = W8(0.7); g.font = '400 24px ' + TMONO; g.fillText(c.st.km + ' KM  ' + c.st.pace + ' /KM  ' + c.st.el + ' M', 1008, 1330);
