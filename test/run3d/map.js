@@ -169,7 +169,7 @@
     // 출발·도착 가리기: 처음과 끝을 180~320m 잘라 냄
     if (!opt.way) { var tr = Math.min(len * 0.15, 180 + 140 * rnd(raw[0][0], raw[0][1])), ct = Math.round(tr / step); Q = Q.slice(ct, Q.length - ct); }
     var R = blur(even(Q, 3), 3, 1), tag = []; R.forEach(function (p) { if (p[3] < 0.5) p[2] = Math.max(p[2], hAt(p[0], p[1])); p[2] += 0; });
-    var RG = new Grid(120); R.forEach(function (p, i) { if (i % 6 === 0) RG.add(p[0], p[1], p[0], p[1], p); }); function toRoute(x, y, r) { var d = 1e9; RG.near(x, y, r, function (p) { d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); }); return d; }
+    var RG = new Grid(120); R.forEach(function (p, i) { p.i = i; if (i % 6 === 0) RG.add(p[0], p[1], p[0], p[1], p); }); function toRoute(x, y, r) { var d = 1e9; RG.near(x, y, r, function (p) { d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); }); return d; }
 
     /* 코스와 겹치는 다리: 머리 위로 너무 낮으면 들어 올리고, 같은 높이로 나란하면 코스에 맞춤 */
     chains.forEach(function (l) {
@@ -201,8 +201,10 @@
     ['bridge', 'under', 'city', 'high', 'water', 'wood'].forEach(function (kn) { if (hl.length >= 3 || kn === 'water' && hl.some(function (h) { return h.k === 'under'; })) return; var b = null; sc[kn].forEach(function (o) { if (o[1] > 0 && (!b || o[1] > b[1]) && D[o[0]] < LEN - 60 && free(D[o[0]])) b = o; }); if (b) hl.push({ s: Math.max(0, D[b[0]] - (kn === 'under' ? 34 : 18)), k: kn }); });
     [0.12, 0.45, 0.78, 0.3, 0.62].forEach(function (f) { if (hl.length < 3 && free(LEN * f)) hl.push({ s: LEN * f, k: 'route' }); }); hl.sort(function (a, b) { return a.s - b.s; }); while (hl.length < 3) hl.push({ s: LEN * (hl.length + 0.5) / 3, k: 'route' });
 
-    var DK = new Grid(40), block = []; chains.forEach(function (l) { for (var i = 0; i < l.p.length - 1; i++) { var a = l.p[i], b = l.p[i + 1]; DK.add(Math.min(a[0], b[0]) - l.w / 2, Math.min(a[1], b[1]) - l.w / 2, Math.max(a[0], b[0]) + l.w / 2, Math.max(a[1], b[1]) + l.w / 2, [a, b, l.w]); } });
-    R.forEach(function (p, i) { DK.near(p[0], p[1], 0, function (g) { var q = toSeg(p[0], p[1], g[0], g[1]); if (q[3] > g[2] / 2) return; var z = mix(g[0][2], g[1][2], q[2]) - p[2]; if (z > 0.2 && z < 3.6) block.push(Math.round(D[i])); }); });
+    // 그래도 길을 막는 다리 조각은 잘라 냄
+    function blocks(a, b, w) { var bad = false; for (var t = 0; t <= 1.01; t += 0.25) { var x = mix(a[0], b[0], t), y = mix(a[1], b[1], t), z = mix(a[2], b[2], t); RG.near(x, y, w / 2 + 11, function (q) { if (bad) return; var h = z - q[2]; if (h > 0.2 && h < 3.7 && toSeg(q[0], q[1], a, b)[3] < w / 2 + 0.8) bad = true; }); } return bad; }
+    var cutN = 0, cut2 = []; chains.forEach(function (l) { var cur = []; for (var i = 0; i < l.p.length - 1; i++) { if (blocks(l.p[i], l.p[i + 1], l.w)) { cutN++; if (cur.length > 1) cut2.push(Object.assign({}, l, { p: cur })); cur = []; } else { if (!cur.length) cur.push(l.p[i]); cur.push(l.p[i + 1]); } } if (cur.length > 1) cut2.push(Object.assign({}, l, { p: cur })); }); chains = cut2;
+    function clear(x, y, z) { var ok = true; RG.near(x, y, 12, function (q) { if (!ok) return; var h = z - q[2]; if (h < -1.5 || h > 3) return; var i = q.i, a = R[Math.max(0, i - 4)], b = R[Math.min(N - 1, i + 4)]; if (toSeg(x, y, a, q)[3] < 1.25 || toSeg(x, y, q, b)[3] < 1.25) ok = false; }); return ok; }
 
     /* 그릴 자료 */
     var rl = roads.map(function (l) { var d = 1e9; l.p.forEach(function (p) { d = Math.min(d, toRoute(p[0], p[1], 600)); }); return { d: d, r: { p: even(l.p, d < 300 ? 12 : 40).map(function (p) { return [p[0], p[1], 0]; }), w: l.cyc && l.c === 'path' ? 4 : l.w, c: l.w >= 9 ? 'main' : 'lane', g: true, far: d > 300 } }; }).filter(function (o) { return o.d < 600 || o.r.c === 'main'; }).map(function (o) { return o.r; });
@@ -214,8 +216,8 @@
       var fs = 420; function fh(x, y) { return far ? far(x, y) - base - 5 : -5; } var fx0 = Math.floor((B[0] - 13500) / fs), fx1 = Math.ceil((B[1] + 13500) / fs), fy0 = Math.floor((B[2] - 13500) / fs), fy1 = Math.ceil((B[3] + 13500) / fs);
       for (i = fx0; i < fx1; i++) for (j = fy0; j < fy1; j++) { X = i * fs; Y = j * fs; if (X > B[0] + 30 && X + fs < B[1] - 30 && Y > B[2] + 30 && Y + fs < B[3] - 30) continue; add([X, Y, fh(X, Y)], [X + fs, Y, fh(X + fs, Y)], [X + fs, Y + fs, fh(X + fs, Y + fs)], [X, Y + fs, fh(X, Y + fs)], 2); }
     }
-    return { real: true, blds: out, roads: rl, decks: chains.map(function (l) { var d = 1e9; l.p.forEach(function (p) { d = Math.min(d, toRoute(p[0], p[1], 400)); }); return { p: l.p, w: Math.max(3.4, l.w), near: d < 120, L: l.L }; }), trees: trees, lamps: lamps, ground: ground, hAt: hAt, route: R.map(function (p) { return [p[0], p[1], p[2]]; }), hl: hl, name: name, mask: { cv: mc, x: B[0], y: B[2], w: MW * res, h: MH * res, top: B[3] },
-      stat: { tiles: list.length, blds: out.length, all: cand.length, dropped: drop.size, block: block, roads: roads.length, bridges: chains.length, matched: Math.round(hit * 100), dem: !!dem, far: !!far, zr: Math.round(zr), len: Math.round(LEN), trees: trees.length, ms: Math.round(performance.now() - t0) } };
+    return { real: true, blds: out, roads: rl, decks: chains.map(function (l) { var d = 1e9; l.p.forEach(function (p) { d = Math.min(d, toRoute(p[0], p[1], 400)); }); return { p: l.p, w: Math.max(3.4, l.w), near: d < 120, L: l.L }; }), trees: trees, lamps: lamps, ground: ground, hAt: hAt, clear: clear, route: R.map(function (p) { return [p[0], p[1], p[2]]; }), hl: hl, name: name, mask: { cv: mc, x: B[0], y: B[2], w: MW * res, h: MH * res, top: B[3] },
+      stat: { tiles: list.length, blds: out.length, all: cand.length, dropped: drop.size, cut: cutN, roads: roads.length, bridges: chains.length, matched: Math.round(hit * 100), dem: !!dem, far: !!far, zr: Math.round(zr), len: Math.round(LEN), trees: trees.length, ms: Math.round(performance.now() - t0) } };
   }
 
   // 예시용: 찍어 둔 지점들을 실제 길(산책로 우선)로 이음
