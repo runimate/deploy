@@ -1621,16 +1621,21 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   VIS.part = function (c) { // 모세의 기적: 가운데 세로선을 기준으로 점들이 비트마다 좌우로 갈라짐
     colorBg(); var t = c.time, hrN = c.I(c.u), waves = c.kicks(1.6), NB = 24, AL = palBins(NB, 0.9), paths = [];
     for (var b = 0; b < NB; b++) paths.push(new Path2D());
-    var COLS = 44, ROWS = 80, SX = 1080 / COLS, SY = 1920 / ROWS, base = 6 + 14 * hrN;
+    var COLS = 44, ROWS = 80, SX = 1080 / COLS, SY = 1920 / ROWS, base = 6 + 14 * hrN + 10 * c.kp;
+    // 킥마다 왼쪽·오른쪽 세기를 따로 정함 (데칼코마니가 되지 않게)
+    var KW = waves.map(function (w) { return { f: w.age * 820, e: (1 - w.age / 1.6) * (0.6 + 0.6 * w.v), L: 0.55 + 0.9 * chash(w.t * 5.1), Rr: 0.55 + 0.9 * chash(w.t * 9.7), ph: chash(w.t * 2.3) * 6.28 }; });
     for (var r = 0; r < ROWS; r++) {
-      var y0 = (r + 0.5) * SY, open = 0;
-      for (var w = 0; w < waves.length; w++) { var dd = Math.abs(y0 - 960) - waves[w].age * 1300; open += Math.exp(-dd * dd / 26000) * (1 - waves[w].age / 1.6) * (0.6 + 0.6 * waves[w].v); }
-      var gap = base + 150 * open; // 이 줄에서 가운데가 벌어지는 폭
+      var y0 = (r + 0.5) * SY;
       for (var q = 0; q < COLS; q++) {
-        var x0 = (q + 0.5) * SX, d = x0 - 540, sg = d < 0 ? -1 : 1, ad = Math.abs(d);
-        var x = x0 + sg * gap * Math.exp(-ad / 240) + Math.sin(y0 * 0.01 + t * 0.7 + q) * 3, y = y0 + Math.sin(x0 * 0.012 + t * 0.9) * 4;
-        var rad = 2.4 + 2.6 * Math.exp(-ad / 260) * (0.4 + open) + 1.2 * chash(r * 97 + q);
-        var bin = Math.floor((((y0 / 1920) * 0.8 + ad / 1080 * 0.5 + t * 0.02) % 1 + 1) % 1 * NB);
+        var x0 = (q + 0.5) * SX, d = x0 - 540, sg = d < 0 ? -1 : 1, ad = Math.abs(d), side = sg < 0 ? 0 : 1;
+        // 가운데 기본 틈 + 좌우로 밀려가는 파도 마루
+        var dx = (base + 12) * Math.exp(-ad / 160), crest = 0;
+        for (var w = 0; w < KW.length; w++) { var k = KW[w], vm = 0.8 + 0.2 * Math.sin(y0 * 0.005 + k.ph + side * 2.1), dd = ad - k.f;
+          var cr = Math.exp(-dd * dd / 7000) * k.e * (side ? k.Rr : k.L) * vm; crest += cr; dx += cr * 55 + Math.exp(-ad / 200) * k.e * 10 * vm; }
+        var wob = Math.sin(y0 * 0.011 + t * 0.7 + side * 1.9 + q * 0.6) * 3 + Math.sin(y0 * 0.003 - t * 0.4 + side * 3.3) * 6;
+        var x = x0 + sg * dx + wob, y = y0 + Math.sin(x0 * 0.012 + t * 0.9 + side) * 4;
+        var rad = 2.2 + 1.8 * Math.exp(-ad / 300) + 3.2 * Math.min(1.2, crest) + 1.0 * chash(r * 97 + q);
+        var bin = Math.floor((((y0 / 1920) * 0.8 + ad / 1080 * 0.5 + side * 0.07 + t * 0.02) % 1 + 1) % 1 * NB);
         paths[bin].moveTo(x + rad, y); paths[bin].arc(x, y, rad, 0, Math.PI * 2);
       }
     }
@@ -1638,6 +1643,8 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
     for (var b2 = 0; b2 < NB; b2++) { g.fillStyle = AL[b2]; g.fill(paths[b2]); }
     // 가운데: 작은 BPM과 데이터
     g.globalCompositeOperation = 'source-over'; tReset(); g.textAlign = 'center';
+    g.save(); g.translate(540, 1000); g.scale(1, 0.55); var sc = g.createRadialGradient(0, 0, 0, 0, 0, 300); sc.addColorStop(0, 'rgba(5,4,10,0.92)'); sc.addColorStop(0.6, 'rgba(5,4,10,0.75)'); sc.addColorStop(1, 'rgba(5,4,10,0)');
+    g.fillStyle = sc; g.fillRect(-300, -300, 600, 600); g.restore();
     g.fillStyle = '#FFFFFF'; g.font = '700 96px RMHelv, Arial, sans-serif'; g.fillText(String(c.st.hr), 540, 990);
     g.fillStyle = W8(0.75); g.font = '700 22px ' + TMONO; g.fillText('BPM', 540, 1030);
     g.fillStyle = W8(0.55); g.font = '400 20px ' + TMONO; g.fillText(c.st.km + ' KM · ' + c.st.pace + ' /KM · ' + c.st.el + ' M', 540, 1066);
@@ -1677,7 +1684,9 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
   VIS.cosmos = function (c) { // NEBULA 점 느낌으로 화면 전체를 채움: 3D로 일렁이는 점 수면, 박동마다 가운데서 링이 밀려나감
     colorBg(); var t = c.time, hrN = c.I(c.u), ry = 0.22 * Math.sin(t * 0.09), rx = 0.18 * Math.sin(t * 0.07) + 0.1, waves = c.kicks(2.2);
     g.globalCompositeOperation = 'lighter';
-    var NX = 62, NY = 108, SPX = 1500 / NX, SPY = 2500 / NY, amp = 120 + 150 * hrN;
+    var NX = 78, NY = 136, SPX = 1500 / NX, SPY = 2500 / NY, amp = 120 + 150 * hrN;
+    var CB = 20, AB = 4, BIN = [], BCOL = []; // 색 20단계 × 밝기 4단계
+    for (var bi = 0; bi < CB * AB; bi++) { BIN.push(new Path2D()); BCOL.push(cpal((bi % CB) / CB, 0.12 + 0.8 * (Math.floor(bi / CB) + 0.5) / AB)); }
     for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
       var x = (i - NX / 2 + 0.5) * SPX, y = (j - NY / 2 + 0.5) * SPY;
       var n = Math.sin(x * 0.0042 + t * 0.6) * Math.cos(y * 0.0033 - t * 0.45) + 0.6 * Math.sin((x * 0.7 + y) * 0.0031 + t * 0.8);
@@ -1685,11 +1694,13 @@ canvas#view{display:block;width:100%;max-width:100%;max-height:none;height:auto;
       for (var w = 0; w < waves.length; w++) { var dd = r - waves[w].age * 900; push += Math.exp(-dd * dd / 14000) * (1 - waves[w].age / 2.2) * waves[w].v; }
       var z = -n * amp - push * 220, q = proj(x, y, z, ry, rx, 540, 960, 0.92);
       if (q[0] < -10 || q[0] > 1090 || q[1] < -10 || q[1] > 1930) continue;
-      var a = Math.min(0.95, 0.28 + 0.5 * (q[3] - 0.85) * 3 + 0.5 * push), s = 2 + 4.2 * q[3] * (1 + 0.6 * push);
-      g.fillStyle = cpal(0.5 * n + (y / 2500) * 0.35 + t * 0.03 + hrN * 0.4, Math.max(0.06, a)); g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
+      var a = Math.min(0.95, 0.28 + 0.5 * (q[3] - 0.85) * 3 + 0.5 * push), rr = (1.6 + 3.2 * q[3] * (1 + 0.6 * push)) / 2;
+      var ct = (((0.5 * n + (y / 2500) * 0.35 + t * 0.03 + hrN * 0.4) % 1) + 1) % 1, ab = Math.max(0, Math.min(AB - 1, Math.floor(a * AB))), P2 = BIN[ab * CB + Math.floor(ct * CB)];
+      P2.moveTo(q[0] + rr, q[1]); P2.arc(q[0], q[1], rr, 0, Math.PI * 2);
     }
+    for (var b2 = 0; b2 < BIN.length; b2++) { g.fillStyle = BCOL[b2]; g.fill(BIN[b2]); }
     for (var k = 0; k < 260; k++) { var lf = (t * 0.15 + chash(k * 3.1)) % 1, xx = chash(k) * 1080, yy = chash(k + 9.7) * 1920 - lf * 140, s2 = 2 + 3 * chash(k * 5.3);
-      g.fillStyle = cpal(chash(k * 2.2) + t * 0.05, 0.5 * Math.sin(lf * Math.PI)); g.fillRect(xx, yy, s2, s2); }
+      g.fillStyle = cpal(chash(k * 2.2) + t * 0.05, 0.5 * Math.sin(lf * Math.PI)); g.beginPath(); g.arc(xx, yy, s2 / 2, 0, Math.PI * 2); g.fill(); }
     g.globalCompositeOperation = 'source-over';
     var s1 = g.createLinearGradient(0, 0, 0, 520); s1.addColorStop(0, 'rgba(5,4,10,0.6)'); s1.addColorStop(0.45, 'rgba(5,4,10,0.4)'); s1.addColorStop(1, 'rgba(5,4,10,0)'); g.fillStyle = s1; g.fillRect(0, 0, 1080, 520);
     var s2g = g.createLinearGradient(0, 1220, 0, 1920); s2g.addColorStop(0, 'rgba(5,4,10,0)'); s2g.addColorStop(0.5, 'rgba(5,4,10,0.5)'); s2g.addColorStop(1, 'rgba(5,4,10,0.65)'); g.fillStyle = s2g; g.fillRect(0, 1220, 1080, 700);
