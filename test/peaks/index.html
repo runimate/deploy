@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>산 수집 테스트 | RUNIMATE</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+@font-face{font-family:RMHelv;src:url(/fonts/heros-bold.woff2) format("woff2");font-weight:700}@font-face{font-family:RMEX;src:url(/fonts/EX.woff2) format('woff2')}
+@font-face{font-family:Heros;src:url(/fonts/heros-bold.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Heros;src:url(/fonts/heros-regular.woff2) format('woff2');font-weight:400}
+:root{color-scheme:dark;--bg:#262626;--ink:#f4f4f0;--mute:#b4b4ae;--line:#4a4a4a;--or:#FC4C02}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Heros,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 56px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:40px}}
+.film{position:relative;width:100%;max-width:min(100%,78vh);margin:0 auto;aspect-ratio:3/4;background:#000;overflow:hidden}
+.film.tall{aspect-ratio:9/16;max-width:min(100%,52vh)}
+.film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:700 14px 'Space Mono',monospace}
+.bar{display:flex;gap:12px;align-items:center;margin:12px auto 0}
+.bar input{flex:1;height:44px;accent-color:var(--or)}
+h1{font-size:34px;line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
+p{margin:0 0 10px;color:var(--mute)}
+fieldset{border:0;padding:0;margin:22px 0 0}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+#play{min-width:88px}[hidden]{display:none!important}
+.styles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 12px}.styles button{border:0;border-radius:0;padding:0;min-height:0;text-align:left;font-size:13px;background:none;color:var(--mute)}.styles img{display:block;width:100%;aspect-ratio:3/4;margin-bottom:6px;outline:2px solid transparent;outline-offset:2px}.styles button[aria-pressed=true]{background:none;color:var(--ink)}.styles button[aria-pressed=true] img{outline-color:var(--or)}#desc{min-height:3.2em}
+.hidden{display:none!important}.stack{display:grid;gap:10px}#src{border:1px solid var(--line);padding:16px;margin-top:20px}#src h2{font-size:18px;line-height:1.3;margin:0 0 12px}.fld{display:grid;gap:4px;font-size:14px;font-weight:700}.fld input{height:48px;font:400 16px/1 inherit;font-family:inherit;color:var(--ink);background:#1a1a1a;border:1px solid var(--line);padding:0 12px;border-radius:0;width:100%}.btn{width:100%;border-radius:0;min-height:48px}.btn.primary{background:var(--or);border-color:var(--or);color:#111}.btn[disabled]{opacity:.5}.small{font-size:13px;margin:0}#srcErr{color:#FF9A73;font-size:14px;margin:12px 0 0}#list{display:grid;gap:0;max-height:290px;overflow:auto;margin-top:14px;border-top:1px solid var(--line)}#list button{border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:10px 4px;font-weight:400;font-size:15px;line-height:1.4}#list button b{display:block}#list button[aria-pressed=true]{background:var(--ink);color:#111;padding-inline:12px}#list button[disabled]{opacity:.4;cursor:default}#src .row{margin-bottom:14px}#msg p{margin:10px 0 0;font:400 13px/1.5 Heros,sans-serif;color:inherit}
+.note{font-size:14px;margin-top:26px}
+</style></head><body><main>
+<section><div class="film" id="film"><canvas id="gl"></canvas><canvas id="tx"></canvas><div id="msg" role="status">BUILDING MAP</div></div>
+<div class="bar"><button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div></section>
+<section class="wrap"><h1>산 수집 테스트</h1><p>트레일러닝과 하이킹으로 다녀온 산을 실제 지형대로 미니어처로 만들어 모읍니다.</p>
+<div id="src"><h2>기록 불러오기</h2>
+<div class="row" data-k="src"><button data-v="strava">STRAVA</button><button data-v="garmin">GARMIN</button><button data-v="coros">COROS</button><button data-v="gpx">파일</button></div>
+<div data-src="strava"><div id="sLogin"><button type="button" class="btn primary" id="btnStrava">스트라바 연결하고 기록 불러오기</button></div><div id="sDone" class="stack hidden"><p class="small" role="status"><b>스트라바 로그인 완료</b> <span id="sWho"></span></p><button type="button" class="btn" id="btnStravaRe">스트라바 기록 다시 불러오기</button><button type="button" class="btn" id="btnStravaOut">다른 계정으로 로그인</button></div></div>
+<div data-src="garmin"><div id="gLogin" class="stack"><label class="fld">가민 커넥트 이메일<input type="email" id="gEmail" autocomplete="username"></label><label class="fld">비밀번호<input type="password" id="gPw" autocomplete="current-password"></label><button type="button" class="btn primary" id="btnGarmin">가민 기록 불러오기</button></div><div id="gDone" class="stack hidden"><p class="small" role="status"><b>가민 로그인 완료</b> <span id="gWho"></span></p><button type="button" class="btn" id="btnGarminRe">가민 기록 다시 불러오기</button><button type="button" class="btn" id="btnGarminOut">다른 계정으로 로그인</button></div>
+<div id="gMfa" class="stack hidden"><p class="small">가민이 보낸 인증번호를 10분 안에 입력해주세요.</p><label class="fld">인증번호<input type="text" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label><button type="button" class="btn primary" id="btnMfa">인증하고 불러오기</button><button type="button" class="btn" id="btnMfaBack">다시 로그인</button></div></div>
+<div data-src="coros"><div id="cLogin" class="stack"><label class="fld">코로스 계정 이메일<input type="email" id="cEmail" autocomplete="username"></label><label class="fld">비밀번호<input type="password" id="cPw" autocomplete="current-password"></label><button type="button" class="btn primary" id="btnCoros">코로스 기록 불러오기</button></div><div id="cDone" class="stack hidden"><p class="small" role="status"><b>코로스 로그인 완료</b> <span id="cWho"></span></p><button type="button" class="btn" id="btnCorosRe">코로스 기록 다시 불러오기</button><button type="button" class="btn" id="btnCorosOut">다른 계정으로 로그인</button></div></div>
+<div data-src="gpx" class="stack"><label class="fld">기록 파일 (GPX 여러 개 또는 JSON)<input type="file" id="gpx" multiple style="padding:12px"></label><p class="small">파일은 이 기기 안에서만 읽습니다.</p></div>
+<p id="srcErr" class="hidden" role="alert"></p><div id="list" class="hidden"></div></div>
+<fieldset><legend>기간</legend><div class="row" data-k="span"><button data-v="y">불러온 기록 전체</button><button data-v="m">가장 최근 달</button></div></fieldset>
+<fieldset><legend>재료</legend><div class="row" data-k="mat"><button data-v="paper">종이</button><button data-v="wood">합판</button><button data-v="black">블랙 라인</button></div></fieldset>
+<fieldset><legend>배경</legend><div class="row" data-k="tone"><button data-v="black">블랙</button><button data-v="white">화이트</button><button data-v="gray">그레이</button></div></fieldset>
+<fieldset><legend>비율</legend><div class="row" data-k="ratio"><button data-v="feed">피드 3:4</button><button data-v="tall">스토리 9:16</button></div></fieldset>
+<p class="note">기록을 부르기 전에는 예시 산 12곳이 나옵니다. 예시의 오렌지 길은 능선을 따라 만든 가짜 코스입니다. 코스가 봉우리 380m 안을 지나면 다녀온 산으로 셉니다. 지도 서버에는 동네 위치만 보내고, 출발과 도착 지점 180~320m는 잘라 냅니다.</p><p class="note" id="stat"></p>
+</section></main>
+<script src="/login.js"></script><script src="/lib/earcut.js"></script><script src="peaks.js"></script>
+<script>{
+const $=i=>document.getElementById(i);let gl=$('gl');const tx=$('tx'),c=tx.getContext('2d'),film=$('film'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(screen.width,screen.height)<700;
+const S={src:'strava',span:'y',mat:'paper',tone:'black',ratio:'feed'};let P=null,O=null,ROWS=null,t=0,on=!still,last=0,dirty=true,job=0;
+const two=n=>String(n).padStart(2,'0'),dur=x=>{x=Math.round(x);const h=Math.floor(x/3600);return(h?h+':':'')+two(Math.floor(x/60)%60)+':'+two(x%60)};
+function size(){const w=film.clientWidth,h=film.clientHeight,d=Math.min(devicePixelRatio||1,2);gl.width=tx.width=Math.round(w*d);gl.height=tx.height=Math.round(h*d);dirty=true}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000||0);last=now;if(!P||document.hidden||!on&&!dirty)return;if(on){t+=dt;if(t>P.T+1)t=0}dirty=false;const k=tx.width/540,H=tx.height/k,tall=H>800,q=Math.min(t,P.T),o=Object.assign({},O,{tone:S.tone,mat:S.mat}),yr=O.month==null,L=P.draw(q,{w:540,h:H,top:tall?120:70,bot:H-(tall?300:206)-(yr?0:24)},o);c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,540,H);RM_PEAKS.words(c,P,L,q,540,H,o);if(on)$('seek').value=t/P.T*1000}
+function ui(){document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',S[b.parentNode.dataset.k]===b.dataset.v));document.querySelectorAll('div[data-src]').forEach(e=>e.classList.toggle('hidden',e.dataset.src!==S.src));film.classList.toggle('tall',S.ratio==='tall');$('play').textContent=on?'멈춤':'재생';dirty=true}
+document.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k;S[k]=b.dataset.v;ui();if(k==='ratio')size();if(k==='src'){err('');list()}if(k==='span'&&ROWS)make(ROWS)});
+$('play').onclick=()=>{on=!on;ui()};$('seek').oninput=e=>{if(P){t=e.target.value/1000*P.T;dirty=true}};
+const ro=new ResizeObserver(size);ro.observe(film);
+function say(a,b){const m=$('msg');m.hidden=!a;m.textContent='';if(!a)return;const d=document.createElement('div');d.textContent=a;if(b){const p=document.createElement('p');p.textContent=b;d.append(p)}m.append(d)}
+const fonts=Promise.race([Promise.all([document.fonts.load('40px RMEX','0'),document.fonts.load('700 40px RMHelv','D'),document.fonts.load('700 15px "Space Mono"','0'),document.fonts.load('700 15px "Pretendard Variable"','최고산악봉')]),new Promise(r=>setTimeout(r,2500))]);
+function trim(ll,k){const m=(a,b)=>111195*Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180)),cut=(p,n)=>{p=p.slice();let s=0;while(p.length>1){const l=m(p[0],p[1]);if(s+l>n){const u=(n-s)/l;p[0]=[p[0][0]+(p[1][0]-p[0][0])*u,p[0][1]+(p[1][1]-p[0][1])*u];break}s+=l;p.shift()}return p},n=180+k*37%140;return cut(cut(ll,n).reverse(),n).reverse()}
+async function make(rows){const me=++job;ROWS=rows;let R=rows,mo=null;const lastD=rows.reduce((a,r)=>r.d>a?r.d:a,'');if(S.span==='m'&&!rows[0].at){R=rows.filter(r=>r.d.slice(0,7)===lastD.slice(0,7));mo=+lastD.slice(5,7)-1}else if(S.span==='m'){R=rows.slice(0,4);mo=11}
+ if(P){P.free();P=null}const nc=gl.cloneNode(false);gl.replaceWith(nc);gl=nc;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,tx.width,tx.height);size();$('stat').textContent='';say('TERRAIN');
+ try{await fonts;const G=await RM_PEAKS.load(R.map(r=>Object.assign({},r)),{small,say:x=>{if(me===job)say(x)}});if(me!==job)return;P=RM_PEAKS.scene(gl,G,{});if(!P)throw new Error('webgl');O={year:+lastD.slice(0,4),month:mo,runs:R};t=still?P.T:0;last=performance.now();dirty=true;say('');$('stat').textContent=G.map(g=>g.name+' '+g.ele+'m'+(g.runs.length>1?' ×'+g.runs.length:'')).join(', ')
+ }catch(e){console.error(e);if(me!==job)return;const m=String(e&&e.message);say('NO PEAKS',m==='none'?'기록에서 다녀온 산을 찾지 못했어요. 트레일러닝이나 하이킹 기록이 필요해요.':m==='webgl'?'이 브라우저에서는 3D를 그릴 수 없어요.':'지형을 받지 못했어요. 잠시 뒤 다시 해주세요.')}}
+
+/* ---------- 기록 불러오기 (메인 앱과 같은 서버와 로그인) ---------- */
+const SERVER='https://runimate-production.up.railway.app',L={strava:[],garmin:[],coros:[],gpx:[]},MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],UN={};let strava=null;
+function err(m){$('srcErr').textContent=m||'';$('srcErr').classList.toggle('hidden',!m)}
+function dec(a){let i=0,x=0,y=0;const o=[];const nx=()=>{let b,h=0,r=0;do{b=a.charCodeAt(i++)-63;r|=(b&31)<<h;h+=5}while(b>=32&&i<a.length);return r&1?~(r>>1):r>>1};while(i<a.length){x+=nx();y+=nx();o.push([x/1e5,y/1e5])}return o}
+function toLL(p){let r=null;try{if(typeof p==='string'&&p)r=dec(p);else if(Array.isArray(p))r=p.map(q=>[+q.lat,+q.lon])}catch(e){}r=r&&r.filter(q=>isFinite(q[0])&&isFinite(q[1])&&(q[0]||q[1]));return r&&r.length>1?r:null}
+function kind(w){const x=String(w.sportType||w.type||w.sport_type||'').toLowerCase();return x.includes('hik')?'HIKE':x.includes('trail')||x.includes('ultra')?'TRAIL RUN':x.includes('run')||!x?'RUN':''}
+function norm(w,un){const m=/(\d{4})\D(\d+)\D(\d+)/.exec(String(w.date||''));return{raw:w,id:w.activityId||null,ll:toLL(w.polyline),km:+w.km||0,sec:+w.timeSec||0,type:kind(w),day:m?m[1]+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0'):'',date:m?MON[m[2]-1]+' '+(+m[3]):'RUN',pp:Array.isArray(w.paceProfile)&&w.paceProfile.length>5?w.paceProfile:null,un:un==='mi'?'MI':'KM',u:un==='mi'?1.609344:1}}
+function put(k,a,un,save){L[k]=(a||[]).map(w=>norm(w,un)).filter(w=>w.type&&w.km>.3&&w.sec>0);if(save)try{sessionStorage.setItem('runimate_'+k+'_data',JSON.stringify(a||[]));if(un)sessionStorage.setItem('runimate_'+k+'_units',un)}catch(e){}if(save)err(L[k].length?'':'불러온 기록이 없어요.');list()}
+const isM=w=>w.type!=='RUN'&&w.ll;
+function list(){const el=$('list'),a=(L[S.src]||[]).filter(isM);el.classList.toggle('hidden',!a.length);el.textContent='';if(!a.length)return;const b=document.createElement('button');b.type='button';b.textContent='트레일러닝·하이킹 '+a.length+'개로 만들기';b.onclick=()=>build();el.append(b)}
+function build(){const a=(L[S.src]||[]).filter(isM);if(!a.length){err('트레일러닝이나 하이킹 기록(코스가 있는 것)이 없어요.');return}film.scrollIntoView({block:'nearest'});make(a.map((w,i)=>({d:w.day.replace(/\./g,'-'),km:w.km,up:+w.raw.elevGain||0,sec:w.sec,ll:trim(w.ll,i)})).filter(r=>r.ll.length>1))}
+const KO={btnGarmin:'가민 기록 불러오기',btnGarminRe:'가민 기록 다시 불러오기',btnMfa:'인증하고 불러오기',btnCoros:'코로스 기록 불러오기',btnCorosRe:'코로스 기록 다시 불러오기',btnStrava:'스트라바 연결하고 기록 불러오기',btnStravaRe:'스트라바 기록 다시 불러오기'},busy=(b,x)=>{b.disabled=x;b.textContent=x?'불러오는 중…':KO[b.id]},opt=(k,more)=>Object.assign({url:SERVER+'/api/'+k,err,busy,body:()=>({includeHike:true}),done:j=>{put(k,j.data,j.units,true);build()}},more);
+RM_LOGIN(opt('garmin',{id:'g',btn:'Garmin'}));RM_LOGIN(opt('coros',{id:'c',btn:'Coros'}));
+strava=RM_STRAVA(opt('strava',{body:()=>({includeHike:true,returnToken:true}),auth(){location.href='https://www.strava.com/oauth/authorize?client_id=192399&response_type=code&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&approval_prompt=force&scope=activity:read_all,profile:read_all'}}));
+['strava','garmin','coros'].forEach(k=>{try{put(k,JSON.parse(sessionStorage.getItem('runimate_'+k+'_data')||'[]'),sessionStorage.getItem('runimate_'+k+'_units'))}catch(e){}});
+const Q=new URLSearchParams(location.search),code=Q.get('code');if(code||Q.get('error')){history.replaceState(null,'',location.pathname);if(code)strava.code(code)}else{const k=['strava','garmin','coros'].find(k=>L[k].length);if(k)S.src=k}
+$('gpx').onchange=async e=>{err('');const out=[];for(const f of e.target.files){try{const s=await f.text();if(/^\s*[\[{]/.test(s)){const j=JSON.parse(s);(Array.isArray(j)?j:j.data||[]).forEach(w=>out.push(w));continue}
+ const x=new DOMParser().parseFromString(s,'application/xml'),Q=[...x.getElementsByTagNameNS('*','trkpt')].map(p=>{const g=n=>{const q=p.getElementsByTagNameNS('*',n)[0];return q?q.textContent:''};return{lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),e:+g('ele')||0,t:Date.parse(g('time'))/1000||0}}).filter(p=>isFinite(p.lat)&&isFinite(p.lon));if(Q.length<10)throw 0;let km=0,up=0,b=Q[0].e;for(let i=1;i<Q.length;i++){km+=111.195*Math.hypot(Q[i].lat-Q[i-1].lat,(Q[i].lon-Q[i-1].lon)*Math.cos(Q[i].lat*Math.PI/180));if(Q[i].e>b+4){up+=Q[i].e-b;b=Q[i].e}else if(Q[i].e<b)b=Q[i].e}const d=new Date((Q[0].t||Date.now()/1000)*1000);out.push({date:d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()),sportType:'trail_run',km,timeSec:Math.max(1,Q[Q.length-1].t-Q[0].t)||km*600,elevGain:up,polyline:Q})}catch(x){err(f.name+' 파일을 읽지 못했어요.')}}if(out.length){put('gpx',out);build()}};
+ui();list();requestAnimationFrame(frame);
+if(!code)make([[37.4446,126.9638],[37.6592,126.9785],[37.4283,127.0455],[37.6988,127.0154],[37.699,127.0815],[37.5849,126.9577],[37.5714,127.1036],[37.5512,126.9882],[37.0958,128.9153],[38.1191,128.4654],[35.337,127.7306],[33.3617,126.5292]].map((a,i)=>({d:'2026-'+two(i+1)+'-10',at:a,km:11.4,up:640,sec:6000})));else say('LOADING RECORDS');
+window.__t={set(o,x){Object.assign(S,o);on=false;t=x;ui();size()},P:()=>P};
+}</script></body></html>
