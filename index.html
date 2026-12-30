@@ -459,6 +459,13 @@ body.feLock .overlay{z-index:950}
           <button type="button" data-mpeak="globe" aria-pressed="false">GLOBE</button>
           <button type="button" data-mpeak="range" aria-pressed="false">RANGE</button>
         </div>
+        <div id="mLayWrap" style="margin-top:14px">
+          <h3>배치</h3>
+          <div class="seg" style="margin:0" role="group" aria-label="배치">
+            <button type="button" data-mlay="grid" aria-pressed="true">격자</button>
+            <button type="button" data-mlay="row" aria-pressed="false">가로</button>
+          </div>
+        </div>
       </div>
       <h3 class="gObjEl">오브젝트</h3>
       <div class="seg gObjEl" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
@@ -647,7 +654,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=14"></script>
+<script src="month.js?v=15"></script>
 <script>
 (function () {
   'use strict';
@@ -2087,9 +2094,9 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
+  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
-  st.mPeak = 'diorama'; st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
+  st.mPeak = 'diorama'; st.mLay = 'grid'; st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
   function mPhotoUI() { $('mPhotoX').classList.toggle('hidden', !mPhoto); $('mPhotoLbl').textContent = mPhoto ? '사진 바꾸기' : '사진 넣기'; }
   $('mShuffle').addEventListener('click', function () { st.mSeed++; restartAnim(); });
   $('mPhotoX').addEventListener('click', function () { mPhoto = null; mPhotoUI(); restartAnim(); });
@@ -2130,7 +2137,9 @@ body.feLock .overlay{z-index:950}
       if (state === 'ok') { window.RM_MONTH.LEN.mpeaks = ms; applyClip('mpeaks'); if (now) { restartAnim(); queueThumbs(); } }
     } }));
   }
-  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); window.RM_MONTH.peakPrep(st.mPeak).then(function () { restartAnim(); queueThumbs(); }); }); });
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); window.RM_MONTH.peakPrep(st.mPeak).then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
+  // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
+  document.querySelectorAll('[data-mlay]').forEach(function (b) { b.addEventListener('click', function () { st.mLay = b.dataset.mlay; document.querySelectorAll('[data-mlay]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); peaksSync(); restartAnim(); queueThumbs(); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
   function earthSync() {
     saveLock(); rainSync(); peaksSync(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;
@@ -4257,6 +4266,6 @@ body.feLock .overlay{z-index:950}
   setInterval(function () { document.querySelectorAll('input[type=range]').forEach(paint); }, 500); // 코드가 값을 바꿀 때도 맞춤
 })();
 </script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 </body>
 </html>
