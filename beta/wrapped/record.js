@@ -122,9 +122,19 @@
     T(c, 'RUNIMATE\u00AE', X, 672, mo(12), W); if (d.credit) { c.globalAlpha = 0.6; T(c, d.credit, X, 684, '400 7px "Space Mono", ui-monospace, monospace', W); c.globalAlpha = 1; }
   }
 
+  /* ---------- PEAKS: 박물관 표본 라벨처럼. 카드 없이 왼쪽 정렬 ---------- */
+  var SEAS = ['spring blossom', 'summer green', 'autumn leaves', 'snow'], ON = { diorama: 'on paper terrain', block: 'in small blocks', globe: 'under glass', range: 'on one ridgeline' };
+  function label(c, d) { // d: { k, all, B(숫자 줄), W, month, year, style, seasons:[0~3], km, dl, up, eu, ever, FG }
+    var x = 32, b = d.B - 14, one1 = String(d.k) === '1', L = d.month ? [one1 ? 'Peak of' : 'Peaks of', d.month] : [one1 ? 'Peak,' : 'Peaks,', 'one year'], iw = Math.max(wd(c, 'Peaks of', si(36)), wd(c, L[1], si(36))), px = Math.min(106, 106 * (d.W - 64 - 16 - iw) / wd(c, String(d.all), se(106)));
+    T(c, String(d.k), x - 3, b, se(px), d.FG); var w = wd(c, String(d.k), se(px)); T(c, L[0], x + w + 12, b - 34, si(36), d.FG); T(c, L[1], x + w + 12, b, si(36), d.FG);
+    c.save(); c.globalAlpha = 0.55; c.fillStyle = d.FG; c.fillRect(x, d.B - 0.5, d.W - 64, 1); c.restore();
+    var S = d.seasons.map(function (i) { return SEAS[i]; }), s = S.length > 1 ? S.slice(0, -1).join(', ') + ' and ' + S[S.length - 1] : S[0] || ''; s = s.charAt(0).toUpperCase() + s.slice(1) + ' ' + (ON[d.style] || ON.diorama) + ', ' + d.year; var p2 = Math.min(16, 16 * (d.W - 64) / wd(c, s, se(16)));
+    T(c, s, x, d.B + 17, se(p2), d.FG); T(c, d.km + ' ' + d.dl.toLowerCase() + ' on foot, +' + d.up + ' ' + d.eu.toLowerCase() + (d.ever ? ', Everest \u00D7' + d.ever : ''), x, d.B + 35, se(16), d.FG); T(c, 'RUNIMATE\u00AE', d.W - 32, d.B + 34, mo(13), d.FG, 'right');
+  }
+
   window.RMW_REC = {
     on: true, ready: ready, box: BOX, CY: CY, SC: SC,
-    has: function (style, month, photo) { return this.on && (style === 'earth' || style === 'sheet' || (!month && (style === 'months' || style === 'rush' || (style === 'stack' && !photo)))); }, // STACK에 사진을 넣으면 글자가 사진을 가려서 예전 구성으로
-    stackType: stackType, low: low, rings: rings, room: room, specimen: specimen, sheet: sheet
+    has: function (style) { return this.on && (style === 'earth' || style === 'sheet' || style === 'peaks'); }, // STACK·INCURSION·WARP는 예전 구성으로 되돌림 (제이에스 결정 12-30)
+    stackType: stackType, low: low, rings: rings, room: room, specimen: specimen, sheet: sheet, label: label
   };
 })();

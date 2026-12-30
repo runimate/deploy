@@ -324,7 +324,6 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-rec="1" aria-pressed="true">새 구성</button>
           <button type="button" data-rec="0" aria-pressed="false">지금 구성</button>
         </div>
-        <p class="small hidden" id="recNote" style="margin:6px 0 0">STACK에 사진을 넣으면 글자가 사진을 가려서 지금 구성으로 나와요.</p>
       </div>
       <div class="hidden" id="atlasOpt" style="margin-top:14px">
         <div class="hidden" id="atlasRegWrap" style="margin:0 0 10px"><p class="small" style="margin:0 0 6px">지역</p><div class="chips" id="atlasReg" role="group" aria-label="지역"></div></div>
@@ -387,7 +386,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
 <script src="lang.js?v=3"></script><!-- 다국어 -->
-<script src="record.js?v=2"></script><!-- 템플릿마다 다른 기록 구성 (시험) -->
+<script src="record.js?v=3"></script><!-- 템플릿마다 다른 기록 구성 (시험) -->
 <script src="routes.js?v=22"></script>
 <script src="cutphoto.js?v=3"></script><!-- STACK 배경 사진·컷아웃 -->
 <script src="ball3d.js?v=1"></script><!-- DROP의 3D 공 -->
@@ -395,8 +394,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="next.js?v=20"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
-<script src="atlas.js?v=23"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=15"></script><!-- PEAKS (다녀온 산) -->
+<script src="atlas.js?v=24"></script><!-- EARTH (3D 지도) -->
+<script src="summit.js?v=16"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1560,7 +1559,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? (plan.on.months ? 'months' : plan.list.filter(function (t) { return t !== 'earth' && t !== 'peaks'; })[0]) : plan.list.filter(function (t) { return t !== 'peaks'; })[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
-    tplUI(tpl, plan); PHO.show(tpl === 'stack'); $('recWrap').classList.toggle('hidden', !/^(earth|stack|months|rush|sheet)$/.test(tpl)); $('recNote').classList.toggle('hidden', tpl !== 'stack');
+    tplUI(tpl, plan); PHO.show(tpl === 'stack'); $('recWrap').classList.toggle('hidden', !/^(peaks|earth|sheet)$/.test(tpl));
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (FILM) { FILM.close(); FILM = null; } // 돌고 있던 지구본은 멈춤

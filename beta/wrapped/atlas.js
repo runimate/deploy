@@ -381,7 +381,7 @@
       var x = document.createElement('canvas').getContext('2d'), q = isTall(V) ? TALL : 1, X = function (a) { return a * q + 270 * (1 - q) - V.x; }, Y = function (a) { return low(V, a) - V.y; };
       return { rows: function () { // 글꼴을 받은 뒤의 크기로 그리도록 그릴 때마다 잼
         var z = size(x); x.font = ex(z.px); var cap = x.measureText('0').actualBoundingBoxAscent;
-        if (MO) { var hp = 86; x.font = '700 100px RMHelv, Arial, sans-serif'; hp = Math.min(86, 47600 / x.measureText(window.RMW_ROUTES.LONG[opt.month]).width); return [{ s: 'RUNNING ' + opt.year, f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - hp * 0.73 - 18) }, { s: window.RMW_ROUTES.LONG[opt.month], f: '700 @px RMHelv, Arial, sans-serif', px: hp * q, x: X(30), y: Y(652) }]; } return [{ s: 'YEAR IN RUNNING', f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - cap - 18) }, { s: String(opt.year), f: ex('@'), px: z.px * q, x: X(30), y: Y(652) }];
+        if (window.RMW_REC && window.RMW_REC.has('earth')) { var bw = MO ? window.RMW_ROUTES.LONG[opt.month] : String(opt.year), hp; x.font = '100px RCSerif, Georgia, serif'; hp = Math.min(MO ? 124 : 158, 47600 / x.measureText(bw).width); return [{ s: MO ? 'Running ' + opt.year : 'Year in running', f: 'italic @px RCSerifI, Georgia, serif', px: 30 * q, x: X(33), y: Y(652 - hp * 0.66 - 27) }, { s: bw, f: '@px RCSerif, Georgia, serif', px: hp * q, x: X(29), y: Y(652) }]; } return [{ s: 'YEAR IN RUNNING', f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - cap - 18) }, { s: String(opt.year), f: ex('@'), px: z.px * q, x: X(30), y: Y(652) }];
       }, y: [0], step: 40 * q, ga: Y(470), gb: Y(580) };
     }
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
