@@ -43,21 +43,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 <div data-src="gpx" class="stack"><label class="fld">기록 파일 (GPX 여러 개 또는 JSON)<input type="file" id="gpx" multiple style="padding:12px"></label><p class="small">파일은 이 기기 안에서만 읽습니다.</p></div>
 <p id="srcErr" class="hidden" role="alert"></p><div id="list" class="hidden"></div></div>
 <fieldset><legend>기간</legend><div class="row" data-k="span"><button data-v="m">먼슬리 (가장 최근 달)</button><button data-v="y">연말 결산 (불러온 기록 전체)</button></div></fieldset>
-<fieldset><legend>스타일</legend><div class="row" data-k="style"><button data-v="layers">레이어</button><button data-v="diorama">디오라마</button><button data-v="block">블록</button><button data-v="globe">스노글로브</button><button data-v="pin">핀 배지</button><button data-v="range">산맥</button></div><p id="desc" class="small" style="margin-top:10px;min-height:2.8em"></p></fieldset>
-<fieldset id="mats"><legend>레이어 재료</legend><div class="row" data-k="mat"><button data-v="paper">종이</button><button data-v="wood">합판</button><button data-v="black">블랙 라인</button></div></fieldset>
+<fieldset><legend>스타일</legend><div class="row" data-k="style"><button data-v="diorama">디오라마</button><button data-v="block">블록</button><button data-v="globe">스노글로브</button><button data-v="range">산맥</button></div><p id="desc" class="small" style="margin-top:10px;min-height:2.8em"></p></fieldset>
 <fieldset><legend>배경</legend><div class="row" data-k="tone"><button data-v="black">블랙</button><button data-v="white">화이트</button><button data-v="gray">그레이</button></div></fieldset>
 <fieldset><legend>비율</legend><div class="row" data-k="ratio"><button data-v="feed">피드 3:4</button><button data-v="tall">스토리 9:16</button></div></fieldset>
 <p class="note">기록을 부르기 전에는 예시 산 12곳이 나옵니다. 예시의 오렌지 길은 능선을 따라 만든 가짜 코스입니다. 코스가 봉우리 380m 안을 지나면 다녀온 산으로 셉니다. 지도 서버에는 동네 위치만 보내고, 출발과 도착 지점 180~320m는 잘라 냅니다.</p><p class="note" id="stat"></p>
 </section></main>
-<script src="/login.js"></script><script src="/lib/earcut.js"></script><script src="peaks.js?v=1798600518"></script>
+<script src="/login.js"></script><script src="/lib/earcut.js"></script><script src="peaks.js?v=1798600936"></script>
 <script>{
 const $=i=>document.getElementById(i);let gl=$('gl');const tx=$('tx'),c=tx.getContext('2d'),film=$('film'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(screen.width,screen.height)<700;
 const S={src:'strava',span:'y',mat:'paper',style:'diorama',tone:'black',ratio:'feed'};let P=null,O=null,ROWS=null,t=0,on=!still,last=0,dirty=true,job=0;
-const DESC={layers:'등고선을 한 장씩 오려 층층이 쌓은 건축 모형.',diorama:'땅을 네모나게 떠낸 모형. 산과 나무가 땅에서 솟아납니다. 처음 다녀온 계절의 색으로 봄은 벚꽃, 여름은 초록, 가을은 단풍, 겨울은 눈입니다.',block:'정육면체를 쌓은 산. 코스가 지난 칸은 오렌지입니다.',globe:'유리 돔 안에 눈이 내리는 산.',pin:'실제 능선을 겹쳐 만든 금속 배지. 오렌지 숫자는 다녀온 횟수입니다.',range:'다녀온 산을 실제 높이 비율로 한 산맥에 이어 그린 선 그림.'};
+const DESC={diorama:'땅을 네모나게 떠낸 모형. 산과 나무가 땅에서 솟아납니다. 처음 다녀온 계절의 색으로 봄은 벚꽃, 여름은 초록, 가을은 노랑과 빨강 단풍, 겨울은 눈입니다.',block:'정육면체를 쌓은 산. 코스가 지난 칸은 오렌지입니다.',globe:'유리 돔 안에 눈이 내리는 산.',range:'다녀온 산을 실제 높이 비율로 한 산맥에 이어 그린 선 그림.'};
 const two=n=>String(n).padStart(2,'0'),dur=x=>{x=Math.round(x);const h=Math.floor(x/3600);return(h?h+':':'')+two(Math.floor(x/60)%60)+':'+two(x%60)};
 function size(){const w=film.clientWidth,h=film.clientHeight,d=Math.min(devicePixelRatio||1,2);gl.width=tx.width=Math.round(w*d);gl.height=tx.height=Math.round(h*d);dirty=true}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000||0);last=now;if(!P||document.hidden||!on&&!dirty)return;if(on){t+=dt;if(t>P.T+1)t=0}dirty=false;const k=tx.width/540,H=tx.height/k,tall=H>800,q=Math.min(t,P.T),o=Object.assign({},O,{tone:S.tone,mat:S.mat,style:S.style}),yr=O.month==null,L=P.draw(q,{w:540,h:H,top:tall?120:70,bot:H-(tall?300:206)-(yr?0:24)},o);c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,540,H);RM_PEAKS.words(c,P,L,q,540,H,o);if(on)$('seek').value=t/P.T*1000}
-function ui(){document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',S[b.parentNode.dataset.k]===b.dataset.v));document.querySelectorAll('div[data-src]').forEach(e=>e.classList.toggle('hidden',e.dataset.src!==S.src));film.classList.toggle('tall',S.ratio==='tall');$('play').textContent=on?'멈춤':'재생';$('mats').hidden=S.style!=='layers';$('desc').textContent=DESC[S.style];dirty=true}
+function ui(){document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',S[b.parentNode.dataset.k]===b.dataset.v));document.querySelectorAll('div[data-src]').forEach(e=>e.classList.toggle('hidden',e.dataset.src!==S.src));film.classList.toggle('tall',S.ratio==='tall');$('play').textContent=on?'멈춤':'재생';$('desc').textContent=DESC[S.style];dirty=true}
 document.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k;S[k]=b.dataset.v;ui();if(k==='ratio')size();if(k==='src'){err('');list()}if(k==='span'&&ROWS)make(ROWS)});
 $('play').onclick=()=>{on=!on;ui()};$('seek').oninput=e=>{if(P){t=e.target.value/1000*P.T;dirty=true}};
 const ro=new ResizeObserver(size);ro.observe(film);
