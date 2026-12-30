@@ -203,12 +203,26 @@
     // 달마다 다른 색. 오렌지·빨강은 마지막에 떨어지는 가장 긴 기록을 위해 비워 둠
     var MONTH = ['#1557F0', '#4C8DFF', '#35D6E3', '#14B39A', '#1FBF6B', '#A8DB2F', '#FFD02E', '#FFB3D6', '#FF7AC6', '#E23FA8', '#A64DFF', '#6A3DF0'];
     function dark(h) { return parseInt(h.substr(1, 2), 16) * 0.3 + parseInt(h.substr(3, 2), 16) * 0.59 + parseInt(h.substr(5, 2), 16) * 0.11 < 140; }
+    // 3D 공에 입힐 그림: 월 이름 | 마지막 큰 공(날짜 · 코스 · 거리) | 거리(코스 없음) | 코스(한 달은 날짜도)
+    function face(x, R, b, hero, ink) {
+      x.lineJoin = x.lineCap = 'round'; x.strokeStyle = ink; var r = b.r;
+      function path(P, k, dy) { x.beginPath(); P.forEach(function (q, i) { var X = q[0] * R * k, Y = q[1] * R * k + dy; if (i) x.lineTo(X, Y); else x.moveTo(X, Y); }); x.stroke(); }
+      function wide(s, max, w) { x.font = ex(100); return Math.min(max, w / (x.measureText(s).width / 100)); }
+      if (b.tag) { var f = wide(MON[r.m], R, R * 1.5); text(x, MON[r.m], 0, f * 0.36, ex(f), ink, 'center'); return; }
+      if (hero) { var s = (r.km * u.d).toFixed(1), y = R * (r.p ? 0.52 : 0.16), z = wide(s, R * (r.p ? 0.32 : 0.5), R * (r.p ? 1.2 : 1.5)); text(x, MON[r.m] + ' ' + r.day + ', ' + opt.year, 0, -R * 0.6, mo(R * 0.115), ink, 'center'); text(x, s, 0, y, ex(z), ink, 'center'); text(x, u.dl, 0, y + R * (r.p ? 0.2 : 0.27), ex(R * (r.p ? 0.145 : 0.19)), ink, 'center'); if (r.p) { x.lineWidth = R * 0.05; path(thin(r.p, 160), 0.88, -R * 0.14); } return; }
+      if (!r.p) { var g = (r.km * u.d).toFixed(1), e = wide(g, R * 0.5, R * 1.2); text(x, g, 0, e * 0.36, ex(e), ink, 'center'); return; }
+      var day = MO && b.R > 30; if (day) text(x, String(r.day), 0, R * 0.74, mo(R * 0.26), ink, 'center'); x.lineWidth = Math.max(R / 13, R * 1.1 / b.R); path(thin(r.p, 120), day ? 1.08 : 1.3, day ? -R * 0.13 : 0);
+    }
     function drop(c, t, V, FG, BG, light) {
       var sim = simFor(V);
       var n = Math.round(t * FPS); while (sim.f.length <= n) step(sim, sim.f.length);
       var F = sim.f[n], shake = n >= sim.hitF ? 9 * Math.exp(-(n - sim.hitF) / 9) * Math.sin((n - sim.hitF) * 1.7) : 0, DK = light ? '#D2D2D2' : BG === TONES.black ? '#3F3F3F' : '#747474';
       c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.translate(0, shake); c.lineJoin = c.lineCap = 'round';
-      sim.B.forEach(function (b, j) {
+      // 3D 공 (ball3d.js). WebGL2가 없는 기기에서는 아래의 평면 공으로
+      var L3 = sim.L3 || (sim.L3 = sim.B.map(function (b, j) { var hero = b.r.i === best.i, h = hero ? OR : MONTH[MO ? (b.r.i * 5 + opt.month) % 12 : b.r.m]; return { id: j, hero: hero, b: b, word: b.tag || hero || !b.r.p || (MO && b.R > 30), dir: (rnd(j + 0.7) > 0.5 ? 1 : -1) * 7.5, R: b.R - 0.4, col: [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }), decal: function (x, R) { face(x, R, b, hero, hero || dark(h) ? '#FFFFFF' : '#111111'); } }; })), on3 = [];
+      L3.forEach(function (o, j) { var x = F[j * 3], a = F[j * 3 + 2]; if (x !== x) return; o.x = x; o.y = F[j * 3 + 1]; o.ang = o.word ? (o.hero ? 0.2 : 0.42) * Math.sin(a) : a; o.tilt = o.dir * Math.exp(-Math.max(0, t - o.b.at) * (o.hero ? 2.6 : 1.9)); o.sq = MO && sim.q[n] ? cl(sim.q[n][j], -0.13, 0.16) : 0; on3.push(o); }); // 떨어질 때 앞으로 구르다가 코스가 정면을 보며 멈춤
+      c.font = ex(100); var fw = Math.round(c.measureText('RUNNING').width); // 글꼴이 늦게 도착하면 공 그림을 다시 만듦
+      if (!(window.RMW_BALL3D && window.RMW_BALL3D.draw(c, { x: V.x, y: V.y, w: V.w, h: V.h }, L3, on3, { tone: light ? 'white' : BG === TONES.black ? 'black' : 'gray', floor: FLOOR, key: [N, km, sec, opt.month, opt.year, u.dl, fw, V.w].join() }))) sim.B.forEach(function (b, j) {
         var x = F[j * 3]; if (x !== x) return; var y = F[j * 3 + 1], hero = b.r.i === best.i; // 트레일·하이킹·자전거는 어두운 공
         c.save(); c.translate(x, y); if (MO && sim.q[n]) { var sq = cl(sim.q[n][j], -0.13, 0.16); c.translate(0, b.R); c.scale(1 + sq * 0.8, 1 - sq); c.translate(0, -b.R); } var tint = MONTH[MO ? (b.r.i * 5 + opt.month) % 12 : b.r.m], line = hero || dark(tint) ? '#FFFFFF' : '#111111'; c.fillStyle = hero ? OR : tint; c.beginPath(); c.arc(0, 0, b.R - 0.7, 0, TAU); c.fill();
         c.rotate(F[j * 3 + 2]); if (b.tag) { c.rotate(-F[j * 3 + 2] + 0.42 * Math.sin(F[j * 3 + 2])); c.font = ex(100); var f = b.R * 1.62 / (c.measureText(MON[b.r.m]).width / 100); text(c, MON[b.r.m], 0, f * 0.36, ex(f), line, 'center'); c.restore(); return; }
