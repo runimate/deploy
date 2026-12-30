@@ -154,6 +154,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .svBar .sv:active{background:#111;color:#EFEBE3}
 .rm-thumbs #tplChips{gap:6px}
 #tplChips button{position:relative}
+.onlyTag{position:absolute;left:7px;top:21px;background:#111;color:#fff;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.02em;line-height:1.2;text-align:left;pointer-events:none}
 .newTag{position:absolute;left:7px;top:7px;background:#FC4C02;color:#111;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.1;pointer-events:none}
 .rm-thumbs #tplChips button{flex:0 0 auto;padding:3px 3px 6px;font-size:10px;letter-spacing:0}
 #sportSeg button{flex:1 1 auto;padding-left:6px;padding-right:6px}
@@ -295,6 +296,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     </div>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
     <p class="small hidden" id="routeNote" style="margin:0 0 10px"></p>
+    <p class="small hidden" id="peakNote" style="margin:0 0 10px"></p>
 
     <!-- 코스 템플릿: 한 장짜리 15초 애니메이션 -->
     <div id="tplBox">
@@ -319,6 +321,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <div class="hidden" id="atlasRegWrap" style="margin:0 0 10px"><p class="small" style="margin:0 0 6px">지역</p><div class="chips" id="atlasReg" role="group" aria-label="지역"></div></div>
         <label class="check"><input type="checkbox" id="atlasHide" checked>출발·도착 지점 가리기</label>
         <p class="small" id="atlasNote" style="margin:6px 0 0"></p>
+      </div>
+      <div class="hidden" id="peakOpt" style="margin-top:14px">
+        <div class="seg" role="group" aria-label="스타일" style="margin:0 0 6px">
+          <button type="button" data-peak="diorama" aria-pressed="true">DIORAMA</button>
+          <button type="button" data-peak="block" aria-pressed="false">BLOCK</button>
+          <button type="button" data-peak="globe" aria-pressed="false">GLOBE</button>
+          <button type="button" data-peak="range" aria-pressed="false">RANGE</button>
+        </div>
+        <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
     </div>
     <div class="card hidden" id="repStyle">
@@ -366,7 +377,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
-<script src="lang.js?v=2"></script><!-- 다국어 -->
+<script src="lang.js?v=3"></script><!-- 다국어 -->
 <script src="routes.js?v=21"></script>
 <script src="cutphoto.js?v=3"></script><!-- STACK 배경 사진·컷아웃 -->
 <script src="play.js?v=2"></script>
@@ -374,6 +385,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=22"></script><!-- EARTH (3D 지도) -->
+<script src="summit.js?v=1"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -400,7 +412,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var now = new Date();
   var state = { src: 'strava', year: now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1, kind: 'wrapped', sport: 'runtrail',
     recs: null, units: 'km', name: '', partialMap: false, photo: null, numFont: 'HEROS', story: false, tpl: 'months', tone: 'black', demo: true, per: 'year', month: now.getMonth() }; // per: 연말(year)·월말(month) 결산
-  var MONS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], MTPL = ['earth', 'rush', 'stack', 'sheet', 'drop', 'sticker']; // 월말 결산에서 쓰는 테마 (제이에스 결정)
+  var MONS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], MTPL = ['earth', 'peaks', 'rush', 'stack', 'sheet', 'drop', 'sticker']; // 월말 결산에서 쓰는 테마 (제이에스 결정)
   function isMo() { return state.per === 'month'; }
 
   (function initYears() {
@@ -1407,23 +1419,25 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var slides = [], built = 0;
   var HOLD = 300, DUR = 2500, TAIL = 1700, SLIDE_MS = HOLD + DUR + TAIL; // 영상 한 장 = 4.5초
   // 템플릿: 코스 애니메이션 4종 + 경로가 없어도 되는 DROP·BURST(play.js) + REPORT(캐러셀)
-  var TPLS = [['earth', 'EARTH', 1, 'NEW'], ['stack', 'STACK', 1, 'UPDATE'], ['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
+  var TPLS = [['earth', 'EARTH', 1, 'NEW'], ['peaks', 'PEAKS', 1, 'NEW'], ['stack', 'STACK', 1, 'UPDATE'], ['months', 'INCURSION', 1], ['rush', 'WARP', 0.42], ['sheet', 'GLYPH', 1], ['drop', 'DROP', 1], ['burst', 'BURST', 0.357], ['sticker', 'STICKER', 1], ['report', 'REPORT', 1]], FREE = { drop: 1, burst: 1, sticker: 2, report: 1 }, thumbRun = 0, drawThumbs = function () {};
   function tplChips() {
     TPLS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.tpl = t[0];
       var cv = document.createElement('canvas'); cv.className = 'th'; b.appendChild(cv); b.appendChild(document.createTextNode(t[1])); if (t[3]) { var tg = document.createElement('span'); tg.className = 'newTag'; tg.textContent = t[3]; tg.setAttribute('aria-hidden', 'true'); b.appendChild(tg); }
+      if (t[0] === 'peaks') { b.setAttribute('aria-label', 'PEAKS (Trail run / Hiking)'); var ot = document.createElement('span'); ot.className = 'onlyTag'; ot.innerHTML = 'TRAILRUN<br>HIKING'; ot.setAttribute('aria-hidden', 'true'); b.appendChild(ot); }
       b.addEventListener('click', function () { state.tpl = t[0]; state.picked = true; rebuild(false); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
       $('tplChips').appendChild(b);
     });
   }
   // 플랫폼별 테마: 확실히 잘 나오는 순서. 스트라바는 1년 코스를 모두 주므로 원래 순서 그대로
   //  가민(달마다 긴 기록 3개)·코로스(최대 100개)는 코스가 일부뿐이라 WARP·STACK·GLYPH는 코스가 90% 이상 있을 때만, INCURSION은 기록이 있는 달마다 코스가 있을 때만
-  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['earth', 'stack', 'drop', 'sticker', 'burst', 'report', 'months', 'sheet', 'rush'], ORDER = {}; // 플랫폼별 순서는 베타에서만 { garmin: SOME, coros: SOME }
+  var BASE = TPLS.map(function (t) { return t[0]; }), SOME = ['earth', 'peaks', 'stack', 'drop', 'sticker', 'burst', 'report', 'months', 'sheet', 'rush'], ORDER = {}; // 플랫폼별 순서는 베타에서만 { garmin: SOME, coros: SOME }
   function tplPlan(recs, hasRoutes) {
     var src = state.demo ? state.src : state.from, part = !!ORDER[src], mon = {}, on = {}, n = 0;
     recs.forEach(function (r) { var m = r.d.slice(5, 7), g = !!(r.track || r.poly); mon[m] = mon[m] || g; if (g) n++; });
     var full = !part || (!state.demo && n >= recs.length * 0.9), each = !part || Object.keys(mon).every(function (m) { return mon[m]; });
     BASE.forEach(function (t) { on[t] = !!FREE[t] || (hasRoutes && (t === 'earth' || (t === 'months' ? each || full : full))); }); // EARTH는 가져온 코스만으로도 됨
+    on.peaks = recs.some(function (r) { return (r.cat === 'trail' || r.cat === 'hike') && (state.demo || r.track || r.poly); }); // 트레일러닝·하이킹 전용
     var list = (ORDER[src] || BASE).filter(function (t) { return !isMo() || MTPL.indexOf(t) >= 0; }); if (isMo() && !part) list = MTPL.slice();
     BASE.forEach(function (t) { if (list.indexOf(t) < 0) on[t] = false; });
     return { src: src, part: part, on: on, list: list.filter(function (t) { return on[t]; }).concat(list.filter(function (t) { return !on[t]; })) };
@@ -1440,6 +1454,18 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       : (state.demo ? K('예시 지도예요. 기록을 불러오면 내가 뛴 지역으로 바뀌어요.', 'Sample map. Load your activities to see where you run.') : K((A.tour() ? '자주 뛰는 곳에서 ' + (isMo() ? '한 달' : '1년') + '을 쌓고, 마지막에 가장 길게 뛴 코스가 있는 곳으로 날아가요. ' : '') + '숫자는 항상 ' + (isMo() ? '그 달' : '1년') + ' 총합이에요. 코스 ' + i.total + '개 중 ' + i.inside + '개가 이 지도에 나와요.', (A.tour() ? 'Builds up your ' + (isMo() ? 'month' : 'year') + ' where you run most often, then flies to your longest route. ' : '') + 'Totals always cover the whole ' + (isMo() ? 'month' : 'year') + '. ' + i.inside + ' of ' + i.total + ' routes are on this map.'))
         + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
   }
+  // PEAKS: 트레일러닝·하이킹으로 다녀온 산. 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생·저장
+  var SUM = null, PEAKST = 'diorama';
+  function peakLook() { return { tone: state.tone, style: PEAKST, lang: LANG }; }
+  function peakUI(S) {
+    $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
+    $('peakInfo').textContent = S.state === 'fail' ? K('지형을 불러오지 못했어요. 인터넷 연결을 확인하고 PEAKS를 다시 눌러주세요.', 'Couldn\'t load the terrain. Check your connection and tap PEAKS again.')
+      : S.state === 'none' ? K('코스가 지나간 산을 찾지 못했어요. 다른 종목이나 연도를 골라주세요.', 'No mountains found on your routes. Try another sport or year.')
+      : S.state !== 'ok' ? K('지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.', 'Loading the terrain. You can save once it\'s done.')
+      : state.demo ? K('예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.', 'Sample mountains. Load your activities to see your own.')
+      : K('트레일러닝·하이킹 코스가 지나간 산 ' + i.all + '곳을 모았어요.', 'Your trail runs and hikes reached ' + i.all + ' mountains.');
+  }
+  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') { play(s); drawThumbs(); } }); });
   function lenNote(s) { s = Math.round(s * 2) / 2; $('lenNote').textContent = K('영상은 ' + s + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + s + ' seconds. On iPhone, open this page in Safari to save straight to Photos.'); }
   function tplUI(tpl, plan) {
     var rep = tpl === 'report', box = $('tplChips');
@@ -1448,7 +1474,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     document.querySelectorAll('[data-tpl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tpl === tpl ? 'true' : 'false'); b.disabled = !plan.on[b.dataset.tpl]; });
     ['tplBox', 'tplStyle', 'tplSave'].forEach(function (i) { $(i).classList.toggle('hidden', rep); });
     ['repBox', 'repStyle', 'repSave'].forEach(function (i) { $(i).classList.toggle('hidden', !rep); });
-    var off = TPLS.filter(function (t) { return plan.list.indexOf(t[0]) >= 0 && !plan.on[t[0]]; }).map(function (t) { return t[1]; }).join(', '), who = { garmin: ['가민', 'Garmin'], coros: ['코로스', 'COROS'] }[plan.src];
+    $('peakNote').classList.toggle('hidden', !!plan.on.peaks); $('peakNote').textContent = K('PEAKS는 트레일러닝·하이킹 전용이에요. GPS 경로가 있는 기록이 필요해요.', 'PEAKS is for trail runs and hikes only. It needs activities with GPS routes.');
+    var off = TPLS.filter(function (t) { return t[0] !== 'peaks' && plan.list.indexOf(t[0]) >= 0 && !plan.on[t[0]]; }).map(function (t) { return t[1]; }).join(', '), who = { garmin: ['가민', 'Garmin'], coros: ['코로스', 'COROS'] }[plan.src];
     $('routeNote').classList.toggle('hidden', !off);
     if (off) $('routeNote').textContent = plan.part
       ? K(who[0] + '에서 확실히 잘 나오는 테마 순서예요. ' + off + ' 테마는 ' + (isMo() ? '그 달' : '1년') + ' 코스가 충분해야 해서 지금은 쓸 수 없어요.', 'Themes that work best with ' + who[1] + ' come first. ' + off + (off.indexOf(',') > 0 ? ' need' : ' needs') + ' more of your routes, so ' + (off.indexOf(',') > 0 ? 'they\'re' : 'it\'s') + ' off for now.')
@@ -1465,7 +1492,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'peaks') { window.RMW_SUMMIT.pics().then(function () { if (run !== thumbRun) return; if (SUM && SUM.S.state === 'ok') SUM.S.draw(c, SUM.S.ms, V, peakLook()); else window.RMW_SUMMIT.thumb(c, V, state.tone); done(); }); return; } else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1498,7 +1525,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     setFmt(state.story);
     var opt = { who: $('who').value.trim(), sport: state.sport, vow: VOW.text };
     var recs = pick(state.kind, state.sport), box = $('slides');
-    $('tplStage').innerHTML = '';
+    $('tplStage').innerHTML = ''; peakUI(null);
     box.innerHTML = ''; $('dots').innerHTML = ''; slides = [];
     box.classList.toggle('story', state.story);
     if (!recs.length) {
@@ -1514,9 +1541,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       if (!ATL || ATL.k !== k) ATL = { k: k, A: mkAny(function (rs, o) { o.demo = !!state.demo; o.hide = $('atlasHide').checked; o.region = ATLREG.i; return window.RMW_ATLAS(rs, o); }) };
       return ATL.A;
     };
+    var peaksOf = function () { // 같은 기록이면 받아 둔 산을 다시 씀
+      var k = [state.demo ? 'demo' : '', recs.length, Math.round(st.km || 0), recs[0].d + recs[recs.length - 1].d, JSON.stringify(U()), state.sport, state.year, isMo() ? state.month : ''].join('|');
+      if (!SUM || SUM.k !== k) { if (SUM) SUM.S.free(); SUM = { k: k, S: mkAny(function (rs, o) { return window.RMW_SUMMIT.make(rs, { u: o.u, year: o.year, month: o.month, demo: !!state.demo }); }) }; }
+      return SUM.S;
+    };
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
-    var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? (plan.on.months ? 'months' : plan.list.filter(function (t) { return t !== 'earth'; })[0]) : plan.list[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
+    var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? (plan.on.months ? 'months' : plan.list.filter(function (t) { return t !== 'earth' && t !== 'peaks'; })[0]) : plan.list[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
     tplUI(tpl, plan); PHO.show(tpl === 'stack');
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
@@ -1525,7 +1557,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (redrawThumbs !== false && !(tpl === 'earth' && !atlasOf().loaded())) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = tpl === 'earth' ? atlasOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
+      var A = tpl === 'earth' ? atlasOf() : tpl === 'peaks' ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'peaks') { if (A.state === 'ok') A.draw(c, p * A.ms, V, peakLook()); else { c.fillStyle = window.RMW_SUMMIT.BG[state.tone]; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; c.textAlign = 'center'; c.font = MONO(15, 700); c.fillText(A.state === 'none' ? 'NO PEAKS FOUND' : A.state === 'fail' ? 'TERRAIN NOT LOADED' : 'LOADING ' + (A.word || 'TERRAIN'), 270, 366); } } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
       if (tpl === 'earth') {
@@ -1544,7 +1576,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           atlasUI(A, ok); atlasRegions(A); if (GL && ok) { paint(tc.getContext('2d'), one, one.skip ? one.skip / one.ms : 0); GL.land({ A: A, V: V, tone: state.tone, stage: tc }, function (tau) { if (myBuild === built) { play(one, (one.skip || 0) + (tau || 0) * 1000); drawThumbs(); } }); return; } if (GL) GL.close(); if (ok) { play(one); if (!was) drawThumbs(); } else { paint(tc.getContext('2d'), one, 1); if (!was) drawThumbs(); } }); });
         return;
       }
-      atlasUI(null);
+      atlasUI(null); peakUI(tpl === 'peaks' ? A : null);
+      if (tpl === 'peaks') {
+        var go = function () { peakUI(A); one.ms = A.ms; if (A.state === 'ok') { lenNote(A.ms / 1000); play(one); } else paint(tc.getContext('2d'), one, 1); };
+        if (A.state === 'ok') { go(); return; }
+        document.fonts.load(MONO(15, 700), 'ABC0123').catch(function () {}).then(function () { if (myBuild === built && A.state !== 'ok') paint(tc.getContext('2d'), one, 1); });
+        SUM.say = function () { if (myBuild === built) paint(tc.getContext('2d'), one, 1); }; SUM.done = function () { if (myBuild === built) { go(); drawThumbs(); } };
+        var mine = SUM; A.load(function () { mine.say(); }, function () { mine.done(); }); peakUI(A); return;
+      }
       paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
       return;

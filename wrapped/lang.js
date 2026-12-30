@@ -5,6 +5,14 @@
 (function () {
   'use strict';
   var L = ['pt', 'id', 'th', 'ja', 'zh'], T = {
+    // PEAKS
+    'No mountains found on your routes.': ['Nenhuma montanha encontrada nas suas rotas.', 'Tidak ada gunung di rutemu.', 'ไม่พบภูเขาบนเส้นทางของคุณ', 'ルート上に山が見つかりませんでした。', '你的路线上没有找到山峰。'], 'Try another sport or year.': ['Tente outro esporte ou ano.', 'Coba olahraga atau tahun lain.', 'ลองเลือกกีฬาหรือปีอื่น', '別の種目か年を選んでください。', '请选择其他运动或年份。'],
+    'PEAKS is for trail runs and hikes only. It needs activities with GPS routes.': ['PEAKS é só para trail run e trilhas. Precisa de atividades com rota de GPS.', 'PEAKS khusus untuk trail run dan hiking. Perlu aktivitas dengan rute GPS.', 'PEAKS ใช้ได้เฉพาะวิ่งเทรลและไฮกิ้ง ต้องมีกิจกรรมที่มีเส้นทาง GPS', 'PEAKSはトレイルランとハイキング専用です。GPSルートのある記録が必要です。', 'PEAKS 仅适用于越野跑和徒步，需要带 GPS 路线的记录。'],
+    'Loading the terrain. You can save once it\'s done.': ['Carregando o relevo. Você poderá salvar quando terminar.', 'Memuat medan. Kamu bisa menyimpan setelah selesai.', 'กำลังโหลดภูมิประเทศ บันทึกได้เมื่อโหลดเสร็จ', '地形を読み込み中です。終わると保存できます。', '正在载入地形，完成后即可保存。'],
+    'Couldn\'t load the terrain. Check your connection and tap PEAKS again.': ['Não foi possível carregar o relevo. Verifique a conexão e toque em PEAKS de novo.', 'Medan tidak bisa dimuat. Periksa koneksi lalu ketuk PEAKS lagi.', 'โหลดภูมิประเทศไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วแตะ PEAKS อีกครั้ง', '地形を読み込めませんでした。通信環境を確認して、もう一度PEAKSをタップしてください。', '无法载入地形。请检查网络后再次点击 PEAKS。'],
+    'No mountains found on your routes. Try another month.': ['Nenhuma montanha encontrada nas suas rotas. Tente outro mês.', 'Tidak ada gunung di rutemu. Coba bulan lain.', 'ไม่พบภูเขาบนเส้นทางของคุณ ลองเลือกเดือนอื่น', 'ルート上に山が見つかりませんでした。別の月を選んでください。', '你的路线上没有找到山峰，请选择其他月份。'],
+    'Sample mountains. Load your activities to see your own.': ['Montanhas de exemplo. Carregue suas atividades para ver as suas.', 'Contoh gunung. Muat aktivitasmu untuk melihat gunungmu sendiri.', 'ภูเขาตัวอย่าง โหลดกิจกรรมเพื่อดูภูเขาของคุณ', 'サンプルの山です。記録を読み込むと自分が登った山に変わります。', '这是示例山峰。载入记录后会显示你去过的山。'],
+    'Your trail runs and hikes reached # mountains.': ['Seus trail runs e trilhas passaram por {1} montanhas.', 'Trail run dan hikingmu melewati {1} gunung.', 'วิ่งเทรลและไฮกิ้งของคุณผ่านภูเขา {1} ลูก', 'トレイルランとハイキングで{1}の山を訪れました。', '你的越野跑和徒步经过了 {1} 座山。'],
     // 기록 불러오기
     'Load activities': ['Carregar atividades', 'Muat aktivitas', 'โหลดกิจกรรม', '記録を読み込む', '载入记录'],
     'Year': ['Ano', 'Tahun', 'ปี', '年', '年度'], 'Month': ['Mês', 'Bulan', 'เดือน', '月', '月份'], 'Recap period': ['Período', 'Periode', 'ช่วงเวลา', '集計期間', '回顾周期'],

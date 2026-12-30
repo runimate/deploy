@@ -61,6 +61,7 @@ canvas#view{display:block;width:auto;max-width:100%;max-height:62vh;height:auto;
 .btn:disabled{opacity:.4}
 .stageIn{position:relative;line-height:0}
 .chips button{position:relative}
+.onlyTag{position:absolute;left:7px;top:21px;background:#111;color:#fff;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.02em;line-height:1.2;text-align:left;pointer-events:none}
 .cutTag{position:absolute;left:7px;top:7px;background:#FC4C02;color:#111;padding:2px 4px;font:800 7px RMInter,-apple-system,sans-serif;letter-spacing:.04em;line-height:1.1;pointer-events:none}
 .cutMini{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border:0;background:#FC4C02;color:#0B0B0B;font:800 12px RMInter,"Apple SD Gothic Neo",sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .btn.ib{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;overflow:visible;white-space:nowrap;padding:0 8px;font-size:14px;letter-spacing:-0.02em}
@@ -407,6 +408,7 @@ body.feLock .overlay{z-index:950}
   <div class="chips" role="group" aria-label="레이아웃" id="layoutChips"></div>
   <p class="small" id="acgNote" style="margin:0 0 10px">ACG · ACG GRID는 트레일러닝·하이킹 기록에서만 고를 수 있어요.</p>
   <p class="small hidden" id="mapNote" style="margin:0 0 10px">POSTER · KALEIDO는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)</p>
+  <p class="small hidden" id="peakNote" style="margin:0 0 10px">PEAKS는 트레일러닝·하이킹 전용이에요. GPS 경로가 있는 기록이 필요해요.</p>
 
   <div class="stage"><div class="stageIn"><canvas id="view" width="1080" height="1920" aria-label="결과 미리보기. 사진이 없으면 눌러서 사진이나 영상을 넣을 수 있어요"></canvas><button type="button" class="cutMini hidden" id="cutDoneMini">선택 완료</button></div></div>
   <!-- 미리보기 바로 아래: 사진 넣기 · 컷아웃 · 초기화 -->
@@ -448,6 +450,15 @@ body.feLock .overlay{z-index:950}
         </div>
         <h3>스티커 배치</h3>
         <button type="button" class="btn" id="mShuffle" style="width:100%">다르게 섞기</button>
+      </div>
+      <div id="mPkWrap" class="hidden" style="margin-bottom:14px">
+        <h3>산 스타일</h3>
+        <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
+          <button type="button" data-mpeak="diorama" aria-pressed="true">DIORAMA</button>
+          <button type="button" data-mpeak="block" aria-pressed="false">BLOCK</button>
+          <button type="button" data-mpeak="globe" aria-pressed="false">GLOBE</button>
+          <button type="button" data-mpeak="range" aria-pressed="false">RANGE</button>
+        </div>
       </div>
       <h3 class="gObjEl">오브젝트</h3>
       <div class="seg gObjEl" style="margin:0 0 14px" role="group" aria-label="오브젝트 색">
@@ -636,7 +647,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=8"></script>
+<script src="month.js?v=9"></script>
 <script>
 (function () {
   'use strict';
@@ -691,7 +702,7 @@ body.feLock .overlay{z-index:950}
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
   // 사진 없이 기록만으로 완성되는 디자인 (LAYOUTS의 gfx: true)
-  function isMGfx() { return mode === 'monthly' && /^m(sticker|drop|glyph|earth)$/.test(st.layout); } // 월말 결산 (month.js)
+  function isMGfx() { return mode === 'monthly' && /^m(sticker|drop|glyph|earth|peaks)$/.test(st.layout); } // 월말 결산 (month.js)
   function isGfx() { return isMGfx() || mode !== 'monthly' && (st.layout === 'board' || st.layout === 'kaleido'); }
   function takesPhoto() { return !isGfx() || st.layout === 'board'; }                       // 사진을 넣을 수 있는 디자인
   function usesMedia() { return !isGfx() || (st.layout === 'board' && !!media && st.gPhoto); } // 지금 사진·영상을 쓰는 중
@@ -2064,6 +2075,7 @@ body.feLock .overlay{z-index:950}
   var MLAYOUTS = [ // 순서: 제이에스 결정 (새 디자인 NEW 네 가지를 맨 앞에, 그다음 RECEIPT, CALENDAR). 맨 앞이 처음 들어오면 기본 선택
     { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' },
     { id: 'mearth', name: 'EARTH', gfx: true, tag: 'NEW', map: true },
+    { id: 'mpeaks', name: 'PEAKS', gfx: true, tag: 'NEW', trail: true }, // 다녀온 산 모으기. 트레일러닝·하이킹 전용
     { id: 'mglyph', name: 'GLYPH', gfx: true, tag: 'NEW' },
     { id: 'mdrop', name: 'DROP', gfx: true, tag: 'NEW' },
     { id: 'mreceipt', name: 'RECEIPT' },
@@ -2075,9 +2087,9 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain }; }
+  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
-  st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
+  st.mPeak = 'diorama'; st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
   function mPhotoUI() { $('mPhotoX').classList.toggle('hidden', !mPhoto); $('mPhotoLbl').textContent = mPhoto ? '사진 바꾸기' : '사진 넣기'; }
   $('mShuffle').addEventListener('click', function () { st.mSeed++; restartAnim(); });
   $('mPhotoX').addEventListener('click', function () { mPhoto = null; mPhotoUI(); restartAnim(); });
@@ -2101,16 +2113,27 @@ body.feLock .overlay{z-index:950}
       }).catch(function () { delete mRainAsked[id]; });
     });
   }
-  ['msticker', 'mdrop', 'mglyph', 'mearth'].forEach(function (id) {
+  ['msticker', 'mdrop', 'mglyph', 'mearth', 'mpeaks'].forEach(function (id) {
     Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(), { thumb: c !== ctx, key: wxKey })); } };
   });
   function monthLoad() {
     window.RM_MONTH.load().then(function () { if (mode === 'monthly') { earthSync(); restartAnim(); } }).catch(function (e) { console.warn('month', e); if (isMGfx()) showErr('월말 결산 디자인을 불러오지 못했어요. 인터넷 연결을 확인하고 MONTHLY를 다시 눌러주세요.'); });
   }
-  function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || (st.layout === 'mearth' && window.RM_MONTH.busy())); $('btnVideo').disabled = $('btnImage').disabled = w; }
+  function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || ((st.layout === 'mearth' || st.layout === 'mpeaks') && window.RM_MONTH.busy(st.layout))); $('btnVideo').disabled = $('btnImage').disabled = w; }
+  // PEAKS: 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생하고 저장 버튼을 켬
+  function peaksSync() {
+    if (mode !== 'monthly' || st.layout !== 'mpeaks' || !window.RM_MONTH.ok()) return;
+    window.RM_MONTH.peaks(Object.assign(monthOpt(), { M: monthAgg(monthTypes(), 1), ui: function (state, ms, info, now) {
+      if (st.layout !== 'mpeaks' || mode !== 'monthly') return; saveLock();
+      $('kindNote').textContent = state === 'fail' ? '지형을 불러오지 못했어요. 인터넷 연결을 확인하고 PEAKS를 다시 눌러주세요.' : state === 'none' ? '코스가 지나간 산을 찾지 못했어요. 다른 달을 골라주세요.' : state !== 'ok' ? '지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.'
+        : monthPool() === SAMPLE_MONTH ? '예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.' : '트레일러닝·하이킹 코스가 지나간 산 ' + info.all + '곳을 모았어요.';
+      if (state === 'ok') { window.RM_MONTH.LEN.mpeaks = ms; applyClip('mpeaks'); if (now) { restartAnim(); queueThumbs(); } }
+    } }));
+  }
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); restartAnim(); queueThumbs(); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
   function earthSync() {
-    saveLock(); rainSync(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;
+    saveLock(); rainSync(); peaksSync(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;
     window.RM_MONTH.earth(Object.assign(monthOpt(), { f: st.fmt, M: monthAgg(monthTypes(), 1), box: document.querySelector('.stageIn'), cv: canvas, ui: function (state, ms, skip, info) {
       if (st.layout !== 'mearth' || mode !== 'monthly') return; saveLock();
       $('kindNote').textContent = state === 'fail' ? '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 EARTH를 다시 눌러주세요.' : state !== 'ok' ? '지도를 불러오는 중이에요. 몇 초 걸려요.'
@@ -3553,6 +3576,7 @@ body.feLock .overlay{z-index:950}
         b.appendChild(cv); b.appendChild(nm); b.setAttribute('aria-label', l.name + (l.cut ? ' (컷아웃)' : ''));
         if (l.cut || l.tag) { var tg = document.createElement('span'); tg.className = 'cutTag'; tg.textContent = l.tag || 'CUTOUT'; tg.setAttribute('aria-hidden', 'true'); b.appendChild(tg); }
       } else b.textContent = l.name;
+      if (l.trail) { b.className = 'trailonly'; b.setAttribute('aria-label', l.name + ' (Trail run / Hiking)'); var ot = document.createElement('span'); ot.className = 'onlyTag'; ot.innerHTML = 'TRAILRUN<br>HIKING'; ot.setAttribute('aria-hidden', 'true'); b.appendChild(ot); }
       if (l.acg) b.className = 'acg';
       if (l.map) b.className = 'map';
       if (l.run) b.className = 'runonly';
@@ -3618,7 +3642,7 @@ body.feLock .overlay{z-index:950}
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = isMGfx() && st.layout === 'msticker' ? '사진 없이 바로 저장해도 되고, 내 사진 한 장을 폴라로이드로 붙여도 돼요.' : brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
-    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
     document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3669,6 +3693,10 @@ body.feLock .overlay{z-index:950}
     chipsEl.querySelectorAll('.map').forEach(function (b) { b.disabled = !hasRoute || (b.dataset.id === 'routeelev' && !trailOk); });
     var msg = !hasRoute ? 'POSTER · KALEIDO는 GPS 경로가 있는 기록에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)' : '';
     if (msg && mode === 'monthly') msg = 'EARTH는 GPS 경로가 있는 달에서만 고를 수 있어요. (가민·코로스는 최근 8개 기록)';
+    // PEAKS: 트레일러닝·하이킹 전용
+    var pkOk = mode !== 'monthly' || monthPool() === SAMPLE_MONTH && mFilter !== 'run' || monthAgg(monthTypes(), 1).recs.some(function (w) { return w.type !== 'run' && !!w.ll; });
+    chipsEl.querySelectorAll('.trailonly').forEach(function (b) { b.disabled = !pkOk; });
+    $('peakNote').classList.toggle('hidden', pkOk);
     $('mapNote').textContent = msg;
     $('mapNote').classList.toggle('hidden', !msg);
     var curBtn = chipsEl.querySelector('[data-id="' + st.layout + '"]');
@@ -4229,6 +4257,6 @@ body.feLock .overlay{z-index:950}
   setInterval(function () { document.querySelectorAll('input[type=range]').forEach(paint); }, 500); // 코드가 값을 바꿀 때도 맞춤
 })();
 </script>
-<script src="i18n.js"></script>
+<script src="i18n.js?v=2"></script>
 </body>
 </html>
