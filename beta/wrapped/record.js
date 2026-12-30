@@ -124,17 +124,22 @@
 
   /* ---------- PEAKS: 박물관 표본 라벨처럼. 카드 없이 왼쪽 정렬 ---------- */
   var SEAS = ['spring blossom', 'summer green', 'autumn leaves', 'snow'], ON = { diorama: 'on paper terrain', block: 'in small blocks', globe: 'under glass', range: 'on one ridgeline' };
-  function label(c, d) { // d: { k, all, B(숫자 줄), W, month, year, style, seasons:[0~3], km, dl, up, eu, ever, FG }
-    var x = 32, b = d.B - 14, one1 = String(d.k) === '1', L = d.month ? [one1 ? 'Peak of' : 'Peaks of', d.month] : [one1 ? 'Peak,' : 'Peaks,', 'one year'], iw = Math.max(wd(c, 'Peaks of', si(36)), wd(c, L[1], si(36))), px = Math.min(106, 106 * (d.W - 64 - 16 - iw) / wd(c, String(d.all), se(106)));
-    T(c, String(d.k), x - 3, b, se(px), d.FG); var w = wd(c, String(d.k), se(px)); T(c, L[0], x + w + 12, b - 34, si(36), d.FG); T(c, L[1], x + w + 12, b, si(36), d.FG);
-    c.save(); c.globalAlpha = 0.55; c.fillStyle = d.FG; c.fillRect(x, d.B - 0.5, d.W - 64, 1); c.restore();
-    var S = d.seasons.map(function (i) { return SEAS[i]; }), s = S.length > 1 ? S.slice(0, -1).join(', ') + ' and ' + S[S.length - 1] : S[0] || ''; s = s.charAt(0).toUpperCase() + s.slice(1) + ' ' + (ON[d.style] || ON.diorama) + ', ' + d.year; var p2 = Math.min(16, 16 * (d.W - 64) / wd(c, s, se(16)));
-    T(c, s, x, d.B + 17, se(p2), d.FG); T(c, d.km + ' ' + d.dl.toLowerCase() + ' on foot, +' + d.up + ' ' + d.eu.toLowerCase() + (d.ever ? ', Everest \u00D7' + d.ever : ''), x, d.B + 35, se(16), d.FG); T(c, 'RUNIMATE\u00AE', d.W - 32, d.B + 34, mo(13), d.FG, 'right');
+  function label(c, d) { // d: { k, all, B(숫자 줄), W, when(오른쪽 윗줄: 달), wide(그 줄의 가장 긴 글자), year, style, seasons:[0~3], km, dl, up, eu, ever, msg(기다릴 때), busy, FG }
+    var x = 32, R = d.W - 32, b = d.B - 14, w1 = wd(c, 'Peaks', si(36)), w2 = Math.max(wd(c, d.when, si(36)), wd(c, d.wide || '', si(36))), px = Math.min(106, 106 * (d.W - 64 - 12 - w1 - 22 - w2) / wd(c, String(d.all), se(106)));
+    T(c, String(d.k), x - 3, b, se(px), d.FG); T(c, String(d.k) === '1' ? 'Peak' : 'Peaks', x + wd(c, String(d.k), se(px)) + 10, b, si(36), d.FG); T(c, d.when, R, b - 34, si(36), d.FG, 'right'); T(c, String(d.year), R, b, si(36), d.FG, 'right');
+    c.save(); c.globalAlpha = 0.55; c.fillStyle = d.FG; c.fillRect(x, d.B - 0.5, d.W - 64, 1); if (d.busy) { var q = performance.now() / 1500 % 1, a = Math.max(0, q * 1.3 - 0.3), e = Math.min(1, q * 1.3); c.globalAlpha = 1; c.fillStyle = OR; c.fillRect(x + a * (d.W - 64), d.B - 1, (e - a) * (d.W - 64), 2); } c.restore();
+    var S = d.seasons.map(function (i) { return SEAS[i]; }), s = d.msg || (S.length > 1 ? S.slice(0, -1).join(', ') + ' and ' + S[S.length - 1] : S[0] || ''); if (!d.msg) s = s.charAt(0).toUpperCase() + s.slice(1) + ' ' + (ON[d.style] || ON.diorama); var p2 = Math.min(16, 16 * (d.W - 64) / wd(c, s, se(16)));
+    T(c, s, x, d.B + 17, se(p2), d.FG); if (!d.msg) T(c, d.km + ' ' + d.dl.toLowerCase() + ' on foot, +' + d.up + ' ' + d.eu.toLowerCase() + (d.ever ? ', Everest \u00D7' + d.ever : ''), x, d.B + 35, se(16), d.FG); T(c, 'RUNIMATE\u00AE', R, d.B + 34, mo(13), d.FG, 'right');
+  }
+  function highest(c, d) { // 마지막 장면: 산 아래 가운데. { W, y, a, name, serif, KO, ele, sub, FG, OR }
+    var x = d.W / 2, up = (1 - eo(d.a)) * 10; c.save(); c.globalAlpha = d.a; T(c, 'Highest', x, d.y + 26 + up, si(24), d.OR, 'center');
+    var f = d.serif ? se(44) : '700 34px ' + d.KO, fe = se(d.serif ? 44 : 42), gap = 12, w1 = wd(c, d.name, f), w2 = wd(c, d.ele, fe), k = Math.min(1, (d.W - 70) / (w1 + gap + w2)); c.save(); c.translate(x, d.y + 66 + up); c.scale(k, k); T(c, d.name, -(w1 + gap + w2) / 2, d.serif ? 0 : -1, f, d.FG); T(c, d.ele, (w1 + gap + w2) / 2, 0, fe, d.FG, 'right'); c.restore();
+    T(c, d.sub, x, d.y + 90 + up, se(17), d.FG, 'center'); c.restore();
   }
 
   window.RMW_REC = {
     on: true, ready: ready, box: BOX, CY: CY, SC: SC,
-    has: function (style) { return this.on && (style === 'earth' || style === 'sheet' || style === 'peaks'); }, // STACK·INCURSION·WARP는 예전 구성으로 되돌림 (제이에스 결정 12-30)
-    stackType: stackType, low: low, rings: rings, room: room, specimen: specimen, sheet: sheet, label: label
+    has: function (style) { return this.on && (style === 'earth' || style === 'sheet'); }, // PEAKS는 새 라벨만 씀 (summit.js). STACK·INCURSION·WARP는 예전 구성으로 되돌림 (제이에스 결정 12-30)
+    stackType: stackType, low: low, rings: rings, room: room, specimen: specimen, sheet: sheet, label: label, highest: highest
   };
 })();
