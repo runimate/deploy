@@ -71,8 +71,8 @@
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
   function tex(id, s, full, FG, BG, n0, n1, a0) { // 벽에 붙일 글자 한 장. 마지막 글자 폭을 기준으로 잡아 세는 동안 크기가 그대로
     var q = cache[id] || (cache[id] = { cv: document.createElement('canvas') }), k = s + '|' + full + FG + BG + document.fonts.status; if (q.k === k) return q; q.k = k;
-    var x = q.cv.getContext('2d'), f = ex(100), W = Math.ceil(wd(x, full, f)) + 6, H = Math.ceil(cap(x, f)) + 22, z = Math.min(2, 1200 / W); if (q.cv.width !== Math.ceil(W * z) || q.cv.height !== Math.ceil(H * z)) { q.cv.width = Math.ceil(W * z); q.cv.height = Math.ceil(H * z); }
-    x.setTransform(z, 0, 0, z, 0, 0); x.clearRect(0, 0, W, H); T(x, s, W / 2, H - 19, f, FG, 'center');
+    var x = q.cv.getContext('2d'), f = ex(100), W = Math.ceil(wd(x, full, f)) + 6, H = Math.ceil(cap(x, f)) + 9, z = Math.min(2, 1200 / W); if (q.cv.width !== Math.ceil(W * z) || q.cv.height !== Math.ceil(H * z)) { q.cv.width = Math.ceil(W * z); q.cv.height = Math.ceil(H * z); }
+    x.setTransform(z, 0, 0, z, 0, 0); x.clearRect(0, 0, W, H); T(x, s, W / 2, H - 6, f, FG, 'center');
     var side = id === 'l' || id === 'r', g = side ? x.createLinearGradient(id === 'l' ? W : 0, 0, id === 'l' ? 0 : W, 0) : x.createLinearGradient(0, id === 'c' ? H : 0, 0, id === 'c' ? 0 : H), A = rgb(BG), B = rgb(FG); // 먼 쪽은 배경색에 가깝게. 겹쳐 그려도 줄무늬가 생기지 않게 투명도 대신 색으로
     for (var i = 0; i <= 8; i++) { var y = mix(n0, n1, i / 8), v = (1 / y - 1 / n0) / (1 / n1 - 1 / n0), m = mix(a0, 1, i / 8); g.addColorStop(cl(v), 'rgb(' + A.map(function (o, j) { return Math.round(mix(o, B[j], m)); }).join() + ')'); }
     x.globalCompositeOperation = 'source-in'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; return q;
@@ -86,7 +86,7 @@
     c.globalAlpha = 1;
     function flat(q, side, y0, y1, half) { var a = 1 / y0, b = 1 / y1, H = q.cv.height, far = y1 * go; if (y1 * go <= y0) return; for (var y = y0; y < far; y++) { var v = (1 / y - a) / (b - a); c.drawImage(q.cv, 0, cl((side > 0 ? v : 1 - v) * H - 0.5, 0, H - 2), q.cv.width, 2, vx - half * y / y1, vy + side * y, 2 * half * y / y1, 1.3); } }
     function wall(q, side, x0, x1, up, dn) { var a = 1 / x0, b = 1 / x1, W = q.cv.width, far = x1 * go; for (var x = x0; x < far; x++) { var v = (1 / x - a) / (b - a), k = x / x1; c.drawImage(q.cv, cl((side < 0 ? 1 - v : v) * W - 0.5, 0, W - 2), 0, 2, q.cv.height, vx + side * x - (side < 0 ? 1.3 : 0), vy - up * k, 1.3, (up + dn) * k); } }
-    flat(tex('f', d.km + ' ' + d.dl, d.KM + ' ' + d.dl, d.FG, d.BG, 128, 384, 0.42), 1, 128, 384, 272); flat(tex('c', d.n + ' ' + d.noun, d.N + ' ' + d.noun, d.FG, d.BG, 150, 312, 0.42), -1, 150, 312, 240);
+    flat(tex('f', d.km + ' ' + d.dl, d.KM + ' ' + d.dl, d.FG, d.BG, 128, 360, 0.42), 1, 128, 360, 256); flat(tex('c', d.n + ' ' + d.noun, d.N + ' ' + d.noun, d.FG, d.BG, 150, 312, 0.42), -1, 150, 312, 240);
     wall(tex('l', d.hrs + ' HOURS', d.HRS + ' HOURS', d.FG, d.BG, 92, 262, 0.25), -1, 92, 262, 118, 108); wall(tex('r', '+' + d.el + ' ' + d.eu, '+' + d.EL + ' ' + d.eu, d.FG, d.BG, 92, 262, 0.25), 1, 92, 262, 118, 108);
     c.restore(); c.globalAlpha = 1;
   }
