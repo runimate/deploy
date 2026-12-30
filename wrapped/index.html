@@ -139,6 +139,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .slide{flex:0 0 82%;scroll-snap-align:center;position:relative}
 .slide canvas{display:block;width:100%;height:auto;background:#0E0E0E}
 .slides.story .slide{flex-basis:64%}
+.slide canvas.rGuide,.stageIn canvas.rGuide{position:absolute;left:0;top:0;width:100%;height:100%;max-height:none;background:none;pointer-events:none;z-index:6}
 .langWrap{position:relative;display:inline-flex;align-items:center}
 .langWrap::before{content:"";width:13px;height:13px;margin-right:4px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5S14.6 18.7 12 21.5M12 2.5C9.4 5.3 8.1 8.5 8.1 12s1.3 6.7 3.9 9.5'/%3E%3C/svg%3E") center/contain no-repeat}
 #langSel{-webkit-appearance:none;appearance:none;background:none;border:0;padding:4px 14px 4px 0;font:700 12px RMInter,sans-serif;color:var(--fg);cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 5px center,right 1px center;background-size:4px 4px;background-repeat:no-repeat}
@@ -293,7 +294,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     <div class="seg" role="group" aria-label="출력 비율">
       <button type="button" data-fmt="feed" aria-pressed="true">피드 3:4</button>
       <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
+      <button type="button" data-fmt="reels" aria-pressed="false">릴스 9:16</button>
     </div>
+    <label class="check hidden" id="guideRow" style="margin:0 0 12px"><input type="checkbox" id="guideOn" checked>인스타그램 UI 가이드 보기</label>
     <div class="rm-thumbs"><div class="chips" role="group" aria-label="템플릿" id="tplChips"></div></div>
     <p class="small hidden" id="routeNote" style="margin:0 0 10px"></p>
     <p class="small hidden" id="peakNote" style="margin:0 0 10px"></p>
@@ -377,8 +380,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <div class="overlay hidden" id="busy"><div class="modal" style="align-items:center;text-align:center"><div class="spinner"></div><p id="busyText" style="margin:6px 0 0">영상 만드는 중…</p><div class="prog" style="width:100%"><i id="busyProg"></i></div><button type="button" class="btn" id="btnCancel" style="width:100%;margin-top:6px">취소</button></div></div>
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
-<script src="lang.js?v=3"></script><!-- 다국어 -->
-<script src="record.js?v=5"></script><!-- EARTH·PEAKS 기록 구성 -->
+<script src="lang.js?v=4"></script><!-- 다국어 -->
+<script src="record.js?v=6"></script><!-- EARTH·PEAKS 기록 구성 -->
 <script src="routes.js?v=21"></script>
 <script src="cutphoto.js?v=3"></script><!-- STACK 배경 사진·컷아웃 -->
 <script src="ball3d.js?v=1"></script><!-- DROP의 3D 공 -->
@@ -386,8 +389,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="next.js?v=20"></script>
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
-<script src="atlas.js?v=24"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=18"></script><!-- PEAKS (다녀온 산) -->
+<script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
+<script src="summit.js?v=19"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -569,7 +572,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var whoT; ['who'].forEach(function (id) { $(id).addEventListener('input', function () { clearTimeout(whoT); whoT = setTimeout(function () { rebuild(); }, 400); }); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () {
-      state.story = b.dataset.fmt === 'story';
+      state.story = b.dataset.fmt !== 'feed'; state.reels = b.dataset.fmt === 'reels'; $('guideRow').classList.toggle('hidden', !state.reels);
       document.querySelectorAll('[data-fmt]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       rebuild();
     });
@@ -807,7 +810,23 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // 피드 3:4는 540×720 그대로, 스토리 9:16은 같은 내용을 540×960 가운데에 두고 배경만 위아래로 늘림
   var V = { x: 0, y: 0, w: 540, h: 720, off: 0 };
-  function setFmt(story) { V = story ? { x: 0, y: -120, w: 540, h: 960, off: 120 } : { x: 0, y: 0, w: 540, h: 720, off: 0 }; H = story ? 1920 : 1440; }
+  // 릴스 9:16은 아래 프로필·캡션과 오른쪽 버튼에 가리지 않게 왼쪽 위로 옮김 (메인 릴스 가이드와 같은 자리). REPORT는 원래 줄지 않는 그림이라 90%로 줄여서 맞춤
+  function fmtV(report) { return state.reels ? report ? { x: -8 / 0.9, y: -134 / 0.9, w: 600, h: 960 / 0.9, k: 0.9 } : { x: 19, y: -98, w: 540, h: 960, k: 1 } : state.story ? { x: 0, y: -120, w: 540, h: 960, k: 1 } : { x: 0, y: 0, w: 540, h: 720, k: 1 }; }
+  function setFmt() { V = fmtV(state.tpl === 'report'); H = state.story ? 1920 : 1440; }
+  function base(c, s) { c.setTransform(s * V.k, 0, 0, s * V.k, -V.x * s * V.k, -V.y * s * V.k); }
+  // 릴스 가이드: 미리보기 위에 따로 얹는 그림이라 저장한 결과에는 들어가지 않음
+  var GTX = { top: ['↑ 릴스 상단 메뉴에 가려지는 영역', '↑ Covered by the Reels top menu'], bot: ['↓ 프로필·캡션·오디오 정보에 가려지는 영역', '↓ Covered by profile, caption and audio info'], a: ['→ 좋아요·댓글', '→ Like · comment'], b: ['버튼 영역', 'buttons'], grid: ['파란 점선 사이: 프로필 그리드(3:4)에서 보이는 범위', 'Between the blue lines: visible in the profile grid (3:4)'] };
+  function guides() {
+    document.querySelectorAll('.rGuide').forEach(function (x) { x.remove(); }); if (!state.reels || !$('guideOn').checked) return;
+    slides.forEach(function (s) {
+      var g = document.createElement('canvas'), c = g.getContext('2d'); g.className = 'rGuide'; g.width = 1080; g.height = 1920; g.setAttribute('aria-hidden', 'true'); c.scale(3, 3); c.font = '700 8px "Space Mono", "Apple SD Gothic Neo", monospace';
+      function t(k, x, y, al, col) { var w = K(GTX[k][0], GTX[k][1]); c.setLineDash([]); c.textAlign = al || 'left'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2.5; c.strokeText(w, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(w, x, y); }
+      t('top', 6, 66); t('bot', 6, 526); t('a', 354, 346, 'right'); t('b', 354, 356, 'right'); t('grid', 354, 572, 'right', '#9CCBFF');
+      c.lineWidth = 1; c.strokeStyle = 'rgba(80,170,255,.95)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(0, 80.5); c.lineTo(360, 80.5); c.moveTo(0, 559.5); c.lineTo(360, 559.5); c.stroke();
+      c.strokeStyle = 'rgba(255,70,70,.95)'; c.setLineDash([4, 3]); c.strokeRect(23.5, 83.5, 287, 423); c.textAlign = 'left'; var w = c.measureText('Safezone.').width + 8; c.fillStyle = 'rgba(255,40,40,.95)'; c.fillRect(24, 84, w, 11); c.fillStyle = '#FFFFFF'; c.fillText('Safezone.', 28, 92); s.cv.parentNode.appendChild(g);
+    });
+  }
+  $('guideOn').addEventListener('change', guides);
   function bg(c, color) { rect(c, V.x, V.y, V.w, V.h, color); }
   // 메인 숫자 폰트 (러닝 결산에서만 고를 수 있음). 한 굵기만 있는 폰트는 400으로 써서 가짜 굵게를 피함
   var NUM_FONTS = { HEROS: ['RMHelv', 700, -0.045], ANTON: ['RMAnton', 400, 0], TEKO: ['RMTeko', 400, 0], LCD: ['RMLCD', 400, 0] };
@@ -938,10 +957,10 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       T(c, idx(1), 508, 44, MONO(11, 700), '#FFFFFF', 'right');
       var ys = String(yr), px = fitPx(c, ys, NFont, 566, 320);
       c.font = NFont(px); var asc = c.measureText(ys).actualBoundingBoxAscent || px * 0.72;
-      var base = V.y + V.h + 22, dy = (1 - E(p)) * 60;
+      var base = state.reels ? 692 : V.y + V.h + 22, dy = (1 - E(p)) * 60;
       c.save(); c.globalAlpha = Math.min(1, p * 3);
       T(c, EN() ? (who ? who + '\u2019s' : 'My') + ' ' + w.enTitle : (who ? who + '의' : '나의') + ' ' + w.title, 32, base - asc - 28 + dy * 0.6, F(900, 34, true), '#FFFFFF', 'left', -1);
-      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), -14, base + dy, px, '#FFFFFF', 566);
+      NUM(c, String(Math.round(yr - 26 * (1 - E(p)))), state.reels ? 24 : -14, base + dy, state.reels ? px * 0.88 : px, '#FFFFFF', state.reels ? 498 : 566);
       c.restore();
       // 오른쪽 세로 캡션
       c.save(); c.translate(512, 92); c.rotate(Math.PI / 2);
@@ -1488,13 +1507,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var run = ++thumbRun, R = [];
     document.fonts.ready.then(function () { TPLS.filter(function (t) { return !isMo() || MTPL.indexOf(t[0]) >= 0; }).forEach(function (t, i) { setTimeout(function () {
       if (run !== thumbRun) return;
-      var cv = document.querySelector('[data-tpl="' + t[0] + '"] canvas'), w = Math.max(44, Math.floor(($('tplChips').clientWidth - 24) / 5.35) - 9), h = Math.round(w * V.h / V.w), k = Math.min(3, window.devicePixelRatio || 1);
+      var TV = fmtV(t[0] === 'report'), cv = document.querySelector('[data-tpl="' + t[0] + '"] canvas'), w = Math.max(44, Math.floor(($('tplChips').clientWidth - 24) / 5.35) - 9), h = Math.round(w * TV.h / TV.w), k = Math.min(3, window.devicePixelRatio || 1);
       cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * k); cv.height = Math.round(h * k);
       var off = document.createElement('canvas'), done = function () { if (run !== thumbRun) return; var o = cv.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(off, 0, 0, cv.width, cv.height); };
-      off.width = V.w; off.height = V.h;
-      var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
+      off.width = 540; off.height = Math.round(540 * TV.h / TV.w);
+      var c = off.getContext('2d'); c.setTransform(TV.k, 0, 0, TV.k, -TV.x * TV.k, -TV.y * TV.k);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'peaks') { window.RMW_SUMMIT.pics().then(function () { if (run !== thumbRun) return; if (SUM && SUM.S.state === 'ok') SUM.S.draw(c, SUM.S.ms, V, Object.assign(peakLook(), { thumb: true })); else window.RMW_SUMMIT.thumb(c, V, state.tone); done(); }); return; } else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') { var V0 = V; V = TV; try { cover(c, 1, ''); } finally { V = V0; } } else if (t[0] === 'peaks') { window.RMW_SUMMIT.pics().then(function () { if (run !== thumbRun) return; if (SUM && SUM.S.state === 'ok') SUM.S.draw(c, SUM.S.ms, TV, Object.assign(peakLook(), { thumb: true })); else window.RMW_SUMMIT.thumb(c, TV, state.tone); done(); }); return; } else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, TV, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], TV, t[0], state.tone); done(); }; if (A.ready) { A.ready(TV, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(TV.x, TV.y, TV.w, TV.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1524,7 +1543,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var runMode = state.kind === 'wrapped' && state.sport === 'runtrail';
     NF = runMode ? (NUM_FONTS[state.numFont] || NUM_FONTS.HEROS) : NUM_FONTS.HEROS;
     $('fontBox').classList.toggle('hidden', !runMode);
-    setFmt(state.story);
+    setFmt();
     var opt = { who: $('who').value.trim(), sport: state.sport, vow: VOW.text };
     var recs = pick(state.kind, state.sport), box = $('slides');
     $('tplStage').innerHTML = ''; peakUI(null);
@@ -1551,6 +1570,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? (plan.on.months ? 'months' : plan.list.filter(function (t) { return t !== 'earth' && t !== 'peaks'; })[0]) : plan.list.filter(function (t) { return t !== 'peaks'; })[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
+    V = fmtV(tpl === 'report');
     tplUI(tpl, plan); PHO.show(tpl === 'stack');
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
@@ -1560,11 +1580,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
       var A = tpl === 'earth' ? atlasOf() : tpl === 'peaks' ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'peaks') { if (A.state === 'ok') A.draw(c, p * A.ms, V, peakLook()); else window.RMW_SUMMIT.wait(c, V, Object.assign(peakLook(), { u: U(), year: state.year, month: isMo() ? state.month : null, msg: A.state === 'none' ? 'No peaks found' : A.state === 'fail' ? 'The terrain did not load' : '' })); } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
-      slides = [one]; cur = 0;
+      slides = [one]; cur = 0; guides();
       tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
       if (tpl === 'earth') {
         var was = A.loaded(), wait = tc.getContext('2d'); atlasUI(A, was ? true : null); atlasRegions(A);
-        if (was) paint(wait, one, 0); else { paint(wait, one, 0); wait.setTransform(S, 0, 0, S, 0, V.off * S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
+        if (was) paint(wait, one, 0); else { paint(wait, one, 0); base(wait, S); wait.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; wait.textAlign = 'center'; wait.font = MONO(15, 700); wait.fillText('LOADING MAP', 270, 306); }
         var ar = A.area, gTo = ar && { lat: ar.lat, lon: ar.lon, runs: state.demo ? [] : (ar.runs || []).map(function (r) { return r.ll; }).filter(Boolean) };
         var gTitle = isMo() ? [[MONS[state.month], ''], ['', state.year + ' RUNNING']] : Object.assign(atlasOf().title(V), { w: V.w });
         if (!was && gTo && window.RMW_GLOBE && window.RMW_GLOBE.start({ box: $('tplStage'), cv: tc, title: gTitle, text: 'LOADING MAP', tone: state.tone })) {
@@ -1601,6 +1621,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       if (sl.isVow) attachVowEditor(wrap, sl);
       var dot = document.createElement('i'); if (!i) dot.className = 'on'; $('dots').appendChild(dot);
     });
+    guides();
     // 폰트(한글 서브셋)를 먼저 받아 두고 그림
     TEXTS.k = '';
     slides.forEach(function (s) { paint(s.cv.getContext('2d'), s, 1); });
@@ -1625,7 +1646,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     c.putImageData(im, 0, 0); NOISE = cv; return cv;
   }
   function paint(c, s, p) {
-    c.setTransform(S, 0, 0, S, 0, V.off * S); c.clearRect(V.x, V.y, V.w, V.h);
+    base(c, S); c.clearRect(V.x, V.y, V.w, V.h);
     USED_PHOTO = false;
     try { s.draw(c, p, s.no); } catch (e) { console.error(e); }
     s.usesPhoto = USED_PHOTO; if (c.canvas === s.cv) s.p = p;
@@ -1841,7 +1862,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     '은 장마다 따로 저장돼서(영상은 한 장에 4.5초) 인스타 피드에 여러 장으로 올릴 수 있어요.': ' saves each page separately (4.5s per video page) so you can post them as an Instagram carousel.',
     '은 모든 장을 이어 붙인 MP4라 스토리·릴스에 좋아요. 지금 보고 있는 장만 저장하려면 미리보기 바로 아래 \'이 페이지만 저장\'을 쓰면 돼요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': ' joins every page into one MP4 for Stories and Reels. To save just the page you\'re looking at, use \'Save this page only\' under the preview. On iPhone, open this page in Safari to save straight to Photos.',
     '사진에 저장 · 공유': 'Save to Photos · Share', '닫기': 'Close', '영상 만드는 중…': 'Making your video…', '취소': 'Cancel', '예: JS': 'e.g. JS',
-    '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
+    '비율과 템플릿': 'Size and template', '피드 3:4': 'Feed 3:4', '스토리 9:16': 'Story 9:16', '릴스 9:16': 'Reels 9:16', '인스타그램 UI 가이드 보기': 'Show Instagram UI guide', '출력 비율': 'Output size', '템플릿': 'Template', '스타일': 'Style', '블랙': 'Black', '그레이': 'Gray', '화이트': 'White', '배경 톤': 'Background',
     '미리보기를 누르면 처음부터 다시 재생돼요': 'Tap the preview to replay', '영상은 15초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.': 'The video is 15 seconds. On iPhone, open this page in Safari to save straight to Photos.',
     '스트라바 연결이 안 되나요?': 'Can\'t connect to Strava?', '기록 파일(GPX·FIT)로 만들기': 'Use your activity files (GPX, FIT)',
     '스트라바에서 받은 기록 파일을 한꺼번에 올리면 연결 없이도 만들 수 있어요. 올린 기록만으로 만들고, 코스도 나와요.': 'Upload activity files from Strava, no connection needed. Your recap uses only the files you add, routes included.',
@@ -1921,8 +1942,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     wrapEl.appendChild(ta);
     var hint = document.createElement('div'); hint.className = 'vowHint'; hint.textContent = K('✎ 눌러서 쓰기', '✎ Tap to write'); hint.className += ' vowHintEl'; wrapEl.appendChild(hint);
     function place() {
-      var k = sl.cv.clientWidth / 540, top = (VOW_BOX.y + V.off - VOW_BOX.px * 0.95) * k;
-      ta.style.left = VOW_BOX.x * k + 'px'; ta.style.top = top + 'px'; ta.style.width = VOW_BOX.w * k + 'px';
+      var k = sl.cv.clientWidth / 540 * V.k, top = (VOW_BOX.y - V.y - VOW_BOX.px * 0.95) * k;
+      ta.style.left = (VOW_BOX.x - V.x) * k + 'px'; ta.style.top = top + 'px'; ta.style.width = VOW_BOX.w * k + 'px';
       ta.style.height = VOW_BOX.lh * VOW_BOX.lines * k + 'px';
       ta.style.fontSize = VOW_BOX.px * k + 'px'; ta.style.lineHeight = VOW_BOX.lh * k + 'px'; ta.style.letterSpacing = (-VOW_BOX.px * 0.03 * k) + 'px';
     }

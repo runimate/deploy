@@ -5,6 +5,14 @@
 (function () {
   'use strict';
   var L = ['pt', 'id', 'th', 'ja', 'zh'], T = {
+    // 릴스 가이드 (메인과 같은 문구)
+    "↑ Covered by the Reels top menu": ["↑ Coberto pelo menu superior dos Reels", "↑ Tertutup menu atas Reels", "↑ ส่วนที่ถูกเมนูด้านบนของ Reels บัง", "↑ リール上部のメニューに隠れる範囲", "↑ 被 Reels 顶部菜单遮挡的区域"],
+    "↓ Covered by profile, caption and audio info": ["↓ Coberto pelo perfil, legenda e áudio", "↓ Tertutup profil, caption, dan info audio", "↓ ส่วนที่ถูกโปรไฟล์ แคปชัน และข้อมูลเสียงบัง", "↓ プロフィール・キャプション・音源情報に隠れる範囲", "↓ 被头像、文案和音乐信息遮挡的区域"],
+    "→ Like · comment": ["→ Curtir · comentar", "→ Suka · komentar", "→ ถูกใจ · คอมเมนต์", "→ いいね・コメント", "→ 点赞 · 评论"],
+    "buttons": ["botões", "tombol", "ปุ่ม", "ボタンの範囲", "按钮区域"],
+    "Between the blue lines: visible in the profile grid (3:4)": ["Entre as linhas azuis: visível na grade do perfil (3:4)", "Di antara garis biru: terlihat di grid profil (3:4)", "ระหว่างเส้นประสีฟ้า: ส่วนที่เห็นในกริดโปรไฟล์ (3:4)", "青い点線の間: プロフィールグリッド(3:4)で見える範囲", "蓝色虚线之间：主页网格 (3:4) 中可见的范围"],
+    "Reels 9:16": ["Reels 9:16", "Reels 9:16", "Reels 9:16", "リール 9:16", "Reels 9:16"],
+    "Show Instagram UI guide": ["Mostrar guia da interface do Instagram", "Tampilkan panduan UI Instagram", "แสดงไกด์ UI ของ Instagram", "InstagramのUIガイドを表示", "显示 Instagram 界面参考线"],
     // PEAKS
     'No mountains found on your routes.': ['Nenhuma montanha encontrada nas suas rotas.', 'Tidak ada gunung di rutemu.', 'ไม่พบภูเขาบนเส้นทางของคุณ', 'ルート上に山が見つかりませんでした。', '你的路线上没有找到山峰。'], 'Try another sport or year.': ['Tente outro esporte ou ano.', 'Coba olahraga atau tahun lain.', 'ลองเลือกกีฬาหรือปีอื่น', '別の種目か年を選んでください。', '请选择其他运动或年份。'],
     'PEAKS is for trail runs and hikes only. It needs activities with GPS routes.': ['PEAKS é só para trail run e trilhas. Precisa de atividades com rota de GPS.', 'PEAKS khusus untuk trail run dan hiking. Perlu aktivitas dengan rute GPS.', 'PEAKS ใช้ได้เฉพาะวิ่งเทรลและไฮกิ้ง ต้องมีกิจกรรมที่มีเส้นทาง GPS', 'PEAKSはトレイルランとハイキング専用です。GPSルートのある記録が必要です。', 'PEAKS 仅适用于越野跑和徒步，需要带 GPS 路线的记录。'],
