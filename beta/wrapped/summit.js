@@ -284,8 +284,11 @@
   }
 
   var FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  // 영어 이름: 한 화면에 한글과 섞이지 않게, 모든 산에 영어 이름이 있을 때만 씀
+  var ENN = { '청계산': 'Cheonggyesan', '설악산': 'Seoraksan', '지리산': 'Jirisan', '북한산': 'Bukhansan', '도봉산': 'Dobongsan', '관악산': 'Gwanaksan', '한라산': 'Hallasan', '덕유산': 'Deogyusan', '오대산': 'Odaesan', '소백산': 'Sobaeksan', '계룡산': 'Gyeryongsan', '속리산': 'Songnisan', '치악산': 'Chiaksan', '월악산': 'Woraksan', '가야산': 'Gayasan', '내장산': 'Naejangsan', '무등산': 'Mudeungsan', '태백산': 'Taebaeksan', '수락산': 'Suraksan', '인왕산': 'Inwangsan', '아차산': 'Achasan', '남산': 'Namsan' };
+  function enOf(g) { return ENN[g.name] || (g.en || '').replace(/\s*(Mountain|Mt\.?)$/i, '') || (/[^\u0000-\u024f]/.test(g.name) ? '' : g.name); }
   function words(c, P, L, t, W, H, o) { // o: { tone, year, month, runs, u, lang }
-    var U = o.u || { d: 1, dl: 'KM', e: 1, el: 'M' }, hf = U.el === 'FT' ? 3.28084 : 1; function high(g) { return Math.round(g.ele * hf).toLocaleString('en-US') + U.el; } function nameOf(g) { return o.lang && o.lang !== 'ko' && g.en ? g.en : g.name; }
+    var U = o.u || { d: 1, dl: 'KM', e: 1, el: 'M' }, hf = U.el === 'FT' ? 3.28084 : 1; function high(g) { return Math.round(g.ele * hf).toLocaleString('en-US') + U.el; } var enAll = o.lang && o.lang !== 'ko' && P.G.every(function (g) { return enOf(g); }); function nameOf(g) { return enAll ? enOf(g) : g.name; }
     var fg = o.tone === 'white' ? '#111111' : '#FFFFFF', bg = BGH[o.tone] || BGH.black, tall = H > 800, B = H - (tall ? 146 : 68) - (o.reel ? 74 : 0), KO = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif'; function mono(p) { return '700 ' + p + 'px "Space Mono", ui-monospace, monospace'; }
     if (L.two) { c.save(); (L.two === 'pin' ? pins : range)(c, P, t, { w: W, h: H, top: L.V.top, bot: L.V.bot }, o, KO); c.restore(); }
     c.textBaseline = 'alphabetic'; c.textAlign = 'center'; function fit(s, x, y, m) { var w = c.measureText(s).width; if (w > m) { c.save(); c.translate(x, y); c.scale(m / w, 1); c.fillText(s, 0, 0); c.restore(); } else c.fillText(s, x, y); }
