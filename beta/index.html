@@ -477,6 +477,13 @@ body.feLock .overlay{z-index:950}
         <button type="button" data-gtone="white" aria-pressed="false">화이트</button>
         <button type="button" data-gtone="gray" aria-pressed="false">그레이</button>
       </div>
+      <div class="hidden" id="mRecWrap" style="margin-top:14px">
+        <h3>기록 구성 (테스트)</h3>
+        <div class="seg" style="margin:0" role="group" aria-label="기록 구성">
+          <button type="button" data-mrec="1" aria-pressed="true">새 구성</button>
+          <button type="button" data-mrec="0" aria-pressed="false">지금 구성</button>
+        </div>
+      </div>
       <div class="gColorEl" style="margin-top:14px">
         <h3>배경 컬러</h3>
         <div class="sw" id="gSwatches" role="group" aria-label="배경 컬러"></div>
@@ -644,7 +651,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=24"></script>
+<script src="month.js?v=25"></script>
 <script>
 (function () {
   'use strict';
@@ -2127,6 +2134,7 @@ body.feLock .overlay{z-index:950}
       if (state === 'ok') { window.RM_MONTH.LEN.mpeaks = ms; applyClip('mpeaks'); if (now) { restartAnim(); queueThumbs(); } }
     } }));
   }
+  document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
   document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); window.RM_MONTH.peakPrep(st.mPeak).then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
   document.querySelectorAll('[data-mlay]').forEach(function (b) { b.addEventListener('click', function () { st.mLay = b.dataset.mlay; document.querySelectorAll('[data-mlay]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); peaksSync(); restartAnim(); queueThumbs(); }); });
@@ -3642,7 +3650,7 @@ body.feLock .overlay{z-index:950}
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = isMGfx() && st.layout === 'msticker' ? '사진 없이 바로 저장해도 되고, 내 사진 한 장을 폴라로이드로 붙여도 돼요.' : brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
-    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); $('mRecWrap').classList.toggle('hidden', !(isMGfx() && /^m(earth|glyph)$/.test(st.layout))); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
     document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));

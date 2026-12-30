@@ -318,6 +318,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" data-tone="white" aria-pressed="false">화이트</button>
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
       </div>
+      <div class="hidden" id="recWrap" style="margin-top:14px">
+        <p class="small" style="margin:0 0 6px">기록 구성 (테스트)</p>
+        <div class="seg" role="group" aria-label="기록 구성" style="margin:0">
+          <button type="button" data-rec="1" aria-pressed="true">새 구성</button>
+          <button type="button" data-rec="0" aria-pressed="false">지금 구성</button>
+        </div>
+        <p class="small hidden" id="recNote" style="margin:6px 0 0">STACK에 사진을 넣으면 글자가 사진을 가려서 지금 구성으로 나와요.</p>
+      </div>
       <div class="hidden" id="atlasOpt" style="margin-top:14px">
         <div class="hidden" id="atlasRegWrap" style="margin:0 0 10px"><p class="small" style="margin:0 0 6px">지역</p><div class="chips" id="atlasReg" role="group" aria-label="지역"></div></div>
         <label class="check"><input type="checkbox" id="atlasHide" checked>출발·도착 지점 가리기</label>
@@ -379,14 +387,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
 <script src="lang.js?v=3"></script><!-- 다국어 -->
-<script src="routes.js?v=21"></script>
+<script src="record.js?v=1"></script><!-- 템플릿마다 다른 기록 구성 (시험) -->
+<script src="routes.js?v=22"></script>
 <script src="cutphoto.js?v=3"></script><!-- STACK 배경 사진·컷아웃 -->
 <script src="ball3d.js?v=1"></script><!-- DROP의 3D 공 -->
 <script src="play.js?v=3"></script>
 <script src="next.js?v=20"></script><!-- 베타 전용: STICKER -->
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
-<script src="atlas.js?v=22"></script><!-- EARTH (3D 지도) -->
+<script src="atlas.js?v=23"></script><!-- EARTH (3D 지도) -->
 <script src="summit.js?v=15"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
@@ -1551,7 +1560,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var mkRoutes = function () { return mkAny(window.RMW_ROUTES); }, mkPlay = function () { return mkAny(window.RMW_PLAY); }, mkNext = function () { return mkAny(window.RMW_NEXT); };
     var R = hasRoutes ? mkRoutes() : null; if (R && !R.count) R = null;
     var plan = tplPlan(recs, !!R), tpl = state.picked && plan.on[state.tpl] ? state.tpl : state.demo ? (plan.on.months ? 'months' : plan.list.filter(function (t) { return t !== 'earth' && t !== 'peaks'; })[0]) : plan.list.filter(function (t) { return t !== 'peaks'; })[0]; // 예시 화면에서는 지도를 받는 EARTH를 저절로 틀지 않음. 직접 고른 테마가 없으면 그 플랫폼에서 가장 확실한 테마부터
-    tplUI(tpl, plan); PHO.show(tpl === 'stack');
+    tplUI(tpl, plan); PHO.show(tpl === 'stack'); $('recWrap').classList.toggle('hidden', !/^(earth|stack|months|rush|sheet)$/.test(tpl)); $('recNote').classList.toggle('hidden', tpl !== 'stack');
     var secs = (window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS) / 1000; lenNote(secs);
     drawThumbs = function () { queueThumbs([R && mkRoutes, mkPlay, mkNext], wrappedPages(st, opt)[0]); };
     if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (FILM) { FILM.close(); FILM = null; } // 돌고 있던 지구본은 멈춤
@@ -1894,6 +1903,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
   $('atlasHide').addEventListener('change', function () { rebuild(false); });
+  document.querySelectorAll('[data-rec]').forEach(function (b) { b.addEventListener('click', function () { window.RMW_REC.on = b.dataset.rec === '1'; document.querySelectorAll('[data-rec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); rebuild(false); drawThumbs(); }); });
+  window.RMW_REC.ready.then(function () { drawThumbs(); });
   document.querySelectorAll('[data-tone]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.tone = b.dataset.tone;

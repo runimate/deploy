@@ -6,7 +6,7 @@
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(W + 'summit.js?v=15').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = Promise.all([js(W + 'record.js?v=1').then(function () { return window.RMW_REC.ready; }), js(W + 'routes.js?v=22')]).then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js?v=23'); }), js(W + 'globe.js'), js(W + 'summit.js?v=15').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -73,7 +73,7 @@
   }
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
-    if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
+    if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone + window.RMW_REC.on, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
     var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = Object.assign(A.title(V), { w: V.w });
     function stale() { return now !== E || me !== E.n; }
     E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP', tone: o.tone })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }

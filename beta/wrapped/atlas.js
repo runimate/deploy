@@ -357,8 +357,8 @@
     function scene(c, p, V, tone) {
       var t = p * TOTAL, FG = tone === 'white' ? '#111111' : '#FFFFFF', BG = TONES[tone], i = 0; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h);
       var K = 0; while (K < legs.length - 1 && t >= legs[K].t1) K++; turn(K);
-      if (sc && initGL()) {
-        var frac = (ayOf(V) - V.y) / V.h, o = paintGL(t, V, tone, frac); c.drawImage(cv, V.x, V.y, V.w, V.h);
+      var yw = 0; if (sc && initGL()) {
+        var frac = (ayOf(V) - V.y) / V.h, o = paintGL(t, V, tone, frac); yw = o.yaw; c.drawImage(cv, V.x, V.y, V.w, V.h);
         legs[K].runs.forEach(function (r) { if (!r.q) return; var f = (t - r.at) / live; if (f <= 0 || f > 1.25) return; f = 1 - Math.pow(1 - cl(f), 2); var q = r.q[Math.round(mix(r.i0 || 0, r.i1 || 0, f))]; if (!q[3]) return; var s = spot(o, V, q); if (!s) return; c.globalAlpha = cl((1.25 - (t - r.at) / live) * 4); c.fillStyle = tone === 'white' ? '#111111' : '#FFFFFF'; c.beginPath(); c.arc(s[0], s[1], 3.6, 0, 6.29); c.fill(); });
         if (hero && o.h2 > 0 && o.h2 < 1) { var hq = hero.q[Math.round(o.h2 * (hero.q.length - 1))], hs = hq[3] && spot(o, V, hq); if (hs) { c.globalAlpha = 1; c.fillStyle = FG; c.beginPath(); c.arc(hs[0], hs[1], 6, 0, 6.29); c.fill(); } }
         var veil = tour ? Math.max(K ? 1 - cl((t - L0) / 0.35) : 0, last ? 0 : cl((t - L1 + 0.3) / 0.3)) : 0; c.globalAlpha = 1; if (veil > 0) { c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(V.x, V.y, V.w, V.h); c.globalAlpha = 1; }
@@ -366,7 +366,7 @@
       // 글자 자리는 배경색으로 부드럽게 비움
       var ga = low(V, MO ? fit.mart - 70 : 470), g1 = c.createLinearGradient(0, ga, 0, low(V, MO ? fit.mart + 23 : 580)); g1.addColorStop(0, BG + '00'); g1.addColorStop(1, BG + 'F2'); c.fillStyle = g1; c.fillRect(V.x, ga, V.w, V.y + V.h - ga);
       while (i < N && runs[i].at <= t) i++; var r = runs[Math.max(0, i - 1)], f = i ? cl((t - r.at) / ((i < N ? runs[i].at : r.at + 0.35) - r.at)) : 0, kmN = i ? r.km0 + r.km * f : 0, secN = i ? r.sec0 + r.sec * f : 0, elN = i ? r.elev0 + r.elev * f : 0, e = cl((t - START - DR + 0.1) / 0.6);
-      return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG, tone: tone };
+      return { t: t, i: i, r: r, K: K, km: kmN, sec: secN, el: elN, e: e, FG: FG, tone: tone, yaw: yw };
     }
     function flat(c, V, t, FG) { // 지도 없이 코스 자리만 (썸네일, 지도를 못 받았을 때)
       if (!area) return; var M = 40075016.68 * Math.cos(area.lat * Math.PI / 180), k = 470 / (area.z < 14 ? 13000 : 6800), cx = mx(area.lon), cy = my(area.lat); c.save(); c.beginPath(); c.rect(V.x, V.y, V.w, V.h); c.clip(); c.strokeStyle = ORC; c.lineWidth = 1.6; c.lineJoin = 'round'; c.globalAlpha = 0.55;
@@ -381,10 +381,16 @@
       var x = document.createElement('canvas').getContext('2d'), q = isTall(V) ? TALL : 1, X = function (a) { return a * q + 270 * (1 - q) - V.x; }, Y = function (a) { return low(V, a) - V.y; };
       return { rows: function () { // 글꼴을 받은 뒤의 크기로 그리도록 그릴 때마다 잼
         var z = size(x); x.font = ex(z.px); var cap = x.measureText('0').actualBoundingBoxAscent;
-        return [{ s: 'YEAR IN RUNNING', f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - cap - 18) }, { s: String(opt.year), f: ex('@'), px: z.px * q, x: X(30), y: Y(652) }];
+        if (MO) { var hp = 86; x.font = '700 100px RMHelv, Arial, sans-serif'; hp = Math.min(86, 47600 / x.measureText(window.RMW_ROUTES.LONG[opt.month]).width); return [{ s: 'RUNNING ' + opt.year, f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - hp * 0.73 - 18) }, { s: window.RMW_ROUTES.LONG[opt.month], f: '700 @px RMHelv, Arial, sans-serif', px: hp * q, x: X(30), y: Y(652) }]; } return [{ s: 'YEAR IN RUNNING', f: mo('@'), px: 22 * q, x: X(32), y: Y(652 - cap - 18) }, { s: String(opt.year), f: ex('@'), px: z.px * q, x: X(30), y: Y(652) }];
       }, y: [0], step: 40 * q, ga: Y(470), gb: Y(580) };
     }
     function words(c, s, V) { // 글자: 다른 코스 템플릿과 같은 자리·글꼴
+      var RC = window.RMW_REC && window.RMW_REC.has('earth', MO) ? window.RMW_REC : null;
+      if (RC) { // 종이 지도 구성 (record.js)
+        var q = isTall(V) ? TALL : 1, dn = s.e >= 1 || s.i >= N && s.t > START + DR, a0 = legs[s.K].area, pl = a0 && a0.en ? a0.en.slice(0, 22) : '', f0 = hero && last ? cl((s.t - (tour ? L0 + 0.35 : START + DR + 0.6)) / 0.5) : 0, low1 = function (m) { return m.charAt(0) + m.slice(1).toLowerCase(); };
+        RC.sheet(c, { R: { x: (V.x - 270 * (1 - q)) / q, y: (V.y - 360 * (1 - q)) / q, w: V.w / q, h: V.h / q }, km: n0(dn ? km * u.d : s.km * u.d), KM: n0(km * u.d), kmN: (dn ? km : s.km) * u.d, KMN: km * u.d, dl: u.dl, n: s.i, noun: String(opt.noun).toUpperCase(), hrs: n0(s.sec / 3600), el: n0(s.el * u.e), eu: u.el, year: opt.year, month: MO ? window.RMW_ROUTES.LONG[opt.month] : '', place: pl, yaw: s.yaw, fin: f0, long: hero ? (hero.km >= most - 0.01 ? 'Longest, ' : '') + low1(MON[hero.m]) + ' ' + hero.day + ', ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl.toLowerCase() : '', credit: sc ? CREDIT : '', FG: s.FG, BG: TONES[s.tone], light: s.tone === 'white' });
+        return;
+      }
       var full = n0(km * u.d), num = n0(km * u.d === 0 ? 0 : s.km * u.d), px = 118, FG = s.FG; if (s.e >= 1 || s.i >= N && s.t > START + DR) num = full;
       var ar = legs[s.K].area, nm = ar && ar.en ? ar.en.slice(0, 13) : '', fin = hero && last && s.t > (tour ? L0 + 0.35 : START + DR + 0.6), hd = fin ? (nm && (tour || pickd >= 0) ? nm + ' \u00B7 ' : hero.km >= most - 0.01 ? 'LONGEST ' : '') + MON[hero.m] + ' ' + hero.day + ' \u00B7 ' + (hero.km * u.d).toFixed(1) + ' ' + u.dl : s.i && s.i < N ? (nm && pickd >= 0 ? nm + ' \u00B7 ' : '') + MON[s.r.m] + ' ' + s.r.day : range;
       if (MO) window.RMW_ROUTES.monthName(c, opt.month, FG, 0, fit);
@@ -409,7 +415,7 @@
       intro: function (c, V, tone, k, dp, tau) { near = { k: k, dp: dp }; tone = TONES[tone] ? tone : 'black'; c.save(); try { var s = scene(c, (tau || 0) / TOTAL, V, tone); } finally { near = null; c.restore(); } return s; },
       over: function (c, V, s) { c.save(); if (isTall(V)) { c.translate(270 * (1 - TALL), 360 * (1 - TALL)); c.scale(TALL, TALL); } words(c, s, V); c.restore(); }, // 글자만
       // 월말 결산 지구본의 제목 자리: 달 이름은 이어지는 지도 화면과 똑같은 자리. 540 기준, 화면 왼쪽 위가 0
-      title: function (V) { if (!MO) return yearTitle(V); var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
+      title: function (V) { if (!MO || window.RMW_REC && window.RMW_REC.has('earth', MO)) return yearTitle(V); var q = isTall(V) ? TALL : 1, X = function (x) { return x * q + 270 * (1 - q) - V.x; }, Y = function (y) { return low(V, y) - V.y; }, st = 652 - fit.base; return { year: String(opt.year), m: opt.month, x: X(32), mx: X(fit.x), y: [Y(fit.base - st), Y(fit.base), Y(652)], px: fit.px * q, step: st * q, ga: Y(fit.mart - 70), gb: Y(fit.mart + 23) }; },
       thumb: function (c, V, tone) { draw(c, 1, V, 'earth', tone); },
 ready: function (V, style, cb) {
         if (sc) { cb(true); return; } if (!area) { fail = 'area'; cb(false); return; }
