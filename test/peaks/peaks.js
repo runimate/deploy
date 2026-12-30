@@ -236,7 +236,7 @@
     })();
 
     // 자리: 날짜순으로 왼쪽 위부터 격자. 5곳부터는 세 칸씩, 화면을 넘치면 위로 밀려 올라가고 다 모이면 처음까지 한 번 훑음
-    var n = G.length, PX = 2.35, PY = 3.0, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols), START = 0.5, each = cl(10 / n, 0.27, 1.15), TILT = 0.66;
+    var n = G.length, PX = 2.35, PY = 3.35, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols), START = 0.5, each = cl(10 / n, 0.27, 1.15), TILT = 0.66;
     G.forEach(function (g, i) { g.row = Math.floor(i / cols); g.x = (i % cols - (cols - 1) / 2) * PX; g.y = -g.row * PY; g.t = START + i * each; g.s = 1; });
     var FIN = START + each * n + 1.1, over = Math.max(0, rows * PY + 0.3 - 8), SW = over > 0.4 ? cl(over * 0.36, 1.5, 5.5) : 0, S0 = FIN + 0.9, T = SW ? S0 + SW + 1.8 : FIN + 3.6;
     var TOPS = []; G.forEach(function (g) { TOPS[g.row] = Math.max(TOPS[g.row] || 0, g.top || 0); });
