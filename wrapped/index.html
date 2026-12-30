@@ -378,6 +378,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="geo.js"></script>
 <script src="peaks.js"></script>
 <script src="lang.js?v=3"></script><!-- 다국어 -->
+<script src="record.js?v=5"></script><!-- EARTH·PEAKS 기록 구성 -->
 <script src="routes.js?v=21"></script>
 <script src="cutphoto.js?v=3"></script><!-- STACK 배경 사진·컷아웃 -->
 <script src="ball3d.js?v=1"></script><!-- DROP의 3D 공 -->
@@ -385,8 +386,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="next.js?v=20"></script>
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
-<script src="atlas.js?v=22"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=15"></script><!-- PEAKS (다녀온 산) -->
+<script src="atlas.js?v=24"></script><!-- EARTH (3D 지도) -->
+<script src="summit.js?v=18"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1558,7 +1559,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     if (redrawThumbs !== false && !(tpl === 'earth' && !atlasOf().loaded())) drawThumbs();
     if (tpl !== 'report') {
       var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
-      var A = tpl === 'earth' ? atlasOf() : tpl === 'peaks' ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'peaks') { if (A.state === 'ok') A.draw(c, p * A.ms, V, peakLook()); else { c.fillStyle = window.RMW_SUMMIT.BG[state.tone]; c.fillRect(V.x, V.y, V.w, V.h); c.fillStyle = state.tone === 'white' ? '#111111' : '#FFFFFF'; c.textAlign = 'center'; c.font = MONO(15, 700); c.fillText(A.state === 'none' ? 'NO PEAKS FOUND' : A.state === 'fail' ? 'TERRAIN NOT LOADED' : 'LOADING ' + (A.word || 'TERRAIN'), 270, 366); } } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
+      var A = tpl === 'earth' ? atlasOf() : tpl === 'peaks' ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (tpl === 'peaks') { if (A.state === 'ok') A.draw(c, p * A.ms, V, peakLook()); else window.RMW_SUMMIT.wait(c, V, Object.assign(peakLook(), { u: U(), year: state.year, month: isMo() ? state.month : null, msg: A.state === 'none' ? 'No peaks found' : A.state === 'fail' ? 'The terrain did not load' : '' })); } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0;
       tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
       if (tpl === 'earth') {
@@ -1583,7 +1584,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         if (A.state === 'ok') { go(); return; }
         document.fonts.load(MONO(15, 700), 'ABC0123').catch(function () {}).then(function () { if (myBuild === built && A.state !== 'ok') paint(tc.getContext('2d'), one, 1); });
         SUM.say = function () { if (myBuild === built) paint(tc.getContext('2d'), one, 1); }; SUM.done = function () { if (myBuild === built) { go(); drawThumbs(); } };
-        var mine = SUM; A.first = PEAKST; A.load(function () { mine.say(); }, function () { mine.done(); }); peakUI(A); return;
+        var mine = SUM; A.first = PEAKST; A.load(function () { mine.say(); }, function () { mine.done(); }); peakUI(A); (function spin() { if (myBuild !== built || A.state !== 'wait') return; paint(tc.getContext('2d'), one, 1); requestAnimationFrame(spin); })(); return;
       }
       paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
@@ -1893,6 +1894,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   // 지금 보고 있는 장만 저장 (프레임 밖 버튼 한 줄)
   var cur = 0;
   $('atlasHide').addEventListener('change', function () { rebuild(false); });
+  window.RMW_REC.ready.then(function () { drawThumbs(); });
   document.querySelectorAll('[data-tone]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.tone = b.dataset.tone;

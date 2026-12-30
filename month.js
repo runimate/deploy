@@ -6,7 +6,7 @@
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = js(W + 'routes.js').then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js'); }), js(W + 'globe.js'), js(W + 'summit.js?v=15').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = Promise.all([js(W + 'record.js?v=5').then(function () { return window.RMW_REC.ready; }), js(W + 'routes.js?v=22')]).then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js?v=24'); }), js(W + 'globe.js'), js(W + 'summit.js?v=18').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -32,7 +32,7 @@
   function draw(id, c, f, t, M, o) {
     var V = view(f), tone = BG[o.tone] ? o.tone : 'black'; t = Math.max(0, t || 0); // 막 바꾼 순간에는 시간이 0보다 살짝 작을 수 있음
     inV(c, f, V, function () {
-      if (!ready) { plain(c, V, tone, M.name, 'LOADING'); return; }
+      if (!ready) { if (id === 'mpeaks') { c.fillStyle = BG[tone]; c.fillRect(V.x, V.y, V.w, V.h); } else plain(c, V, tone, M.name, 'LOADING'); return; }
       if (!M.recs.length) { plain(c, V, tone, M.name, 'NO ACTIVITIES'); return; }
       if (id === 'mpeaks') { peaksDraw(c, V, t, M, o, tone); return; }
       if (id === 'mearth') { earthDraw(c, V, t, M, o, tone); return; }
@@ -65,7 +65,7 @@
   function look(o, tone) { return { tone: tone, style: o.peak, lay: o.lay, lang: o.lang, hq: o.hq, thumb: o.thumb }; }
   function peaksDraw(c, V, t, M, o, tone) {
     var S = peakSet(M, o), ok = S && S.state === 'ok'; if (o.thumb) { if (ok) S.draw(c, 1e9, V, look(o, tone)); else window.RMW_SUMMIT.thumb(c, V, tone); return; }
-    if (ok) S.draw(c, t, V, look(o, tone)); else plain(c, V, tone, M.name, !S || S.state === 'wait' || !S.state ? 'LOADING ' + ((S && S.word) || 'TERRAIN') : S.state === 'none' ? 'NO PEAKS FOUND' : 'TERRAIN NOT LOADED');
+    if (ok) S.draw(c, t, V, look(o, tone)); else { var p = opts(M, o); window.RMW_SUMMIT.wait(c, V, { tone: tone, u: p.u, year: p.year, month: p.month, msg: S && S.state === 'none' ? 'No peaks found' : S && S.state === 'fail' ? 'The terrain did not load' : '' }); }
   }
   function peaks(o) { // o.ui(상태, 길이ms, 정보, 방금 준비됨)
     if (!ready || !o.M.recs.length) return; var S = peakSet(o.M, o, true); function tell(now) { if (PKS.S === S) o.ui(S.state, S.state === 'ok' ? S.len(o.peak, o.lay) : S.ms, S.info(), now); }
@@ -73,7 +73,7 @@
   }
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
-    if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
+    if (!ready || !o.M.recs.length) return; var A = atlas(o.M, o), V = view(o.f), fk = o.f.id + o.tone + window.RMW_REC.on, me; if (E.state && E.fk === fk) { tell(o); return; } E.fk = fk; me = ++E.n; var G = window.RMW_GLOBE, was = A.loaded(), GL = null, now = E;
     var to = A.area && { lat: A.area.lat, lon: A.area.lon, runs: o.demo ? [] : (A.area.runs || []).map(function (r) { return r.ll; }).filter(Boolean) }, title = Object.assign(A.title(V), { w: V.w });
     function stale() { return now !== E || me !== E.n; }
     E.state = 'wait'; tell(o); G.close(); if (!was && to && G.start({ box: o.box, cv: o.cv, title: title, text: 'LOADING MAP', tone: o.tone })) { GL = G; setTimeout(function () { if (!stale()) G.arrive(to); }, 900); }

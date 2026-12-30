@@ -651,7 +651,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=29"></script>
+<script src="month.js?v=30"></script>
 <script>
 (function () {
   'use strict';
@@ -1993,11 +1993,14 @@ body.feLock .overlay{z-index:950}
     return Object.keys(D).map(function (d) { var r = D[d]; return { date: '2026.10.' + String(d).padStart(2, '0'), km: r[0], type: r[1], paceSec: r[2], timeSec: r[0] * r[2], elevGain: r[3], name: '' }; });
   })();
   var mode = 'daily', mFilter = 'all', monthKey = null;
+  var sinceBy = {}; // 기록을 끝까지 다 받지 못했을 때, 중간에 잘린 가장 오래된 달 ('2026.07'). 그 달은 합계가 모자라서 고를 수 없게 함
+  try { ['strava', 'garmin', 'coros'].forEach(function (k) { sinceBy[k] = sessionStorage.getItem('runimate_' + k + '_since') || ''; }); } catch (e) {}
 
   function monthPool() { return (src !== 'manual' && workouts[src] && workouts[src].length) ? workouts[src] : SAMPLE_MONTH; }
   function monthKeys() {
     var seen = {}, ks = [];
     monthPool().forEach(function (w) { var k = String(w.date).slice(0, 7); if (/^\d{4}\.\d{2}$/.test(k) && !seen[k]) { seen[k] = 1; ks.push(k); } });
+    var cut = monthPool() !== SAMPLE_MONTH && sinceBy[src]; if (cut && ks.some(function (k) { return k > cut; })) ks = ks.filter(function (k) { return k > cut; });
     // 기본 선택 달(오늘 기준)은 기록이 없어도 목록에 넣음
     if (monthPool() !== SAMPLE_MONTH) { var dk = defaultMonthKey(); if (!seen[dk]) ks.push(dk); }
     return ks.sort().reverse();
@@ -3019,25 +3022,27 @@ body.feLock .overlay{z-index:950}
       if (w.elevProfile && record === w) restartAnim();
     } catch (e) { console.error(e); }
   }
-  function setWorkouts(kind, arr, units) {
+  function setWorkouts(kind, arr, units, since) {
+    monthKey = null; // 예시 달(2026.10)에 머물지 않고 이번 달부터
+    sinceBy[kind] = since || ''; try { sessionStorage.setItem('runimate_' + kind + '_since', sinceBy[kind]); } catch (e) {}
     unitsBy[kind] = units === 'mi' ? 'mi' : 'km'; NORM_UNIT = unitsBy[kind];
     try { sessionStorage.setItem('runimate_' + kind + '_units', unitsBy[kind]); } catch (e) {}
     workouts[kind] = (arr || []).map(normalize).filter(function (w) { return w.type !== 'other'; });
     record = null;
     try { sessionStorage.setItem('runimate_' + kind + '_data', JSON.stringify(arr || [])); } catch (e) {}
     renderList(); onRecordChanged();
-    showErr(workouts[kind].length ? '' : '불러온 기록이 없어요.');
+    showErr(workouts[kind].length ? '' : '최근 활동에 러닝·트레일러닝·하이킹 기록이 없어요.');
   }
   // 로그인·인증번호·완료 표시는 login.js (세 소스가 같은 화면을 씀)
   function loginBusy(btn, on) { btn.disabled = on; btn.textContent = on ? '불러오는 중…' : btnKo[btn.id]; }
   var btnKo = { btnGarmin: '가민 기록 불러오기', btnGarminRe: '가민 기록 다시 불러오기', btnMfa: '인증하고 불러오기', btnCoros: '코로스 기록 불러오기', btnCorosRe: '코로스 기록 다시 불러오기',
     btnStrava: '스트라바 연결하고 기록 불러오기', btnStravaRe: '스트라바 기록 다시 불러오기' };
   window.RM_LOGIN({ id: 'g', btn: 'Garmin', url: SERVER + '/api/garmin', err: showErr, busy: loginBusy,
-    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('garmin', json.data, json.units); } });
+    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('garmin', json.data, json.units, json.since); } });
   window.RM_LOGIN({ id: 'c', btn: 'Coros', url: SERVER + '/api/coros', err: showErr, busy: loginBusy,
-    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('coros', json.data); } });
+    body: function () { return { includeHike: true }; }, done: function (json) { setWorkouts('coros', json.data, null, json.since); } });
   var strava = window.RM_STRAVA({ url: SERVER + '/api/strava', err: showErr, busy: loginBusy,
-    body: function () { return { includeHike: true, returnToken: true }; }, done: function (json) { setWorkouts('strava', json.data, json.units); },
+    body: function () { return { includeHike: true, returnToken: true }; }, done: function (json) { setWorkouts('strava', json.data, json.units, json.since); },
     auth: function () {
       var redirect = location.origin + location.pathname;
       location.href = 'https://www.strava.com/oauth/authorize?client_id=' + STRAVA_CLIENT_ID + '&response_type=code&redirect_uri=' + encodeURIComponent(redirect) + '&approval_prompt=force&scope=activity:read_all,profile:read_all'; // profile:read_all = 단위 설정(km/마일) 확인용
@@ -4265,6 +4270,6 @@ body.feLock .overlay{z-index:950}
   setInterval(function () { document.querySelectorAll('input[type=range]').forEach(paint); }, 500); // 코드가 값을 바꿀 때도 맞춤
 })();
 </script>
-<script src="../i18n.js?v=3"></script>
+<script src="../i18n.js?v=4"></script>
 </body>
 </html>

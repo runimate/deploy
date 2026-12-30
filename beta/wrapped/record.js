@@ -1,9 +1,8 @@
-/* 템플릿마다 다른 기록 구성 (2026-12-30, 베타 시험 중). RMW_REC.on = false 면 예전 구성(왼쪽 아래 큰 숫자 + 한 줄)
-   routes.js(STACK·INCURSION·WARP·GLYPH)와 atlas.js(EARTH)가 글자 자리에서 부름. 숫자는 모두 영상과 함께 올라감
-   d: { t, e(다 센 뒤 흐른 초), km·KM(지금·최종 거리 글자), kmN·KMN(숫자), dl, n·N(횟수), noun, hrs·HRS, el·EL, eu, year, month(이름), head(지금 달), best('OCT 3, 108.5 KM'), FG, BG, light, V } 좌표는 540 기준 */
+/* 템플릿마다 다른 기록 구성 (2026-12-30): EARTH = 종이 지도의 테두리·범례·축척 막대 / PEAKS = 표본 라벨과 마지막 Highest / GLYPH = 서체 견본(베타만)
+   atlas.js(EARTH), summit.js(PEAKS), routes.js(GLYPH, 베타)가 글자 자리에서 부름. 숫자는 모두 영상과 함께 올라감. 좌표는 540 기준 */
 (function () {
   'use strict';
-  var OR = '#FC4C02', TAU = Math.PI * 2, cache = {};
+  var OR = '#FC4C02', TAU = Math.PI * 2;
   function cl(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, x)); }
   function eo(x) { return 1 - Math.pow(1 - cl(x), 3); }
   function io(x) { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
@@ -14,82 +13,13 @@
   function ex(p) { return p + 'px RMEX, RMHelv, Arial, sans-serif'; }
   function he(p) { return '700 ' + p + 'px RMHelv, Arial, sans-serif'; }
   function hr(p) { return '400 ' + p + 'px RMHelv, Arial, sans-serif'; }
-  function an(p) { return p + 'px RCAnton, Impact, sans-serif'; }
   function se(p) { return p + 'px RCSerif, Georgia, serif'; }
   function si(p) { return 'italic ' + p + 'px RCSerifI, Georgia, serif'; }
   function T(c, s, x, y, f, col, al) { c.font = f; c.fillStyle = col; c.textAlign = al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
   function wd(c, s, f) { c.font = f; return c.measureText(s).width; }
   function cap(c, f, s) { c.font = f; return c.measureText(s || 'H').actualBoundingBoxAscent; }
   function one(n, w) { return n + ' ' + (String(n) === '1' ? w.replace(/ies$/, 'y').replace(/s$/, '') : w); }
-  var ready = window.FontFace ? Promise.all([['RCAnton', 'Anton'], ['RCSerif', 'iserif'], ['RCSerifI', 'iserif-italic']].map(function (q) { var f = new FontFace(q[0], 'url(/fonts/' + q[1] + '.woff2)', q[1] === 'iserif-italic' ? { style: 'italic' } : {}); document.fonts.add(f); return f.load(); })).catch(function (e) { console.warn('record font', e); }) : Promise.resolve();
-
-  /* ---------- STACK: 기록 네 줄도 층층이, 코스가 쌓일수록 글자가 긁힘 ---------- */
-  var BOX = { x: 24, w: 492, y: 26, gap: 12, h: [214, 150, 150, 118] };
-  function stackType(c, d) { // 왼쪽 숫자는 늘어나고 단위는 오른쪽에 고정. 마지막 숫자가 폭에 꼭 맞는 비율로 처음부터 그려 세는 동안 흔들리지 않음
-    var y = BOX.y, f = an(100), hh = cap(c, f), L = [[d.km, d.KM, d.dl], [String(d.n), String(d.N), d.noun], [d.hrs, d.HRS, 'HOURS'], ['+' + d.el, '+' + d.EL, d.eu]];
-    L.forEach(function (l, i) {
-      var k = eo((d.t - 0.05 - i * 0.1) / 0.6), all = wd(c, l[1] + ' ' + l[2], f), sx = BOX.w / all, sy = BOX.h[i] / hh; y += BOX.h[i];
-      if (k > 0) { c.save(); c.beginPath(); c.rect(d.V.x, y - BOX.h[i] - 4, d.V.w, BOX.h[i] + (i < 3 ? BOX.gap + 4 : 24)); c.clip(); c.translate(BOX.x, y + (1 - k) * BOX.h[i] * 1.05); c.scale(sx, sy); T(c, l[0], 0, 0, f, d.FG); T(c, l[2], all, 0, f, d.FG, 'right'); c.restore(); }
-      y += BOX.gap;
-    });
-  }
-  function low(c, d, right, col) { T(c, String(d.year), 24, 713, mo(11), d.FG); T(c, right, 270, 713, mo(11), col || d.FG, 'center'); T(c, 'RUNIMATE\u00AE', 516, 713, mo(11), d.FG, 'right'); }
-
-  /* ---------- INCURSION: 아래 있던 숫자가 떠올라 지구를 감싸는 고리가 됨 ---------- */
-  var CY = 352, SC = 0.86, TL = -0.2;
-  function glyphs(c, s, f) { c.font = f; var x = 0; return s.split('').map(function (ch, i) { var a = c.measureText(s.slice(0, i)).width, w = c.measureText(ch).width; x = a + w / 2; return { ch: ch, x: x }; }); }
-  function onRing(R, u, px) { // 고리 위 한 글자의 자리: u = 둘레를 따라간 거리 → [a,b,c,d,e,f, 앞쪽 성분]
-    var a = u / R.rx, S = Math.sin(a), Z = Math.cos(a), p = 1 + 0.16 * Z, ct = Math.cos(TL), st = Math.sin(TL), X = R.rx * S, Y = R.ry * Z + R.oy, a1 = Z * p, b1 = -R.ry / R.rx * S * p;
-    return [ct * a1 - st * b1, st * a1 + ct * b1, -st * p, ct * p, 270 + ct * X - st * Y, CY + st * X + ct * Y, Z];
-  }
-  function put(c, g, m, px, f, d, a, edge) {
-    c.save(); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]); c.font = f; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.globalAlpha = a;
-    if (edge > 0) { c.lineJoin = 'round'; c.strokeStyle = d.BG; c.lineWidth = edge; c.strokeText(g.ch, 0, px * 0.36); } c.fillStyle = d.col || d.FG; c.fillText(g.ch, 0, px * 0.36); c.restore();
-  }
-  function bigRing(c, d, front) {
-    var s = d.e - 0.25, num = d.km, full = d.KM + ' ' + d.dl, px1 = 84, f1 = ex(px1), W = wd(c, full, f1); if (W > 600) { px1 *= 600 / W; f1 = ex(px1); W = 600; }
-    var k100 = (wd(c, d.KM, ex(100)) + wd(c, d.dl, ex(100)) * 0.27) / 100 + 0.09, px0 = Math.min(118, 476 / k100), f0 = ex(px0), spin = TAU * 236 * (1 - io((s - 1.5) / 3)) * (s > 1.5 ? 1 : 0);
-    if (s <= 0) { if (!front) return; T(c, num, 30, 652, f0, d.FG); var ka = cl((d.t - d.last - 0.4) / 0.7); if (ka > 0) { var kx = 30 + wd(c, num, f0) + px0 * 0.09; c.globalAlpha = sm(ka); T(c, d.dl, kx, 652, ex(px0 * 0.27), d.FG); c.globalAlpha = 1; } return; }
-    var G = glyphs(c, full, f1), G0 = glyphs(c, d.KM, f0), KX = 30 + wd(c, d.KM, f0) + px0 * 0.09, GU = glyphs(c, d.dl, ex(px0 * 0.27)), R = { rx: 236, ry: 62, oy: 14 }, nn = d.KM.length;
-    G.forEach(function (g, i) {
-      if (g.ch === ' ') return; var m = onRing(R, g.x - W / 2 - spin, px1), k = io((s - 0.045 * i) / 1.15), z = m[6];
-      if (k < 1) { if (!front) return; var o = i < nn ? { x: 30 + G0[i].x, r: px0 / px1 } : { x: KX + GU[i - nn - 1].x, r: px0 * 0.27 / px1 }, y0 = 652 - px1 * 0.36 * o.r; m = [mix(o.r, m[0], k), mix(0, m[1], k), mix(0, m[2], k), mix(o.r, m[3], k), mix(o.x, m[4], k), mix(y0, m[5], k)  - 40 * Math.sin(Math.PI * k), 1]; put(c, g, m, px1, f1, d, 1, 9 * k); return; }
-      if ((z > 0) !== front) return; put(c, g, m, px1, f1, d, front ? cl(0.2 + z * 3) : 0.16 - 0.1 * z, front ? 9 : 0);
-    });
-  }
-  function smallRing(c, d, front, words, oy, ph, dir, col) {
-    var s = d.e - 1.1; if (s <= 0) return; var px = 25, f = ex(px), R = { rx: 176, ry: 44, oy: oy }, per = TAU * R.rx, str = '', gap = '    ', one = words.join(gap) + gap, W0 = wd(c, one, f), rep = Math.max(1, Math.floor(per / W0)); for (var i = 0; i < rep; i++) str += one;
-    if (W0 > per) { px *= per / W0; f = ex(px); } var W = wd(c, str, f), sp = (per - W) / (str.length - str.replace(/ /g, '').length || 1), spn = 0, sh = ph + dir * 620 * (1 - eo(s / 5.2)), q = { FG: d.FG, BG: d.BG, col: col };
-    glyphs(c, str, f).forEach(function (g, i) { if (g.ch === ' ') { spn++; return; } var u = g.x + sp * spn + sh, m = onRing(R, u, px), z = m[6], in0 = cl((s - 0.5 * ((((u / per) % 1) + 1) % 1)) / 0.4); if ((z > 0) !== front || in0 <= 0) return; put(c, g, m, px, f, q, in0 * (front ? cl(0.2 + z * 3) : 0.3), front ? 5 : 0); });
-  }
-  function rings(c, d, front) {
-    var A = [d.N + '\u00A0' + d.noun, d.HRS + '\u00A0HOURS'], B = ['+' + d.EL + '\u00A0' + d.eu, String(d.year)]; c.save();
-    if (front) bigRing(c, d, true); smallRing(c, d, front, A, -128, -wd(c, A[0], ex(25)) / 2 - 40, 1, null); smallRing(c, d, front, B, 146, -wd(c, B[0], ex(25)) / 2 - 8, -1, d.light ? '#D93F00' : OR); if (!front) bigRing(c, d, false); c.restore();
-  }
-
-  /* ---------- WARP: 달리는 터널의 네 벽에 붙은 글자 ---------- */
-  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
-  function tex(id, s, full, FG, BG, n0, n1, a0) { // 벽에 붙일 글자 한 장. 마지막 글자 폭을 기준으로 잡아 세는 동안 크기가 그대로
-    var q = cache[id] || (cache[id] = { cv: document.createElement('canvas') }), k = s + '|' + full + FG + BG + document.fonts.status; if (q.k === k) return q; q.k = k;
-    var x = q.cv.getContext('2d'), f = ex(100), W = Math.ceil(wd(x, full, f)) + 6, H = Math.ceil(cap(x, f)) + 9, z = Math.min(2, 1200 / W); if (q.cv.width !== Math.ceil(W * z) || q.cv.height !== Math.ceil(H * z)) { q.cv.width = Math.ceil(W * z); q.cv.height = Math.ceil(H * z); }
-    x.setTransform(z, 0, 0, z, 0, 0); x.clearRect(0, 0, W, H); T(x, s, W / 2, H - 6, f, FG, 'center');
-    var side = id === 'l' || id === 'r', g = side ? x.createLinearGradient(id === 'l' ? W : 0, 0, id === 'l' ? 0 : W, 0) : x.createLinearGradient(0, id === 'c' ? H : 0, 0, id === 'c' ? 0 : H), A = rgb(BG), B = rgb(FG); // 먼 쪽은 배경색에 가깝게. 겹쳐 그려도 줄무늬가 생기지 않게 투명도 대신 색으로
-    for (var i = 0; i <= 8; i++) { var y = mix(n0, n1, i / 8), v = (1 / y - 1 / n0) / (1 / n1 - 1 / n0), m = mix(a0, 1, i / 8); g.addColorStop(cl(v), 'rgb(' + A.map(function (o, j) { return Math.round(mix(o, B[j], m)); }).join() + ')'); }
-    x.globalCompositeOperation = 'source-in'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; return q;
-  }
-  function room(c, d, roll, sx, sy) {
-    var vx = 270 + sx, vy = 338 + sy, go = io((d.t - 0.1) / 1.1), out = d.e > 0.3 ? io((d.e - 0.3) / 1.7) : 0; if (go <= 0) return;
-    c.save(); c.translate(270, 338); c.rotate(roll * 0.5); c.translate(-270, -338);
-    // 모서리 선과 앞으로 지나가는 틀
-    c.strokeStyle = d.FG; c.lineWidth = 1.1; [[-1, -338 / 270], [1, -338 / 270], [-1, 382 / 270], [1, 382 / 270]].forEach(function (q) { c.globalAlpha = 0.5 * go; c.beginPath(); c.moveTo(vx + q[0] * 80, vy + q[1] * 80); c.lineTo(vx + q[0] * 640, vy + q[1] * 640); c.stroke(); });
-    if (out < 1) for (var i = 0; i < 7; i++) { var z = 1 - (((d.run || 0) / 1500 + i / 7) % 1), r = 60 / (0.09 + z); if (r > 640) continue; c.globalAlpha = 0.34 * (1 - out) * cl((1 - z) * 4) * go; c.lineWidth = cl(r / 170, 0.6, 3); c.strokeRect(vx - r, vy - r * 338 / 270, r * 2, r * 720 / 270); }
-    c.globalAlpha = 1;
-    function flat(q, side, y0, y1, half) { var a = 1 / y0, b = 1 / y1, H = q.cv.height, far = y1 * go; if (y1 * go <= y0) return; for (var y = y0; y < far; y++) { var v = (1 / y - a) / (b - a); c.drawImage(q.cv, 0, cl((side > 0 ? v : 1 - v) * H - 0.5, 0, H - 2), q.cv.width, 2, vx - half * y / y1, vy + side * y, 2 * half * y / y1, 1.3); } }
-    function wall(q, side, x0, x1, up, dn) { var a = 1 / x0, b = 1 / x1, W = q.cv.width, far = x1 * go; for (var x = x0; x < far; x++) { var v = (1 / x - a) / (b - a), k = x / x1; c.drawImage(q.cv, cl((side < 0 ? 1 - v : v) * W - 0.5, 0, W - 2), 0, 2, q.cv.height, vx + side * x - (side < 0 ? 1.3 : 0), vy - up * k, 1.3, (up + dn) * k); } }
-    flat(tex('f', d.km + ' ' + d.dl, d.KM + ' ' + d.dl, d.FG, d.BG, 128, 360, 0.42), 1, 128, 360, 256); flat(tex('c', d.n + ' ' + d.noun, d.N + ' ' + d.noun, d.FG, d.BG, 150, 312, 0.42), -1, 150, 312, 240);
-    wall(tex('l', d.hrs + ' HOURS', d.HRS + ' HOURS', d.FG, d.BG, 92, 262, 0.25), -1, 92, 262, 118, 108); wall(tex('r', '+' + d.el + ' ' + d.eu, '+' + d.EL + ' ' + d.eu, d.FG, d.BG, 92, 262, 0.25), 1, 92, 262, 118, 108);
-    c.restore(); c.globalAlpha = 1;
-  }
+  var ready = window.FontFace ? Promise.all([['RCSerif', 'iserif'], ['RCSerifI', 'iserif-italic']].map(function (q) { var f = new FontFace(q[0], 'url(/fonts/' + q[1] + '.woff2)', q[1] === 'iserif-italic' ? { style: 'italic' } : {}); document.fonts.add(f); return f.load(); })).catch(function (e) { console.warn('record font', e); }) : Promise.resolve();
 
   /* ---------- GLYPH: 서체 견본. 숫자가 조판되듯 안내선 위에서 늘어남 ---------- */
   var MONTHS = { JAN: 'January', FEB: 'February', MAR: 'March', APR: 'April', MAY: 'May', JUN: 'June', JUL: 'July', AUG: 'August', SEP: 'September', OCT: 'October', NOV: 'November', DEC: 'December' };
@@ -138,8 +68,8 @@
   }
 
   window.RMW_REC = {
-    on: true, ready: ready, box: BOX, CY: CY, SC: SC,
-    has: function (style) { return this.on && (style === 'earth' || style === 'sheet'); }, // PEAKS는 새 라벨만 씀 (summit.js). STACK·INCURSION·WARP는 예전 구성으로 되돌림 (제이에스 결정 12-30)
-    stackType: stackType, low: low, rings: rings, room: room, specimen: specimen, sheet: sheet, label: label, highest: highest
+    on: true, ready: ready, glyph: /^\/beta\//.test(location.pathname), // GLYPH 새 구성은 베타에서만 시험 중
+    has: function (style) { return this.on && (style === 'earth' || (style === 'sheet' && this.glyph)); }, // PEAKS는 summit.js가 바로 부름. STACK·INCURSION·WARP는 예전 구성 (제이에스 결정 12-30)
+    specimen: specimen, sheet: sheet, label: label, highest: highest
   };
 })();
