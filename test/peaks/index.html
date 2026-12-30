@@ -49,11 +49,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 <fieldset><legend>비율</legend><div class="row" data-k="ratio"><button data-v="feed">피드 3:4</button><button data-v="tall">스토리 9:16</button></div></fieldset>
 <p class="note">기록을 부르기 전에는 예시 산 12곳이 나옵니다. 예시의 오렌지 길은 능선을 따라 만든 가짜 코스입니다. 코스가 봉우리 380m 안을 지나면 다녀온 산으로 셉니다. 지도 서버에는 동네 위치만 보내고, 출발과 도착 지점 180~320m는 잘라 냅니다.</p><p class="note" id="stat"></p>
 </section></main>
-<script src="/login.js"></script><script src="/lib/earcut.js"></script><script src="peaks.js?v=1798599998"></script>
+<script src="/login.js"></script><script src="/lib/earcut.js"></script><script src="peaks.js?v=1798600413"></script>
 <script>{
 const $=i=>document.getElementById(i);let gl=$('gl');const tx=$('tx'),c=tx.getContext('2d'),film=$('film'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(screen.width,screen.height)<700;
 const S={src:'strava',span:'y',mat:'paper',style:'diorama',tone:'black',ratio:'feed'};let P=null,O=null,ROWS=null,t=0,on=!still,last=0,dirty=true,job=0;
-const DESC={layers:'등고선을 한 장씩 오려 층층이 쌓은 건축 모형.',diorama:'땅을 동그랗게 떠내 나무 받침에 올린 모형. 처음 다녀온 계절의 색으로 봄은 벚꽃, 여름은 초록, 가을은 단풍, 겨울은 눈입니다.',block:'정육면체를 쌓은 산. 코스가 지난 칸은 오렌지입니다.',globe:'유리 돔 안에 눈이 내리는 산.',pin:'실제 능선을 겹쳐 만든 금속 배지. 오렌지 숫자는 다녀온 횟수입니다.',range:'다녀온 산을 실제 높이 비율로 한 산맥에 이어 그린 선 그림.'};
+const DESC={layers:'등고선을 한 장씩 오려 층층이 쌓은 건축 모형.',diorama:'땅을 네모나게 떠낸 모형. 산과 나무가 땅에서 솟아납니다. 처음 다녀온 계절의 색으로 봄은 벚꽃, 여름은 초록, 가을은 단풍, 겨울은 눈입니다.',block:'정육면체를 쌓은 산. 코스가 지난 칸은 오렌지입니다.',globe:'유리 돔 안에 눈이 내리는 산.',pin:'실제 능선을 겹쳐 만든 금속 배지. 오렌지 숫자는 다녀온 횟수입니다.',range:'다녀온 산을 실제 높이 비율로 한 산맥에 이어 그린 선 그림.'};
 const two=n=>String(n).padStart(2,'0'),dur=x=>{x=Math.round(x);const h=Math.floor(x/3600);return(h?h+':':'')+two(Math.floor(x/60)%60)+':'+two(x%60)};
 function size(){const w=film.clientWidth,h=film.clientHeight,d=Math.min(devicePixelRatio||1,2);gl.width=tx.width=Math.round(w*d);gl.height=tx.height=Math.round(h*d);dirty=true}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000||0);last=now;if(!P||document.hidden||!on&&!dirty)return;if(on){t+=dt;if(t>P.T+1)t=0}dirty=false;const k=tx.width/540,H=tx.height/k,tall=H>800,q=Math.min(t,P.T),o=Object.assign({},O,{tone:S.tone,mat:S.mat,style:S.style}),yr=O.month==null,L=P.draw(q,{w:540,h:H,top:tall?120:70,bot:H-(tall?300:206)-(yr?0:24)},o);c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,540,H);RM_PEAKS.words(c,P,L,q,540,H,o);if(on)$('seek').value=t/P.T*1000}
@@ -66,7 +66,7 @@ const fonts=Promise.race([Promise.all([document.fonts.load('40px RMEX','0'),docu
 function trim(ll,k){const m=(a,b)=>111195*Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180)),cut=(p,n)=>{p=p.slice();let s=0;while(p.length>1){const l=m(p[0],p[1]);if(s+l>n){const u=(n-s)/l;p[0]=[p[0][0]+(p[1][0]-p[0][0])*u,p[0][1]+(p[1][1]-p[0][1])*u];break}s+=l;p.shift()}return p},n=180+k*37%140;return cut(cut(ll,n).reverse(),n).reverse()}
 async function make(rows){const me=++job;ROWS=rows;let R=rows,mo=null;const lastD=rows.reduce((a,r)=>r.d>a?r.d:a,'');if(S.span==='m'&&!rows[0].at){R=rows.filter(r=>r.d.slice(0,7)===lastD.slice(0,7));mo=+lastD.slice(5,7)-1}else if(S.span==='m'){R=rows.slice(0,4);mo=11}
  if(P){P.free();P=null}const nc=gl.cloneNode(false);gl.replaceWith(nc);gl=nc;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,tx.width,tx.height);size();$('stat').textContent='';say('TERRAIN');
- try{await fonts;const G=await RM_PEAKS.load(R.map(r=>Object.assign({},r)),{small,say:x=>{if(me===job)say(x)}});if(me!==job)return;P=RM_PEAKS.scene(gl,G,{small,year:mo==null,flat:/[?&]flat/.test(location.search)});if(!P)throw new Error('webgl');O={year:+lastD.slice(0,4),month:mo,runs:R};t=still?P.T:0;last=performance.now();dirty=true;say('');$('stat').textContent=G.map(g=>g.name+' '+g.ele+'m'+(g.runs.length>1?' ×'+g.runs.length:'')).join(', ')
+ try{await fonts;const G=await RM_PEAKS.load(R.map(r=>Object.assign({},r)),{small,say:x=>{if(me===job)say(x)}});if(me!==job)return;P=RM_PEAKS.scene(gl,G,{small,flat:/[?&]flat/.test(location.search)});if(!P)throw new Error('webgl');O={year:+lastD.slice(0,4),month:mo,runs:R};t=still?P.T:0;last=performance.now();dirty=true;say('');$('stat').textContent=G.map(g=>g.name+' '+g.ele+'m'+(g.runs.length>1?' ×'+g.runs.length:'')).join(', ')
  }catch(e){console.error(e);if(me!==job)return;const m=String(e&&e.message);say('NO PEAKS',m==='none'?'기록에서 다녀온 산을 찾지 못했어요. 트레일러닝이나 하이킹 기록이 필요해요.':m==='webgl'?'이 브라우저에서는 3D를 그릴 수 없어요.':'지형을 받지 못했어요. 잠시 뒤 다시 해주세요.')}}
 
 /* ---------- 기록 불러오기 (메인 앱과 같은 서버와 로그인) ---------- */
