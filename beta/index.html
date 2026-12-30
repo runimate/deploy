@@ -637,7 +637,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=11"></script>
+<script src="month.js?v=12"></script>
 <script>
 (function () {
   'use strict';
@@ -2077,7 +2077,7 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
+  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
   st.mPeak = 'diorama'; st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
   function mPhotoUI() { $('mPhotoX').classList.toggle('hidden', !mPhoto); $('mPhotoLbl').textContent = mPhoto ? '사진 바꾸기' : '사진 넣기'; }
@@ -2120,7 +2120,7 @@ body.feLock .overlay{z-index:950}
       if (state === 'ok') { window.RM_MONTH.LEN.mpeaks = ms; applyClip('mpeaks'); if (now) { restartAnim(); queueThumbs(); } }
     } }));
   }
-  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); restartAnim(); queueThumbs(); }); });
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); window.RM_MONTH.peakPrep(st.mPeak).then(function () { restartAnim(); queueThumbs(); }); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
   function earthSync() {
     saveLock(); rainSync(); peaksSync(); if (!(mode === 'monthly' && st.layout === 'mearth')) { window.RM_MONTH.leave(); return; } if (!window.RM_MONTH.ok()) return;

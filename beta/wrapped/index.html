@@ -386,7 +386,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=22"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=3"></script><!-- PEAKS (다녀온 산) -->
+<script src="summit.js?v=4"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1457,7 +1457,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // PEAKS: 트레일러닝·하이킹으로 다녀온 산. 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생·저장
   var SUM = null, PEAKST = 'diorama';
-  function peakLook() { return { tone: state.tone, style: PEAKST, lang: LANG }; }
+  function peakLook() { return { tone: state.tone, style: PEAKST, lang: LANG, hq: exporting || VOW.exporting }; }
   function peakUI(S) {
     $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
     $('peakInfo').textContent = S.state === 'fail' ? K('지형을 불러오지 못했어요. 인터넷 연결을 확인하고 PEAKS를 다시 눌러주세요.', 'Couldn\'t load the terrain. Check your connection and tap PEAKS again.')
@@ -1466,7 +1466,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       : state.demo ? K('예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.', 'Sample mountains. Load your activities to see your own.')
       : K('트레일러닝·하이킹 코스가 지나간 산 ' + i.all + '곳을 모았어요.', 'Your trail runs and hikes reached ' + i.all + ' mountains.');
   }
-  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') { play(s); drawThumbs(); } }); });
+  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') SUM.S.prep(PEAKST).then(function () { play(s); drawThumbs(); }); }); });
   function lenNote(s) { s = Math.round(s * 2) / 2; $('lenNote').textContent = K('영상은 ' + s + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + s + ' seconds. On iPhone, open this page in Safari to save straight to Photos.'); }
   function tplUI(tpl, plan) {
     var rep = tpl === 'report', box = $('tplChips');
@@ -1493,7 +1493,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       off.width = V.w; off.height = V.h;
       var c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, -V.y);
       try {
-        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'peaks') { window.RMW_SUMMIT.pics().then(function () { if (run !== thumbRun) return; if (SUM && SUM.S.state === 'ok') SUM.S.draw(c, SUM.S.ms, V, peakLook()); else window.RMW_SUMMIT.thumb(c, V, state.tone); done(); }); return; } else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
+        if (t[0] === 'report') cover(c, 1, ''); else if (t[0] === 'peaks') { window.RMW_SUMMIT.pics().then(function () { if (run !== thumbRun) return; if (SUM && SUM.S.state === 'ok') SUM.S.draw(c, SUM.S.ms, V, Object.assign(peakLook(), { thumb: true })); else window.RMW_SUMMIT.thumb(c, V, state.tone); done(); }); return; } else if (t[0] === 'earth' && mkRoutes[0]) atlasOf().thumb(c, V, state.tone); else if (mkRoutes[FREE[t[0]] || 0]) { var f = FREE[t[0]] || 0; var A = R[f] = R[f] || mkRoutes[f](), go = function () { if (run !== thumbRun) return; A.draw(c, t[2], V, t[0], state.tone); done(); }; if (A.ready) { A.ready(V, t[0], go); return; } go(); return; } else { c.fillStyle = window.RMW_ROUTES.BG(state.tone); c.fillRect(V.x, V.y, V.w, V.h); }
       } catch (e) { console.warn('thumb', t[0], e); }
       done();
     }, 250 + i * 60); }); });
@@ -1583,7 +1583,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         if (A.state === 'ok') { go(); return; }
         document.fonts.load(MONO(15, 700), 'ABC0123').catch(function () {}).then(function () { if (myBuild === built && A.state !== 'ok') paint(tc.getContext('2d'), one, 1); });
         SUM.say = function () { if (myBuild === built) paint(tc.getContext('2d'), one, 1); }; SUM.done = function () { if (myBuild === built) { go(); drawThumbs(); } };
-        var mine = SUM; A.load(function () { mine.say(); }, function () { mine.done(); }); peakUI(A); return;
+        var mine = SUM; A.first = PEAKST; A.load(function () { mine.say(); }, function () { mine.done(); }); peakUI(A); return;
       }
       paint(tc.getContext('2d'), one, tpl === 'drop' || tpl === 'burst' ? 0 : 1); // DROP은 끝 장면을 미리 계산하면 잠깐 멈춰서 처음 장면부터
       Promise.all([document.fonts.load(MONO(17, 700), 'ABC0123'), document.fonts.load('40px RMEX', '0123456789,KMI')]).catch(function () {}).then(function () { if (myBuild === built) play(one); });
@@ -1628,6 +1628,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     USED_PHOTO = false;
     try { s.draw(c, p, s.no); } catch (e) { console.error(e); }
     s.usesPhoto = USED_PHOTO; if (c.canvas === s.cv) s.p = p;
+    if (s.name === 'peaks' && !exporting && !VOW.exporting) return; // PEAKS 미리보기는 가볍게 (저장할 때는 입자감을 그대로 덮음)
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay';
     var n = noise(); for (var y = 0; y < c.canvas.height; y += n.height) for (var x = 0; x < c.canvas.width; x += n.width) c.drawImage(n, x, y);
     c.restore();
