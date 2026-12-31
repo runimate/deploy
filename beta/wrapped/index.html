@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .photoRow .btn{flex:1}
 .photoRow #photoThumb img,.photoRow #photoThumb video{width:46px;height:46px;object-fit:cover;border:var(--bw) solid var(--line);display:block}
 </style>
-<style>.seg.s6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.s6 button:nth-child(4){border-left:0}.seg.s6 button:nth-child(n+4){border-top:1px solid #111}</style>
+<style>.seg.s6{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.seg.s6 button:nth-child(5){border-left:0}.seg.s6 button:nth-child(n+5){border-top:1px solid #111}.seg.s6 button:nth-child(4){border-bottom:0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -342,6 +342,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-peak="range" aria-pressed="false">RANGE</button>
           <button type="button" data-peak="engrave" aria-pressed="false">ENGRAVE</button>
           <button type="button" data-peak="ridge" aria-pressed="false">RIDGE</button>
+          <button type="button" data-peak="ink" aria-pressed="false">INK</button>
         </div>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
@@ -401,7 +402,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=22"></script><!-- PEAKS (다녀온 산) -->
+<script src="summit.js?v=23"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->

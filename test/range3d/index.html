@@ -8,51 +8,37 @@
 :root{color-scheme:dark;--bg:#262626;--ink:#f4f4f0;--mute:#b4b4ae;--line:#4a4a4a;--or:#FC4C02}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",-apple-system,'Apple SD Gothic Neo',sans-serif;word-break:keep-all}
 main{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:800px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:40px}}
-.film{width:100%;max-width:min(100%,60vh);margin:0 auto}.film.tall{max-width:min(100%,46vh)}.film canvas{display:block;width:100%}
+@media(min-width:800px){main{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:40px}}
+.film{width:100%;max-width:min(100%,60vh);margin:0 auto}.film.tall{max-width:min(100%,46vh)}.films{display:grid;gap:10px;margin:0 auto}.films.two{grid-template-columns:1fr 1fr}.films canvas{display:block;width:100%}.films figure{margin:0}.films figcaption{font-weight:700;font-size:14px;margin-top:6px}
 .bar{display:flex;gap:12px;align-items:center;margin:12px auto 0}.bar input{flex:1;height:44px;accent-color:var(--or)}
 h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}p{margin:0 0 10px;color:var(--mute)}
 fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px}
 button{font:700 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}#play{min-width:88px}#desc{min-height:3.2em;margin-top:12px}
 </style></head><body><main>
-<section><div class="film" id="film"><canvas id="cv" width="1080" height="1440"></canvas></div>
+<section><div class="films two" id="films"></div>
 <div class="bar"><button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div></section>
-<section><h1>RANGE 3D 시안</h1><p>다녀온 산을 실제 지형으로 만들어 한 산맥으로 잇고, 그 사이를 날아갑니다. 예시 산 12곳입니다.</p>
-<fieldset><legend>선 방식</legend><div class="row" data-k="style"><button data-v="engrave">ENGRAVE</button><button data-v="ridge">RIDGE</button></div><p id="desc"></p></fieldset>
-<fieldset><legend>배경</legend><div class="row" data-k="tone"><button data-v="black">블랙</button><button data-v="gray">그레이</button><button data-v="white">화이트</button></div></fieldset>
+<section><h1>RANGE 3D 시안</h1><p>산 둘레의 실제 지형을 그대로 가져와 한 산맥으로 잇고, 그 사이를 날아갑니다.</p>
+<fieldset><legend>보기</legend><div class="row" data-k="view"><button data-v="ridge,ink">RIDGE와 수묵 비교</button><button data-v="ridge">RIDGE</button><button data-v="ink">수묵</button><button data-v="engrave">ENGRAVE</button></div></fieldset>
+<fieldset><legend>배경</legend><div class="row" data-k="tone"><button data-v="white">화이트</button><button data-v="black">블랙</button><button data-v="gray">그레이</button></div></fieldset>
+<fieldset><legend>산 개수</legend><div class="row" data-k="n"><button data-v="5">5곳</button><button data-v="12">12곳</button><button data-v="22">22곳</button></div></fieldset>
 <fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
-</section></main>
-<script src="/wrapped/record.js?v=6"></script>
-<script src="/lib/earcut.js"></script>
-<script src="summit-lab.js?v=1"></script><script src="range3d.js?v=5"></script>
+<p id="msg" role="status" style="margin-top:16px"></p></section></main>
+<script src="/beta/wrapped/record.js?v=6"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/summit.js?v=23"></script>
 <script>
 (function(){
-var L=RMW_LAB,cv=document.getElementById('cv'),c=cv.getContext('2d'),ST={style:'engrave',tone:'black',fmt:'feed'},U={d:1,dl:'KM',e:1,el:'M'},R=null,G=null,runs=null,gl=document.createElement('canvas'),t=0,on=true,last=0,msg='',lite=Math.min(screen.width,screen.height)<700,Q=lite?0.8:1,n0=0,slow=0;
-var DESC={section:'산을 앞뒤로 얇게 썬 단면선. 산의 굴곡이 가장 잘 읽힙니다.',engrave:'빛을 받는 쪽은 굵게, 그늘은 가늘게. 동판화처럼 덩어리가 보입니다.',contour:'같은 높이를 잇는 등고선. 지도 느낌이 가장 강합니다.',ridge:'능선과 계곡을 따라 그린 펜 선. 여백이 가장 많습니다.'};
-var KO='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif';
+var A=RMW_SUMMIT,$=function(i){return document.getElementById(i)},ST={view:'ridge,ink',tone:'white',n:'12',fmt:'feed'},U={d:1,dl:'KM',e:1,el:'M'},S={},t=0,on=true,last=0,ready=false,T=20,NAME={ridge:'RIDGE',ink:'수묵 (INK)',engrave:'ENGRAVE'},cvs=[];
+function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.some(function(d){return d[0]===f[0]})}),L=n==='5'?[0,1,3,9,11].map(function(i){return D[i]}):n==='12'?D:D.slice(0,8).concat(F,D.slice(8));return L}
 function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
-function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});document.getElementById('desc').textContent=DESC[ST.style];document.getElementById('film').className='film'+(ST.fmt==='feed'?'':' tall')}
-function paint(o){o=o||{};var v=V(),W=v.w,H=v.h,k=1080/540,reel=v.x>0,tall=H>800,B=H-(tall?146:68)-(reel?107:0),x={tone:ST.tone,year:2026,month:null,runs:runs||[],u:U,lang:'ko',reel:reel,style:'range',lay:'grid'};if(cv.height!==H*k){cv.width=1080;cv.height=H*k}
- c.setTransform(k,0,0,k,0,0);c.globalAlpha=1;if(!R){c.setTransform(k,0,0,k,-v.x*k,-v.y*k);L.wait(c,v,{tone:ST.tone,year:2026,month:null,u:U,msg:msg});return}
- var px=o.hq?1080:Math.round(540*Q)*2,r=R.draw(t,{w:px,h:Math.round(px*H/W),tone:ST.tone,style:ST.style,cy:reel?0.24:tall?0.14:0.17,yb:1-2*(B-128)/H,yt:reel?0.6:0.72});
- c.fillStyle=L.BGH[ST.tone];c.fillRect(0,0,W,H);c.drawImage(gl,0,0,W,H);var fg=ST.tone==='white'?'#111':'#fff',yh=B-190;
- if(r.hero>0){var g=c.createLinearGradient(0,yh-120,0,yh-6);g.addColorStop(0,L.BGH[ST.tone]+'00');g.addColorStop(1,L.BGH[ST.tone]);c.globalAlpha=r.hero;c.fillStyle=g;c.fillRect(0,yh-120,W,H);c.globalAlpha=1}
- c.save();if(reel){var g2=c.createLinearGradient(0,B-198,0,B-70);g2.addColorStop(0,L.BGH[ST.tone]+'00');g2.addColorStop(1,L.BGH[ST.tone]);c.fillStyle=g2;c.fillRect(0,B-198,W,H);c.translate(4,0)}L.words(c,{G:G,all:G.all||G.length,n:G.length,fin:R.OS},{at:[],S:0,two:null,hero:r.hero>0?{g:R.hero,y:yh-30,a:r.hero}:null},t,reel?493:W,H,x);c.restore();
- r.labels.forEach(function(q){var X=q.x*W,Y=q.y*H,s=Math.max(13,Math.min(24,42/q.d)),a=q.a*(1-r.hero);var m=34+s*.6,tx;a*=Math.max(0,Math.min(1,(X+10)/24,(W+10-X)/24));if(r.pull||Y<60||Y>B-150||a<=0)return;c.font='700 '+s+'px '+KO;m=30+c.measureText(q.g.show||q.g.name).width/2;tx=Math.min(W-m,Math.max(m,X));c.globalAlpha=a;c.fillStyle=fg;if(X>4&&X<W-4)c.fillRect(X-.5,Y-s*1.35,1,s*1.1);c.textAlign='center';c.font='700 '+s+'px '+KO;c.fillText(q.g.show||q.g.name,tx,Y-s*2.35);c.font='700 '+Math.max(10,s*.56)+'px "Space Mono",monospace';c.fillText(q.g.ele.toLocaleString('en-US')+'M',tx,Y-s*1.6)});c.globalAlpha=1;
-var hl=L.BGH[ST.tone];function ft(s,x,y){c.strokeStyle=hl;c.lineWidth=3.5;c.lineJoin='round';c.strokeText(s,x,y);c.fillText(s,x,y)}
- if(r.pull){ /* 전체 장면: 이름은 양옆 여백에 정리하고 가는 선으로 봉우리에 이음 */
-  var W1=reel?465:W-32,X0=reel?40:32,sd=[[],[]];r.labels.slice().sort(function(a,b){return b.g.ele-a.g.ele}).forEach(function(q){if(q.g===R.hero){var X=q.x*W,Y=q.y*H;c.globalAlpha=q.a;c.fillStyle=fg;c.textAlign='center';c.fillRect(X-.5,Y-22,1,17);c.font='700 17px '+KO;ft(q.g.show||q.g.name,X,Y-41);c.font='700 11px "Space Mono",monospace';ft(q.g.ele.toLocaleString('en-US')+'M',X,Y-27);return}var k=q.g.x<0?0:1;if(sd[k].length<11)sd[k].push(q)});
-  sd.forEach(function(L2,k){L2.sort(function(a,b){return a.y-b.y});var gap=Math.min(34,(B-150-90)/Math.max(1,L2.length)),y=L2.map(function(q){return q.y*H});for(var n=0;n<30;n++)for(var i=1;i<y.length;i++){var o=gap-(y[i]-y[i-1]);if(o>0){y[i]+=o/2;y[i-1]-=o/2}}
-   L2.forEach(function(q,i){var a=Math.max(0,Math.min(1,q.a*2.2-i*.12)),nm=q.g.show||q.g.name,x=k?W1:X0;if(a<=0)return;c.globalAlpha=a;c.fillStyle=fg;c.textAlign=k?'right':'left';c.font='700 13px '+KO;var w=c.measureText(nm).width;ft(nm,x,y[i]);c.font='700 9.5px "Space Mono",monospace';ft(q.g.ele.toLocaleString('en-US')+'M',x,y[i]+12);var x1=k?x-w-8:x+w+8,X=q.x*W,Y=q.y*H;c.globalAlpha=a*.6;c.strokeStyle=fg;c.lineWidth=.8;c.beginPath();c.moveTo(x1,y[i]-4.5);c.lineTo(X+(k?14:-14)*1,y[i]-4.5);c.lineTo(X,Y);c.stroke();c.globalAlpha=a;c.beginPath();c.arc(X,Y,1.8,0,7);c.fill()})});c.globalAlpha=1}
-return r}
-window.LAB={seek:function(s){t=s<0?R.T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark()},get R(){return R},cv:cv};
-function tick(now){var d=Math.min(60,now-last);last=now;if(R&&on){t+=d/1000;if(t>R.T)t=0;document.getElementById('seek').value=t/R.T*1000;n0++;if(d>24)slow++;if(n0>=30){if(slow>14&&Q>.5)Q=Math.max(.5,Q-.15);n0=slow=0}}if(on||!R)paint();requestAnimationFrame(tick)}
-document.querySelectorAll('[data-k]').forEach(function(r){r.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ST[r.dataset.k]=b.dataset.v;mark();paint()})});
-document.getElementById('play').onclick=function(){on=!on;this.textContent=on?'멈춤':'재생'};
-document.getElementById('seek').oninput=function(){if(!R)return;on=false;document.getElementById('play').textContent='재생';t=this.value/1000*R.T;paint()};
-mark();requestAnimationFrame(tick);
-runs=L.sample({year:2026,month:null,u:U});
-Promise.race([Promise.all([RMW_REC.ready].concat(['400 40px RCSerif','400 40px RCSerifI','700 20px "Space Mono"'].map(function(f){return document.fonts.load(f,"Peaks")}),document.fonts.load('700 20px "Pretendard Variable"',"관악산북한청계도봉수락인왕아차남태백설지리한라"))),new Promise(function(k){setTimeout(k,3000)})]).catch(function(){}).then(function(){return L.load(runs,{small:lite,say:function(){}})}).then(function(g){G=g;return new Promise(function(k){setTimeout(k,30)}).then(function(){R=RM_R3(gl,G,{lite:lite});if(!R)throw new Error('webgl');G.forEach(function(g){g.t-=0.45});t=0})}).catch(function(e){console.warn(e);msg=/webgl/.test(e&&e.message)?'3D is not supported on this browser ('+(G?G.length:0)+' peaks loaded)':'Terrain unavailable: '+(e&&e.message)});
+function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});
+ var L=ST.view.split(','),f=$('films'),h=ST.fmt==='feed'?4/3:16/9;f.className='films'+(L.length>1?' two':'');f.style.maxWidth='min(100%,'+Math.round(80/h*L.length)+'vh)';f.innerHTML='';cvs=L.map(function(st){var g=document.createElement('figure'),c=document.createElement('canvas');c.width=L.length>1?720:1080;c.height=Math.round(c.width*V().h/540);c.st=st;g.append(c);var n=document.createElement('figcaption');n.textContent=NAME[st];g.append(n);f.append(g);return c})}
+function paint(hq){var v=V();cvs.forEach(function(cv){var c=cv.getContext('2d'),k=cv.width/540;c.setTransform(k,0,0,k,-v.x*k,-v.y*k);if(ready)S[ST.n].draw(c,t*1000,v,{tone:ST.tone,style:cv.st,lang:'ko',lay:'grid',hq:hq});else A.wait(c,v,{tone:ST.tone,u:U,year:2026,month:null})})}
+function load(){var n=ST.n,s=S[n]||(S[n]=A.make([],{u:U,year:2026,month:null,demo:true,list:list(n)}));ready=false;$('msg').textContent='실제 지형을 받는 중입니다.';
+ new Promise(function(ok){if(s.state==='ok')ok('ok');else{s.first='ridge';s.load(function(){},ok)}}).then(function(r){if(r!=='ok')throw new Error(r);return s.prep('ridge')}).then(function(){if(ST.n!==n)return;T=s.len('ridge')/1000;ready=true;t=0;$('msg').textContent='영상 길이 '+Math.round(T)+'초'}).catch(function(e){$('msg').textContent='불러오지 못했습니다. ('+(e&&e.message)+')'})}
+window.LAB={seek:function(s){t=s<0?T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark()},get ok(){return ready},get T(){return T},get cvs(){return cvs},S:S};
+function tick(now){var d=Math.min(80,now-last);last=now;if(ready&&on){t+=d/1000;if(t>T)t=0;$('seek').value=t/T*1000}if(on||!ready)paint();requestAnimationFrame(tick)}
+document.querySelectorAll('[data-k]').forEach(function(r){r.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=r.dataset.k,o=ST[k];ST[k]=b.dataset.v;mark();if(k==='n'&&o!==b.dataset.v)load();paint()})});
+$('play').onclick=function(){on=!on;this.textContent=on?'멈춤':'재생'};$('seek').oninput=function(){if(!ready)return;on=false;$('play').textContent='재생';t=this.value/1000*T;paint()};
+mark();requestAnimationFrame(tick);RMW_REC.ready.then(load,load);
 })();
 </script></body></html>
