@@ -1,20 +1,20 @@
-// 스트라바 하루 한도 공지: 화면 맨 위(로고보다 위)에 띄움. 한도가 풀리는 때(매일 오전 9시)가 지나면 저절로 사라짐
-//  - 모두에게 띄우기: 아래 LIMIT_UNTIL에 풀리는 시각을 적음 (한국 시간 +09:00). 끄려면 빈 칸 ''
-//  - 하루 한도 오류를 직접 만난 사람에게는 날짜와 상관없이 자동으로 뜸
-var LIMIT_UNTIL = '2026-12-28T09:00:00+09:00';
-function nextReset() { var d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); }
-window.RM_STRAVA_LIMIT = function (until) {
-  var left = until - Date.now(), wrap = document.querySelector('.wrap'); if (!(left > 0) || !wrap || document.getElementById('limitTop')) return;
-  var b = document.createElement('div'); b.id = 'limitTop'; b.setAttribute('role', 'status'); b.setAttribute('translate', 'no');
-  b.style.cssText = 'margin:0 0 14px;padding:14px;background:#111;color:#EFEBE3;border-left:6px solid #FC4C02;word-break:keep-all';
-  [['ko', '오늘 스트라바 이용 한도를 다 썼어요. 매일 오전 9시(한국 시간)에 다시 열려요.', '700 15px/1.45', '#EFEBE3', '0'], ['en', 'Today\'s Strava limit is used up. It resets at 00:00 UTC (9:00 AM KST).', '500 12px/1.45', '#BDB8AE', '5px']].forEach(function (t) {
-    var p = document.createElement('p'); p.lang = t[0]; p.textContent = t[1]; p.style.cssText = 'margin:' + t[4] + ' 0 0;color:' + t[3] + ';font:' + t[2] + ' RMInter,-apple-system,sans-serif'; b.appendChild(p);
+// 스트라바 한도 공지: 화면 맨 위(로고보다 위)에 굵은 빨간 상자로 띄우고, 풀리는 때가 지나면 저절로 사라짐 (제이에스 12-31)
+//  - 자동: 화면을 열 때 서버에 지금 한도에 걸렸는지 물어봐서, 걸려 있으면 모두에게 뜸
+//  - 직접 띄우기: 아래 LIMIT_UNTIL에 풀리는 시각을 적음 (한국 시간 +09:00, 예: '2027-01-01T09:00:00+09:00'). 끄려면 빈 칸 ''
+var LIMIT_UNTIL = '';
+function nextReset(kind) { var step = kind === 'short' ? 9e5 : 864e5; return (Math.floor(Date.now() / step) + 1) * step + 5000; } // 하루 한도는 UTC 자정, 짧은 한도는 매시 0·15·30·45분
+window.RM_STRAVA_LIMIT = function (until, kind) { // kind: 'daily' 하루 한도 | 'short' 15분 한도
+  var left = until - Date.now(), wrap = document.querySelector('.wrap'), was = document.getElementById('limitTop'); if (!(left > 0) || !wrap) return; if (was) was.remove();
+  function at(l) { return new Date(until).toLocaleTimeString(l, { hour: 'numeric', minute: '2-digit' }); }
+  var short = kind === 'short', b = document.createElement('div'); b.id = 'limitTop'; b.setAttribute('role', 'alert'); b.setAttribute('translate', 'no');
+  b.style.cssText = 'margin:0 0 16px;padding:16px;background:#D90416;color:#fff;word-break:keep-all';
+  [['ko', short ? '지금 스트라바 이용 한도에 도달했어요. ' + at('ko-KR') + '에 다시 열려요.' : '오늘 스트라바 이용 한도를 다 썼어요. 매일 오전 9시(한국 시간)에 다시 열려요.', '800 18px/1.4', '0'], ['en', short ? 'Strava limit reached. It reopens at ' + at('en-US') + '.' : 'Today\'s Strava limit is used up. It resets at 00:00 UTC (9:00 AM KST).', '700 14px/1.45', '6px'], ['ko', '가민·코로스는 그대로 쓸 수 있어요. / Garmin and COROS still work.', '500 13px/1.45', '6px']].forEach(function (t) {
+    var p = document.createElement('p'); p.lang = t[0]; p.textContent = t[1]; p.style.cssText = 'margin:' + t[3] + ' 0 0;color:#fff;font:' + t[2] + ' RMInter,-apple-system,"Apple SD Gothic Neo",sans-serif'; b.appendChild(p);
   });
-  wrap.insertBefore(b, wrap.firstChild);
-  var old = document.querySelector('.notice'), was = old && old.hidden; if (old) old.hidden = true; // 접속 안내 배너와 겹치지 않게
-  setTimeout(function () { b.remove(); if (old) old.hidden = was; }, Math.min(left, 2e9));
+  wrap.insertBefore(b, wrap.firstChild); setTimeout(function () { b.remove(); }, Math.min(left, 2e9));
 };
-if (LIMIT_UNTIL) window.RM_STRAVA_LIMIT(Date.parse(LIMIT_UNTIL));
+if (LIMIT_UNTIL) window.RM_STRAVA_LIMIT(Date.parse(LIMIT_UNTIL), 'daily');
+if (!/^(localhost|127\.)/.test(location.hostname) || window.RM_LIMIT_URL) fetch(window.RM_LIMIT_URL || 'https://runimate-production.up.railway.app/api/strava/limit').then(function (r) { return r.json(); }).then(function (j) { if (j && j.limit) window.RM_STRAVA_LIMIT(j.limit.until * 1000, j.limit.kind); }).catch(function () {}); // 물어보지 못해도 화면은 그대로
 
 /* 기록 불러오기 로그인 화면 — 스트라바·가민·코로스가 같은 모양과 순서를 씀 (메인 앱과 런말정산 공용)
    로그인 칸/연결 버튼 → (가민 2단계 인증이면 인증번호) → "○○ 로그인 완료" 표시 + 다시 불러오기 + 다른 계정으로 로그인
@@ -136,8 +136,8 @@ window.RM_STRAVA = function (opt) {
     } catch (e) {
       console.error(e);
       // 스트라바가 앱 전체에 거는 호출 한도(429). 재시도할수록 한도를 더 쓰므로 기다리라고 안내
-      if (/429 daily/.test(String(e && e.message))) { window.RM_STRAVA_LIMIT(nextReset()); opt.err('오늘 스트라바 이용 한도를 다 썼어요. 매일 오전 9시(한국 시간)에 다시 열려요. / Today\'s Strava limit is used up. It resets at 00:00 UTC (9:00 AM KST).'); }
-      else if (/\b429\b/.test(String(e && e.message))) opt.err('지금 이용자가 많아 스트라바 호출 한도에 도달했어요. 15분쯤 뒤에 다시 시도해주세요. / Strava request limit reached due to high traffic. Please try again in about 15 minutes.');
+      if (/429 daily/.test(String(e && e.message))) { window.RM_STRAVA_LIMIT(nextReset(), 'daily'); opt.err('오늘 스트라바 이용 한도를 다 썼어요. 매일 오전 9시(한국 시간)에 다시 열려요. / Today\'s Strava limit is used up. It resets at 00:00 UTC (9:00 AM KST).'); }
+      else if (/\b429\b/.test(String(e && e.message))) { window.RM_STRAVA_LIMIT(nextReset('short'), 'short'); opt.err('지금 이용자가 많아 스트라바 호출 한도에 도달했어요. 15분쯤 뒤에 다시 시도해주세요. / Strava request limit reached due to high traffic. Please try again in about 15 minutes.'); }
       else opt.err(t('스트라바 기록을 불러오지 못했어요. 다시 연결해주세요.', 'Could not load Strava activities. Please reconnect.'));
     }
     finally { opt.busy(btn, false); }
