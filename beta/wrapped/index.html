@@ -175,6 +175,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .photoRow .btn{flex:1}
 .photoRow #photoThumb img,.photoRow #photoThumb video{width:46px;height:46px;object-fit:cover;border:var(--bw) solid var(--line);display:block}
 </style>
+<style>.seg.s6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.s6 button:nth-child(4){border-left:0}.seg.s6 button:nth-child(n+4){border-top:1px solid #111}</style>
 </head>
 <body>
 <div class="wrap">
@@ -334,11 +335,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <p class="small" id="atlasNote" style="margin:6px 0 0"></p>
       </div>
       <div class="hidden" id="peakOpt" style="margin-top:14px">
-        <div class="seg" role="group" aria-label="스타일" style="margin:0 0 6px">
+        <div class="seg s6" role="group" aria-label="스타일" style="margin:0 0 6px">
           <button type="button" data-peak="diorama" aria-pressed="true">DIORAMA</button>
           <button type="button" data-peak="block" aria-pressed="false">BLOCK</button>
           <button type="button" data-peak="globe" aria-pressed="false">GLOBE</button>
           <button type="button" data-peak="range" aria-pressed="false">RANGE</button>
+          <button type="button" data-peak="engrave" aria-pressed="false">ENGRAVE</button>
+          <button type="button" data-peak="ridge" aria-pressed="false">RIDGE</button>
         </div>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
@@ -398,7 +401,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=19"></script><!-- PEAKS (다녀온 산) -->
+<script src="summit.js?v=22"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1494,7 +1497,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       : state.demo ? K('예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.', 'Sample mountains. Load your activities to see your own.')
       : K('트레일러닝·하이킹 코스가 지나간 산 ' + i.all + '곳을 모았어요.', 'Your trail runs and hikes reached ' + i.all + ' mountains.');
   }
-  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') SUM.S.prep(PEAKST).then(function () { play(s); drawThumbs(); }); }); });
+  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') SUM.S.prep(PEAKST).then(function () { s.ms = SUM.S.len(PEAKST); lenNote(s.ms / 1000); play(s); drawThumbs(); }); }); });
   function lenNote(s) { s = Math.round(s * 2) / 2; $('lenNote').textContent = K('영상은 ' + s + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + s + ' seconds. On iPhone, open this page in Safari to save straight to Photos.'); }
   function tplUI(tpl, plan) {
     var rep = tpl === 'report', box = $('tplChips');

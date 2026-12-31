@@ -223,6 +223,7 @@ body.feLock .overlay{z-index:950}
 .feHist{display:flex;position:absolute;left:52px;top:0;height:44px;align-items:center}
 .feTop{position:relative}.feHist .feX:disabled{opacity:.25}
 </style>
+<style>.seg.s6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.s6 button:nth-child(4){border-left:0}.seg.s6 button:nth-child(n+4){border-top:1px solid #111}</style>
 </head>
 <body>
 <div class="wrap">
@@ -443,11 +444,13 @@ body.feLock .overlay{z-index:950}
       </div>
       <div id="mPkWrap" class="hidden" style="margin-bottom:14px">
         <h3>산 스타일</h3>
-        <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
+        <div class="seg s6" style="margin:0" role="group" aria-label="산 스타일">
           <button type="button" data-mpeak="diorama" aria-pressed="true">DIORAMA</button>
           <button type="button" data-mpeak="block" aria-pressed="false">BLOCK</button>
           <button type="button" data-mpeak="globe" aria-pressed="false">GLOBE</button>
           <button type="button" data-mpeak="range" aria-pressed="false">RANGE</button>
+          <button type="button" data-mpeak="engrave" aria-pressed="false">ENGRAVE</button>
+          <button type="button" data-mpeak="ridge" aria-pressed="false">RIDGE</button>
         </div>
         <div id="mLayWrap" style="margin-top:14px">
           <h3>배치</h3>
@@ -651,7 +654,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=31"></script>
+<script src="month.js?v=34"></script>
 <script>
 (function () {
   'use strict';
@@ -2138,7 +2141,7 @@ body.feLock .overlay{z-index:950}
     } }));
   }
   document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
-  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); window.RM_MONTH.peakPrep(st.mPeak).then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', /^(range|engrave|ridge)$/.test(st.mPeak)); window.RM_MONTH.peakPrep(st.mPeak).then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
   document.querySelectorAll('[data-mlay]').forEach(function (b) { b.addEventListener('click', function () { st.mLay = b.dataset.mlay; document.querySelectorAll('[data-mlay]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); peaksSync(); restartAnim(); queueThumbs(); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
