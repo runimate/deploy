@@ -48,7 +48,7 @@ precision highp float;in float S,Z,U,W;uniform float F,al,far;uniform vec3 col;o
     opt = opt || {}; var gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) return null;
     /* ---- 산 배치: 날짜순으로 길 양쪽에 번갈아, 가장 높은 산은 길 끝 정면에 ---- */
     var hero = list.reduce(function (a, b) { return b.ele > a.ele ? b : a; }), G = list.filter(function (g) { return g !== hero; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), N = G.length, DZ = 0.80, z = 1.5;
-    G.forEach(function (g, i) { var r = g.ele <= 500 ? 0 : g.ele < 1000 ? 1 : 2; g.s = [0.80, 1.0, 1.25][r]; g.amp = [0.42, 0.70, 1.05][r] * mix(0.94, 1.08, rnd(i + 5)); g.x = (i % 2 ? 1 : -1) * (0.70 + 0.16 * rnd(i + 2) + (r === 2 ? 0.16 : 0) + (i > N - 3 ? 0.16 : 0)); g.z = z; z += DZ; });
+    G.forEach(function (g, i) { var r = g.ele <= 500 ? 0 : g.ele < 1000 ? 1 : 2; g.s = [0.80, 1.0, 1.25][r]; g.amp = [0.42, 0.70, 1.05][r] * mix(0.94, 1.08, rnd(i + 5)); g.x = (i % 2 ? 1 : -1) * (0.70 + 0.16 * rnd(i + 2) + (r === 2 ? 0.10 : 0) + (i > N - 3 ? 0.06 : 0)); if (r === 2) z += 0.3; g.z = z; z += DZ; });
     hero.s = 1.9; hero.amp = 1.62; hero.z = z + 1.75; (function () { var n = hero.n, b = -1, bx = 0; for (var k = 0; k < hero.grid.length; k++) { var u = (k % (n + 1)) / n * 2 - 1, v = Math.floor(k / (n + 1)) / n * 2 - 1; if (Math.hypot(u, v) < 0.4 && hero.grid[k] > b) { b = hero.grid[k]; bx = u; } } hero.x = -bx * hero.s + 0.0; })(); G.push(hero);
     var Z0 = -1.4, Z1 = hero.z + 1.9, XW = 3.1, C = opt.lite ? 0.022 : 0.0165, nx = Math.round(XW * 2 / C), nz = Math.round((Z1 - Z0) / C), W = nx + 1, H = new Float32Array(W * (nz + 1));
     function path(z) { return 0.13 * Math.sin(z * 1.55 + 0.6) * (1 - sm((z - hero.z + 4) / 2)); }
@@ -103,7 +103,7 @@ precision highp float;in float S,Z,U,W;uniform float F,al,far;uniform vec3 col;o
       gl.bindVertexArray(null);
       function grow(z) { return 1 - Math.pow(1 - cl((F - z) / 1.7), 3); }
       var k = 0, labels = []; G.forEach(function (g, gi) {
-        var g1 = grow(g.top[2]); if (g1 > 0.6) k++; if (g === hero) return; var p = [g.top[0], g.top[1] * g1, g.top[2]], d = g.top[2] - e[2], a = cl((g1 - 0.75) / 0.2) * cl((d - 0.75) / 0.35) * cl((4.4 - d) / 0.6); if (a <= 0) return;
+        var g1 = grow(g.top[2]); if (g1 > 0.6) k++; if (g === hero) return; var p = [g.top[0], g.top[1] * g1, g.top[2]], d = g.top[2] - e[2], a = cl((g1 - 0.5) / 0.25) * cl((d - 0.6) / 0.35) * cl((5 - d) / 0.6); if (a <= 0) return;
         var X = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], Y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13], Wc = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15]; for (var s = 1; s < 26; s++) { var m = s / 26 * 0.97, qx = mix(e[0], p[0], m), qz = mix(e[2], p[2], m); if (hAt(qx, qz) * grow(qz) > mix(e[1], p[1] + 0.03, m)) { a = 0; break; } }
         g.la = g.la == null ? a : g.la + (a - g.la) * 0.25; if (a > 0) labels.push({ g: g, x: (X / Wc * 0.5 + 0.5), y: (0.5 - Y / Wc * 0.5), a: a, d: d });
       });
