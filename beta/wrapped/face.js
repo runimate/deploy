@@ -1,4 +1,4 @@
-/* 내 사진 (제이에스 요청 2026-12-31): PEAKS 3D 산맥(ENGRAVE·RIDGE·INK)에서 동그란 프로필 사진이 핀이 되어 달리고, 가장 높은 산 정상에 올라섬
+/* 내 사진 (제이에스 요청 2026-12-31): SUMMIT(INK·ENGRAVE·RIDGE)에서 동그란 프로필 사진이 핀이 되어 달리고, 가장 높은 산 정상에 올라섬
    - 사진은 이 기기(localStorage)에만 두고 서버로 보내지 않음
    RMW_FACE.ui(상자, 바뀌면 부를 함수) · RMW_FACE.get() → { cv: 정사각 캔버스, pos: 'pin' | 'corner' } 또는 null */
 (function () {

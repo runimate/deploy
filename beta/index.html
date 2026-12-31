@@ -444,9 +444,9 @@ body.feLock .overlay{z-index:950}
       <div id="mSumWrap" class="hidden" style="margin-bottom:14px">
         <h3>산 스타일</h3>
         <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
-          <button type="button" data-msum="engrave" aria-pressed="true">ENGRAVE</button>
+          <button type="button" data-msum="ink" aria-pressed="true">INK</button>
+          <button type="button" data-msum="engrave" aria-pressed="false">ENGRAVE</button>
           <button type="button" data-msum="ridge" aria-pressed="false">RIDGE</button>
-          <button type="button" data-msum="ink" aria-pressed="false">INK</button>
         </div>
         <div id="mFace"></div>
       </div>
@@ -660,7 +660,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=41"></script>
+<script src="month.js?v=42"></script>
 <script>
 (function () {
   'use strict';
@@ -2104,7 +2104,7 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'engrave'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
+  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'ink'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
   function isPk() { return /^m(peaks|summit)$/.test(st.layout); } function toneNow() { return mode === 'monthly' && st.layout === 'msummit' ? TONE3[st.mSum] : st.gTone; }
   function monthOpt(id) { var sm = (id || st.layout) === 'msummit';  return { tone: sm ? TONE3[st.mSum] : st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: sm ? st.mSum : st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
@@ -2522,7 +2522,7 @@ body.feLock .overlay{z-index:950}
     } else {
       c.fillRect(296, 12, 52, 24);                                  // 오른쪽 위 1/N 카운터
       c.fillRect(10, 444, 28, 28);                                  // 왼쪽 아래 태그 아이콘
-      if (LAB) { text(c, '1/N 표시에 가려짐 →', 292, 28, GUIDE_FONT, '#FFFFFF', 'right'); text(c, '← 태그 아이콘에 가려짐', 42, 462, GUIDE_FONT, '#FFFFFF'); }
+      if (LAB) { var GC = isGfx() && !(st.layout === 'board' && st.gPhoto) && toneNow() === 'white' ? '#111111' : '#FFFFFF'; text(c, '1/N 표시에 가려짐 →', 292, 28, GUIDE_FONT, GC, 'right'); text(c, '← 태그 아이콘에 가려짐', 42, 462, GUIDE_FONT, GC); }
       else text(c, '1/N', 312, 28, GUIDE_FONT, '#FFFFFF');
     }
     c.strokeStyle = 'rgba(255,70,70,0.95)'; c.lineWidth = 1; c.setLineDash([4, 3]);

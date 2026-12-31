@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var L = ['pt', 'id', 'th', 'ja', 'zh'], T = {
+    "Couldn't load the terrain. Check your connection and tap this design again.": ["Não foi possível carregar o relevo. Verifique a conexão e toque neste design de novo.", "Medan tidak bisa dimuat. Periksa koneksi, lalu ketuk desain ini lagi.", "โหลดภูมิประเทศไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วแตะดีไซน์นี้อีกครั้ง", "地形を読み込めませんでした。接続を確認して、もう一度このデザインを押してください。", "无法加载地形。请检查网络连接后再次点按此设计。"],
+    "SUMMIT and PEAKS are for trail runs and hikes only.": ["SUMMIT e PEAKS são só para corridas em trilha e caminhadas.", "SUMMIT dan PEAKS hanya untuk lari trail dan hiking.", "SUMMIT และ PEAKS ใช้ได้เฉพาะวิ่งเทรลและเดินเขา", "SUMMITとPEAKSはトレイルランとハイキング専用です。", "SUMMIT 和 PEAKS 仅适用于越野跑和徒步。"],
     // 릴스 가이드 (메인과 같은 문구)
     "↑ Covered by the Reels top menu": ["↑ Coberto pelo menu superior dos Reels", "↑ Tertutup menu atas Reels", "↑ ส่วนที่ถูกเมนูด้านบนของ Reels บัง", "↑ リール上部のメニューに隠れる範囲", "↑ 被 Reels 顶部菜单遮挡的区域"],
     "↓ Covered by profile, caption and audio info": ["↓ Coberto pelo perfil, legenda e áudio", "↓ Tertutup profil, caption, dan info audio", "↓ ส่วนที่ถูกโปรไฟล์ แคปชัน และข้อมูลเสียงบัง", "↓ プロフィール・キャプション・音源情報に隠れる範囲", "↓ 被头像、文案和音乐信息遮挡的区域"],

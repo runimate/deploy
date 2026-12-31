@@ -6,7 +6,7 @@
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
   function load() {
     if (going) return going; var W = HERE + 'wrapped/';
-    going = Promise.all([js(W + 'record.js?v=6').then(function () { return window.RMW_REC.ready; }), js(W + 'routes.js?v=22')]).then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js?v=25'); }), js(W + 'globe.js'), js(W + 'summit.js?v=19').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
+    going = Promise.all([js(W + 'record.js?v=6').then(function () { return window.RMW_REC.ready; }), js(W + 'routes.js?v=22')]).then(function () { return Promise.all([js(W + 'ball3d.js?v=1'), js(W + 'play.js?v=3'), js(W + 'demo.js'), js('/lib/earcut.js').then(function () { return js(W + 'atlas.js?v=25'); }), js(W + 'globe.js'), js(W + 'face.js?v=2'), js(W + 'summit.js?v=29').then(function () { return window.RMW_SUMMIT.pics(); }), js(HERE + 'stickers.js?v=4').then(faces), document.fonts.load('40px RMEX', 'KM0123456789'), document.fonts.load('700 40px RMHelv', 'September0123456789'), document.fonts.load('700 17px "Space Mono"', 'ABC0123').catch(function () {})]); })
       .then(function () { ready = true; }).catch(function (e) { going = null; throw e; });
     return going;
   }
@@ -32,9 +32,9 @@
   function draw(id, c, f, t, M, o) {
     var V = view(f), tone = BG[o.tone] ? o.tone : 'black'; t = Math.max(0, t || 0); // 막 바꾼 순간에는 시간이 0보다 살짝 작을 수 있음
     inV(c, f, V, function () {
-      if (!ready) { if (id === 'mpeaks') { c.fillStyle = BG[tone]; c.fillRect(V.x, V.y, V.w, V.h); } else plain(c, V, tone, M.name, 'LOADING'); return; }
+      if (!ready) { if (/^m(peaks|summit)$/.test(id)) { c.fillStyle = BG[tone]; c.fillRect(V.x, V.y, V.w, V.h); } else plain(c, V, tone, M.name, 'LOADING'); return; }
       if (!M.recs.length) { plain(c, V, tone, M.name, 'NO ACTIVITIES'); return; }
-      if (id === 'mpeaks') { peaksDraw(c, V, t, M, o, tone); return; }
+      if (/^m(peaks|summit)$/.test(id)) { peaksDraw(c, V, t, M, o, tone); return; }
       if (id === 'mearth') { earthDraw(c, V, t, M, o, tone); return; }
       if (id === 'msticker') { stick(c, V, t, M, o, tone); return; }
       var A = get(id, M, o, o.thumb ? 't' : 'v'); A.draw(c, Math.min(1, t / A.ms), V, id === 'mdrop' ? 'drop' : 'sheet', tone);
@@ -63,13 +63,15 @@
   var PKS = { key: '', S: null };
   function peakSet(M, o, make) { var key = keyOf(M, o); if (PKS.key !== key) { if (!make) return null; if (PKS.S) PKS.S.free(); var p = opts(M, o); PKS = { key: key, S: window.RMW_SUMMIT.make(o.demo ? [] : rows(M), { u: p.u, year: p.year, month: p.month, demo: o.demo }) }; } return PKS.S; }
   function look(o, tone) { return { tone: tone, style: o.peak, lay: o.lay, lang: o.lang, hq: o.hq, thumb: o.thumb }; }
-  function peaksDraw(c, V, t, M, o, tone) {
-    var S = peakSet(M, o), ok = S && S.state === 'ok'; if (o.thumb) { if (ok) S.draw(c, 1e9, V, look(o, tone)); else window.RMW_SUMMIT.thumb(c, V, tone); return; }
+  function peaksDraw(c, V, t, M, o, tone) { // PEAKS와 SUMMIT(선으로 그린 3D 산맥)이 같은 산 자료를 나눠 씀
+    var S = peakSet(M, o), ok = S && S.state === 'ok' && !S.need(o.peak), G3 = window.RMW_SUMMIT.TONE3[o.peak]; if (o.thumb) { if (ok) S.draw(c, 1e9, V, look(o, tone)); else if (G3) window.RMW_SUMMIT.thumb3(c, V, o.peak); else window.RMW_SUMMIT.thumb(c, V, tone); return; }
     if (ok) S.draw(c, t, V, look(o, tone)); else { var p = opts(M, o); window.RMW_SUMMIT.wait(c, V, { tone: tone, u: p.u, year: p.year, month: p.month, msg: S && S.state === 'none' ? 'No peaks found' : S && S.state === 'fail' ? 'The terrain did not load' : '' }); }
   }
   function peaks(o) { // o.ui(상태, 길이ms, 정보, 방금 준비됨)
-    if (!ready || !o.M.recs.length) return; var S = peakSet(o.M, o, true); function tell(now) { if (PKS.S === S) o.ui(S.state, S.state === 'ok' ? S.len(o.peak, o.lay) : S.ms, S.info(), now); }
-    if (S.state === 'ok' || S.state === 'wait') { tell(false); return; } S.first = o.peak; S.load(function () {}, function () { tell(true); }); tell(false);
+    if (!ready || !o.M.recs.length) return; var S = peakSet(o.M, o, true); PKS.o = o; // 받는 동안 다른 디자인을 골랐으면 마지막에 고른 쪽에 알림
+    function tell(now) { if (PKS.S !== S) return; var q = PKS.o; q.ui(S.state, S.state === 'ok' ? S.len(q.peak, q.lay) : S.ms, S.info(), now); }
+    function step(now) { if (PKS.S !== S) return; if (S.state === 'ok' && S.need(PKS.o.peak)) { S.prep(PKS.o.peak).then(function () { if (PKS.S === S && S.state === 'ok') tell(true); }); } tell(now && S.state === 'ok'); }
+    if (S.state === 'ok') { step(false); return; } if (S.state === 'wait') { tell(false); return; } S.first = o.peak; S.load(function () {}, function () { step(true); }); tell(false);
   }
   // o: { f, M, mi, demo, tone, box, cv, ui(상태, 길이ms, 앞의 지구본ms, 정보) }
   function earth(o) {
@@ -88,5 +90,5 @@
   function tell(o, landed) { var g = E.film ? window.RMW_GLOBE.LEAD : 0; o.ui(E.state, g + 15000, landed != null ? g + landed * 1000 : 0, E.A.info()); }
   function leave() { if (window.RMW_GLOBE) window.RMW_GLOBE.close(); if (E.state === 'wait') { E.n++; E.state = ''; E.fk = ''; } }
 
-  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, peaks: peaks, peakPrep: function (st) { return PKS.S ? PKS.S.prep(st) : Promise.resolve(); }, leave: leave, busy: function (id) { return id === 'mpeaks' ? !PKS.S || PKS.S.state !== 'ok' : E.state !== 'ok'; }, LEN: { mpeaks: 15000, msticker: 10000, mdrop: 8000, mglyph: 8000, mearth: 19600 } };
+  window.RM_MONTH = { load: load, ok: function () { return ready; }, draw: draw, earth: earth, peaks: peaks, peakPrep: function (st) { return PKS.S ? PKS.S.prep(st) : Promise.resolve(); }, leave: leave, busy: function (id) { return /^m(peaks|summit)$/.test(id) ? !PKS.S || PKS.S.state !== 'ok' : E.state !== 'ok'; }, LEN: { mpeaks: 15000, msummit: 20000, msticker: 10000, mdrop: 8000, mglyph: 8000, mearth: 19600 } };
 })();
