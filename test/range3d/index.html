@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RANGE 3D 시안 | RUNIMATE</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+@font-face{font-family:RMHelv;src:url(/fonts/heros-bold.woff2) format("woff2");font-weight:700}@font-face{font-family:RMEX;src:url(/fonts/EX.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#262626;--ink:#f4f4f0;--mute:#b4b4ae;--line:#4a4a4a;--or:#FC4C02}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",-apple-system,'Apple SD Gothic Neo',sans-serif;word-break:keep-all}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:40px}}
+.film{width:100%;max-width:min(100%,60vh);margin:0 auto}.film.tall{max-width:min(100%,46vh)}.film canvas{display:block;width:100%}
+.bar{display:flex;gap:12px;align-items:center;margin:12px auto 0}.bar input{flex:1;height:44px;accent-color:var(--or)}
+h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}p{margin:0 0 10px;color:var(--mute)}
+fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}#play{min-width:88px}#desc{min-height:3.2em;margin-top:12px}
+</style></head><body><main>
+<section><div class="film" id="film"><canvas id="cv" width="1080" height="1440"></canvas></div>
+<div class="bar"><button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div></section>
+<section><h1>RANGE 3D 시안</h1><p>다녀온 산을 실제 지형으로 만들어 한 산맥으로 잇고, 그 사이를 날아갑니다. 예시 산 12곳입니다.</p>
+<fieldset><legend>선 방식</legend><div class="row" data-k="style"><button data-v="section">SECTION</button><button data-v="engrave">ENGRAVE</button><button data-v="contour">CONTOUR</button><button data-v="ridge">RIDGE</button></div><p id="desc"></p></fieldset>
+<fieldset><legend>배경</legend><div class="row" data-k="tone"><button data-v="black">블랙</button><button data-v="gray">그레이</button><button data-v="white">화이트</button></div></fieldset>
+<fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
+</section></main>
+<script src="/wrapped/record.js?v=6"></script>
+<script src="/lib/earcut.js"></script>
+<script src="summit-lab.js?v=1"></script><script src="range3d.js?v=1"></script>
+<script>
+(function(){
+var L=RMW_LAB,cv=document.getElementById('cv'),c=cv.getContext('2d'),ST={style:'section',tone:'black',fmt:'feed'},U={d:1,dl:'KM',e:1,el:'M'},R=null,G=null,runs=null,gl=document.createElement('canvas'),t=0,on=true,last=0,msg='',lite=Math.min(screen.width,screen.height)<700,Q=lite?0.8:1,n0=0,slow=0;
+var DESC={section:'산을 앞뒤로 얇게 썬 단면선. 산의 굴곡이 가장 잘 읽힙니다.',engrave:'빛을 받는 쪽은 굵게, 그늘은 가늘게. 동판화처럼 덩어리가 보입니다.',contour:'같은 높이를 잇는 등고선. 지도 느낌이 가장 강합니다.',ridge:'능선과 계곡을 따라 그린 펜 선. 여백이 가장 많습니다.'};
+var KO='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif';
+function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
+function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});document.getElementById('desc').textContent=DESC[ST.style];document.getElementById('film').className='film'+(ST.fmt==='feed'?'':' tall')}
+function paint(o){o=o||{};var v=V(),W=v.w,H=v.h,k=1080/540,reel=v.x>0,tall=H>800,B=H-(tall?146:68)-(reel?107:0),x={tone:ST.tone,year:2026,month:null,runs:runs||[],u:U,lang:'ko',reel:reel,style:'range',lay:'grid'};if(cv.height!==H*k){cv.width=1080;cv.height=H*k}
+ c.setTransform(k,0,0,k,0,0);c.globalAlpha=1;if(!R){c.setTransform(k,0,0,k,-v.x*k,-v.y*k);L.wait(c,v,{tone:ST.tone,year:2026,month:null,u:U,msg:msg});return}
+ var px=o.hq?1080:Math.round(540*Q)*2,r=R.draw(t,{w:px,h:Math.round(px*H/W),tone:ST.tone,style:ST.style,cy:reel?0.24:tall?0.14:0.17});
+ c.fillStyle=L.BGH[ST.tone];c.fillRect(0,0,W,H);c.drawImage(gl,0,0,W,H);var fg=ST.tone==='white'?'#111':'#fff',yh=B-190;
+ r.labels.forEach(function(q){var X=q.x*W,Y=q.y*H,s=Math.max(13,Math.min(24,42/q.d)),a=q.a*(1-r.hero);if(X<34||X>W-34||Y<70||Y>B-150||a<=0)return;c.globalAlpha=a;c.fillStyle=fg;c.fillRect(X-.5,Y-s*1.35,1,s*1.1);c.textAlign='center';c.font='700 '+s+'px '+KO;c.fillText(q.g.show||q.g.name,X,Y-s*2.35);c.font='700 '+Math.max(10,s*.56)+'px "Space Mono",monospace';c.fillText(q.g.ele.toLocaleString('en-US')+'M',X,Y-s*1.6)});c.globalAlpha=1;
+ if(r.hero>0){var g=c.createLinearGradient(0,yh-120,0,yh-6);g.addColorStop(0,L.BGH[ST.tone]+'00');g.addColorStop(1,L.BGH[ST.tone]);c.globalAlpha=r.hero;c.fillStyle=g;c.fillRect(0,yh-120,W,H);c.globalAlpha=1}
+ c.save();if(reel){var g2=c.createLinearGradient(0,B-198,0,B-70);g2.addColorStop(0,L.BGH[ST.tone]+'00');g2.addColorStop(1,L.BGH[ST.tone]);c.fillStyle=g2;c.fillRect(0,B-198,W,H);c.translate(4,0)}L.words(c,{G:G,all:G.all||G.length,n:G.length,fin:R.TR-0.4},{at:[],S:0,two:null,hero:r.hero>0?{g:R.hero,y:yh-30,a:r.hero}:null},t,reel?493:W,H,x);c.restore();return r}
+window.LAB={seek:function(s){t=s<0?R.T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark()},get R(){return R},cv:cv};
+function tick(now){var d=Math.min(60,now-last);last=now;if(R&&on){t+=d/1000;if(t>R.T)t=0;document.getElementById('seek').value=t/R.T*1000;n0++;if(d>24)slow++;if(n0>=30){if(slow>14&&Q>.5)Q=Math.max(.5,Q-.15);n0=slow=0}}if(on||!R)paint();requestAnimationFrame(tick)}
+document.querySelectorAll('[data-k]').forEach(function(r){r.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ST[r.dataset.k]=b.dataset.v;mark();paint()})});
+document.getElementById('play').onclick=function(){on=!on;this.textContent=on?'멈춤':'재생'};
+document.getElementById('seek').oninput=function(){if(!R)return;on=false;document.getElementById('play').textContent='재생';t=this.value/1000*R.T;paint()};
+mark();requestAnimationFrame(tick);
+runs=L.sample({year:2026,month:null,u:U});
+Promise.race([Promise.all([RMW_REC.ready].concat(['400 40px RCSerif','400 40px RCSerifI','700 20px "Space Mono"'].map(function(f){return document.fonts.load(f,"Peaks")}),document.fonts.load('700 20px "Pretendard Variable"',"관악산북한청계도봉수락인왕아차남태백설지리한라"))),new Promise(function(k){setTimeout(k,3000)})]).catch(function(){}).then(function(){return L.load(runs,{small:lite,say:function(){}})}).then(function(g){G=g;return new Promise(function(k){setTimeout(k,30)}).then(function(){R=RM_R3(gl,G,{lite:lite});if(!R)throw new Error('webgl');G.forEach(function(g){g.t-=0.45});t=0})}).catch(function(e){console.warn(e);msg='Terrain unavailable'});
+})();
+</script></body></html>
