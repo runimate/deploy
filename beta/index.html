@@ -223,7 +223,6 @@ body.feLock .overlay{z-index:950}
 .feHist{display:flex;position:absolute;left:52px;top:0;height:44px;align-items:center}
 .feTop{position:relative}.feHist .feX:disabled{opacity:.25}
 </style>
-<style>.seg.s6{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.seg.s6 button:nth-child(5){border-left:0}.seg.s6 button:nth-child(n+5){border-top:1px solid #111}.seg.s6 button:nth-child(4){border-bottom:0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -442,18 +441,23 @@ body.feLock .overlay{z-index:950}
         <h3>스티커 배치</h3>
         <button type="button" class="btn" id="mShuffle" style="width:100%">다르게 섞기</button>
       </div>
+      <div id="mSumWrap" class="hidden" style="margin-bottom:14px">
+        <h3>산 스타일</h3>
+        <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
+          <button type="button" data-msum="engrave" aria-pressed="true">ENGRAVE</button>
+          <button type="button" data-msum="ridge" aria-pressed="false">RIDGE</button>
+          <button type="button" data-msum="ink" aria-pressed="false">INK</button>
+        </div>
+        <div id="mFace"></div>
+      </div>
       <div id="mPkWrap" class="hidden" style="margin-bottom:14px">
         <h3>산 스타일</h3>
-        <div class="seg s6" style="margin:0" role="group" aria-label="산 스타일">
+        <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
           <button type="button" data-mpeak="diorama" aria-pressed="true">DIORAMA</button>
           <button type="button" data-mpeak="block" aria-pressed="false">BLOCK</button>
           <button type="button" data-mpeak="globe" aria-pressed="false">GLOBE</button>
           <button type="button" data-mpeak="range" aria-pressed="false">RANGE</button>
-          <button type="button" data-mpeak="engrave" aria-pressed="false">ENGRAVE</button>
-          <button type="button" data-mpeak="ridge" aria-pressed="false">RIDGE</button>
-          <button type="button" data-mpeak="ink" aria-pressed="false">INK</button>
         </div>
-        <div id="mFace" class="hidden"></div>
         <div id="mLayWrap" style="margin-top:14px">
           <h3>배치</h3>
           <div class="seg" style="margin:0" role="group" aria-label="배치">
@@ -656,7 +660,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=39"></script>
+<script src="month.js?v=40"></script>
 <script>
 (function () {
   'use strict';
@@ -711,7 +715,7 @@ body.feLock .overlay{z-index:950}
     { id: 'acg3', name: 'ACG GRID', acg: true }
   ];
   // 사진 없이 기록만으로 완성되는 디자인 (LAYOUTS의 gfx: true)
-  function isMGfx() { return mode === 'monthly' && /^m(sticker|drop|glyph|earth|peaks)$/.test(st.layout); } // 월말 결산 (month.js)
+  function isMGfx() { return mode === 'monthly' && /^m(sticker|drop|glyph|earth|peaks|summit)$/.test(st.layout); } // 월말 결산 (month.js)
   function isGfx() { return isMGfx() || mode !== 'monthly' && (st.layout === 'board' || st.layout === 'kaleido'); }
   function takesPhoto() { return !isGfx() || st.layout === 'board'; }                       // 사진을 넣을 수 있는 디자인
   function usesMedia() { return !isGfx() || (st.layout === 'board' && !!media && st.gPhoto); } // 지금 사진·영상을 쓰는 중
@@ -2085,6 +2089,7 @@ body.feLock .overlay{z-index:950}
   }
 
   var MLAYOUTS = [ // 순서: 제이에스 결정 (새 디자인 NEW 네 가지를 맨 앞에, 그다음 RECEIPT, CALENDAR). PEAKS가 맨 앞, 처음 들어오면 기본 선택은 STICKER
+    { id: 'msummit', name: 'SUMMIT', gfx: true, tag: 'NEW', trail: true }, // 다녀온 산을 실제 지형의 산맥으로 이어 날아감. 내 사진 핀
     { id: 'mpeaks', name: 'PEAKS', gfx: true, tag: 'NEW', trail: true }, // 다녀온 산 모으기. 트레일러닝·하이킹 전용
     { id: 'msticker', name: 'STICKER', gfx: true, tag: 'NEW' },
     { id: 'mearth', name: 'EARTH', gfx: true, tag: 'NEW', map: true },
@@ -2099,7 +2104,9 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  function monthOpt() { return { tone: st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
+  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'engrave'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
+  function isPk() { return /^m(peaks|summit)$/.test(st.layout); } function toneNow() { return mode === 'monthly' && st.layout === 'msummit' ? TONE3[st.mSum] : st.gTone; }
+  function monthOpt(id) { var sm = (id || st.layout) === 'msummit';  return { tone: sm ? TONE3[st.mSum] : st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: sm ? st.mSum : st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
   st.mPeak = 'diorama'; st.mLay = 'grid'; st.mColor = '#FC4C02'; st.mSeed = 1 + Math.floor(Math.random() * 900); var mPhoto = null, mRain = {}, mRainAsked = {};
   function mPhotoUI() { $('mPhotoX').classList.toggle('hidden', !mPhoto); $('mPhotoLbl').textContent = mPhoto ? '사진 바꾸기' : '사진 넣기'; }
@@ -2125,25 +2132,27 @@ body.feLock .overlay{z-index:950}
       }).catch(function () { delete mRainAsked[id]; });
     });
   }
-  ['msticker', 'mdrop', 'mglyph', 'mearth', 'mpeaks'].forEach(function (id) {
-    Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(), { thumb: c !== ctx, key: wxKey })); } };
+  ['msticker', 'mdrop', 'mglyph', 'mearth', 'mpeaks', 'msummit'].forEach(function (id) {
+    Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(id), { thumb: c !== ctx, key: wxKey })); } };
   });
   function monthLoad() {
     window.RM_MONTH.load().then(function () { if (mode === 'monthly') { earthSync(); restartAnim(); } }).catch(function (e) { console.warn('month', e); if (isMGfx()) showErr('월말 결산 디자인을 불러오지 못했어요. 인터넷 연결을 확인하고 MONTHLY를 다시 눌러주세요.'); });
   }
-  function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || ((st.layout === 'mearth' || st.layout === 'mpeaks') && window.RM_MONTH.busy(st.layout))); $('btnVideo').disabled = $('btnImage').disabled = w; }
+  function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || ((st.layout === 'mearth' || isPk()) && window.RM_MONTH.busy(st.layout))); $('btnVideo').disabled = $('btnImage').disabled = w; }
   // PEAKS: 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생하고 저장 버튼을 켬
   function peaksSync() {
-    if (mode !== 'monthly' || st.layout !== 'mpeaks' || !window.RM_MONTH.ok()) return;
+    if (mode !== 'monthly' || !isPk() || !window.RM_MONTH.ok()) return;
     window.RM_MONTH.peaks(Object.assign(monthOpt(), { M: monthAgg(monthTypes(), 1), ui: function (state, ms, info, now) {
-      if (st.layout !== 'mpeaks' || mode !== 'monthly') return; saveLock();
-      $('kindNote').textContent = state === 'fail' ? '지형을 불러오지 못했어요. 인터넷 연결을 확인하고 PEAKS를 다시 눌러주세요.' : state === 'none' ? '코스가 지나간 산을 찾지 못했어요. 다른 달을 골라주세요.' : state !== 'ok' ? '지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.'
+      if (!isPk() || mode !== 'monthly') return; saveLock();
+      $('kindNote').textContent = state === 'fail' ? '지형을 불러오지 못했어요. 인터넷 연결을 확인하고 이 디자인을 다시 눌러주세요.' : state === 'none' ? '코스가 지나간 산을 찾지 못했어요. 다른 달을 골라주세요.' : state !== 'ok' ? '지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.'
         : monthPool() === SAMPLE_MONTH ? '예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.' : '트레일러닝·하이킹 코스가 지나간 산 ' + info.all + '곳을 모았어요.';
-      if (state === 'ok') { window.RM_MONTH.LEN.mpeaks = ms; applyClip('mpeaks'); if (now) { restartAnim(); queueThumbs(); } }
+      if (state === 'ok') { window.RM_MONTH.LEN[st.layout] = ms; applyClip(st.layout); if (now) { restartAnim(); queueThumbs(); } }
     } }));
   }
   document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
-  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', /^(range|engrave|ridge|ink)$/.test(st.mPeak)); $('mFace').classList.toggle('hidden', !/^(engrave|ridge|ink)$/.test(st.mPeak)); if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (st.layout !== 'mpeaks' || mode !== 'monthly') return; if (done) { restartAnim(); queueThumbs(); } }); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
+  function faceOn() { if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (done && st.layout === 'msummit' && mode === 'monthly') { restartAnim(); queueThumbs(); } }); }
+  document.querySelectorAll('[data-msum]').forEach(function (b) { b.addEventListener('click', function () { st.mSum = b.dataset.msum; document.querySelectorAll('[data-msum]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); toneUI(); peaksSync(); restartAnim(); queueThumbs(); }); });
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
   document.querySelectorAll('[data-mlay]').forEach(function (b) { b.addEventListener('click', function () { st.mLay = b.dataset.mlay; document.querySelectorAll('[data-mlay]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); peaksSync(); restartAnim(); queueThumbs(); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤
@@ -3660,7 +3669,7 @@ body.feLock .overlay{z-index:950}
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = isMGfx() && st.layout === 'msticker' ? '사진 없이 바로 저장해도 되고, 내 사진 한 장을 폴라로이드로 붙여도 돼요.' : brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
-    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); $('mRecWrap').classList.toggle('hidden', !(isMGfx() && /^m(earth|glyph)$/.test(st.layout))); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); $('mSumWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msummit')); faceOn(); $('mRecWrap').classList.toggle('hidden', !(isMGfx() && /^m(earth|glyph)$/.test(st.layout))); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
     document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3673,10 +3682,10 @@ body.feLock .overlay{z-index:950}
     });
   });
   function setTone(tone, color) {
-    st.gTone = tone; st.gColor = color; toneUI(); queueThumbs(); earthSync();
+    if (mode === 'monthly' && st.layout === 'msummit') { TONE3[st.mSum] = tone; toneUI(); peaksSync(); queueThumbs(); return; } st.gTone = tone; st.gColor = color; toneUI(); queueThumbs(); earthSync();
   }
   function toneUI() {
-    document.querySelectorAll('[data-gtone]').forEach(function (x) { x.setAttribute('aria-pressed', !(st.gColor && st.layout === 'board') && x.dataset.gtone === st.gTone ? 'true' : 'false'); });
+    document.querySelectorAll('[data-gtone]').forEach(function (x) { x.setAttribute('aria-pressed', !(st.gColor && st.layout === 'board') && x.dataset.gtone === toneNow() ? 'true' : 'false'); });
     if (!st.gColor || !$('gSwatches').firstChild) { swatchRow($('gSwatches'), G_COLORS, function () { return st.gColor || ''; }, function (a) { setTone(st.gTone, a); }, '배경 컬러'); if (!st.gColor) { var pk = $('gSwatches').querySelector('.picker'); pk.classList.remove('on'); pk.style.background = ''; } }
   }
   $('gPhoto').addEventListener('change', function (e) { st.gPhoto = e.target.checked; kindUI(); restartAnim(); });
@@ -4275,6 +4284,6 @@ body.feLock .overlay{z-index:950}
   setInterval(function () { document.querySelectorAll('input[type=range]').forEach(paint); }, 500); // 코드가 값을 바꿀 때도 맞춤
 })();
 </script>
-<script src="../i18n.js?v=4"></script>
+<script src="../i18n.js?v=5"></script>
 </body>
 </html>
