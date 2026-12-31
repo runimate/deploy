@@ -389,7 +389,7 @@
   /* ---------- 선으로 그린 3D 산맥 (ENGRAVE · RIDGE): 산 사이를 앞으로 날아감. 그림은 range3d.js ---------- */
   var PAPER = { white: '#F4F0E7', gray: '#3A3936', black: '#0B0B0C' }; // 수묵은 한지·먹빛 바탕
   function line3(st) { return st === 'engrave' || st === 'ridge' || st === 'ink'; }
-  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=8'; s.onload = ok; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
+  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=10'; s.onload = ok; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
   // 산 둘레의 실제 지형을 넓게 받아 옴. 한라산도 실제 분화구 크기 그대로
   function land(G, small) {
     var L = G.map(function (g) { return Object.assign({}, g); }), many = L.length > 15, E = many ? 1.6 : 2.2, s1 = new Set(); LIVE++; function end() { if (!--LIVE) TX = {}; } L.forEach(function (g) { need(s1, g.at[0], g.at[1], 3100); });
@@ -410,8 +410,21 @@
     R.cv = cv; R.P = { G: L, all: G.all || G.length, n: L.length, fin: R.OS }; R.lost = function () { var c = cv.getContext('webgl2'); return !c || c.isContextLost(); }; return R;
   }
   var S3 = { ex: 0 };
+  // 동그란 사진 핀. (x, y): 뾰족한 끝, s: 지름
+  function pinAt(c, f, x, y, s, turn, sq) { var r = s / 2, cy = -r * 1.42; c.save(); c.translate(x, y); c.rotate(turn); c.scale(1 + sq * 0.5, 1 - sq); c.fillStyle = '#FC4C02'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-r * 0.36, cy + r * 0.92); c.lineTo(r * 0.36, cy + r * 0.92); c.closePath(); c.fill(); disc(c, f, 0, cy, r); c.restore(); }
+  function disc(c, f, x, y, r) { c.fillStyle = '#FC4C02'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(x, y, r * 0.915, 0, 7); c.fill(); c.save(); c.beginPath(); c.arc(x, y, r * 0.835, 0, 7); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(f.cv, x - r * 0.835, y - r * 0.835, r * 1.67, r * 1.67); c.restore(); }
+  function runner(c, R, t, W, H, f, o, pull) {
+    if (f.pos !== 'pin') { disc(c, f, o.reel ? 66 : 60, o.reel ? 166 : H > 800 ? 92 : 56, 28); return; }
+    var m = R.mark(t); if (!m) return; var T = m.tail, i, a0 = c.globalAlpha; c.lineCap = 'round'; c.strokeStyle = '#FC4C02'; // 지나온 길
+    for (i = 1; i < T.length; i++) { if (!T[i][2] && !T[i - 1][2]) continue; var k = 1 - T[i][3]; c.globalAlpha = a0 * k * (1 - pull); c.lineWidth = 1 + 3.4 * k; c.beginPath(); c.moveTo(T[i - 1][0] * W, T[i - 1][1] * H); c.lineTo(T[i][0] * W, T[i][1] * H); c.stroke(); }
+    var ph = t * 2.75 * Math.PI, hop = Math.abs(Math.sin(ph)) * m.run, up = m.top, s = mix(mix(60, 68, cl((t - R.OS) / 1.5)), 46, pull), x = m.x * W, y = m.y * H, pop = up > 0 && up < 0.7 ? Math.sin(up / 0.7 * Math.PI) : 0, flo = up > 0 ? (5 + 2.5 * Math.sin(up * 2.6)) * sm(up / 0.6) : 0;
+    c.globalAlpha = a0 * 0.30 * (1 - hop * 0.5); c.fillStyle = '#000000'; c.beginPath(); c.ellipse(x, y, s * 0.20, s * 0.055, 0, 0, 7); c.fill();
+    if (up > 0 && up < 1.1) { c.globalAlpha = a0 * (1 - up / 1.1); c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, s * (0.2 + up * 1.1), s * (0.07 + up * 0.36), 0, 0, 7); c.stroke(); }
+    c.globalAlpha = a0; pinAt(c, f, x, y - hop * 9 - flo - pop * 12, s * (1 + pop * 0.14), (Math.sin(ph) * 0.055 + cl(m.dx * 2.2, -0.12, 0.12)) * m.run, (1 - hop) * 0.07 * m.run);
+  }
   function fly(c, R, t, V, px, o) {
-    var W = V.w, H = V.h, reel = o.reel, tall = H > 800, B = H - (tall ? 146 : 68) - (reel ? 107 : 0), KO = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif', bg = o.bg || BGH[o.tone], yh = B - 190, r = R.draw(t, { paper: o.bg ? [1, 3, 5].map(function (i) { return parseInt(o.bg.substr(i, 2), 16) / 255; }) : null, w: px, h: Math.round(px * H / W), tone: o.tone, style: o.style, cy: reel ? 0.24 : tall ? 0.14 : 0.17, yb: 1 - 2 * (B - 108) / H, yt: reel ? 0.6 : 0.72 }), a0 = c.globalAlpha;
+    var face = window.RMW_FACE && window.RMW_FACE.get(), pinned = face && face.pos === 'pin';
+    var W = V.w, H = V.h, reel = o.reel, tall = H > 800, B = H - (tall ? 146 : 68) - (reel ? 107 : 0), KO = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif', bg = o.bg || BGH[o.tone], yh = B - 190, r = R.draw(t, { paper: o.bg ? [1, 3, 5].map(function (i) { return parseInt(o.bg.substr(i, 2), 16) / 255; }) : null, w: px, h: Math.round(px * H / W), tone: o.tone, style: o.style, cy: reel ? 0.24 : tall ? 0.14 : 0.17, yb: 1 - 2 * (B - 108) / H, yt: pinned ? reel ? 0.44 : tall ? 0.58 : 0.46 : reel ? 0.6 : 0.72 }), a0 = c.globalAlpha;
     c.fillStyle = bg; c.fillRect(0, 0, W, H); c.drawImage(R.cv, 0, 0, W, H); c.fillStyle = o.tone === 'white' ? '#111111' : '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     var U = o.u || { el: 'M' }, hf = U.el === 'FT' ? 3.28084 : 1, enAll = o.lang && o.lang !== 'ko' && R.P.G.every(function (g) { return !g.kr || enOf(g); });
     function nameOf(g) { return !g.kr ? enOf(g) || g.loc : enAll ? enOf(g) : g.name; } function hi(g) { return Math.round(g.ele * hf).toLocaleString('en-US') + U.el; }
@@ -419,11 +432,12 @@
       c.font = '700 ' + s + 'px ' + KO; var w = c.measureText(nm).width, m = 30 + w / 2, x = Math.min(Xm - m, Math.max(m, X)), bx = [x - w / 2 - 6, Y - s * 3.3, x + w / 2 + 6, Y - s]; if (used.some(function (u) { return bx[0] < u[2] && bx[2] > u[0] && bx[1] < u[3] && bx[3] > u[1]; })) return; used.push(bx); c.fillText(nm, x, Y - s * 2.35); c.font = '700 ' + Math.max(10, s * 0.56) + 'px "Space Mono", ui-monospace, monospace'; c.fillText(Math.round(g.ele * hf).toLocaleString('en-US') + U.el, x, Y - s * 1.6); });
     function fade(y0, y1, a) { var g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, bg + '00'); g.addColorStop(1, bg); c.globalAlpha = a0 * a; c.fillStyle = g; c.fillRect(0, y0, W, H); c.globalAlpha = a0; }
     c.globalAlpha = a0; if (r.hero > 0) fade(yh - 120, yh - 6, r.hero); if (reel) { fade(B - 198, B - 70, 1); c.translate(4, 0); }
+    if (pinned) { if (reel) c.translate(-4, 0); runner(c, R, t, W, H, face, o, r.pull); if (reel) c.translate(4, 0); c.globalAlpha = a0; c.lineCap = 'butt'; }
     words(c, R.P, { at: [], S: 0, two: null, hero: r.hero > 0 ? { g: R.hero, y: yh - 30, a: r.hero } : null }, t, reel ? 493 : W, H, Object.assign({}, o, { style: 'range', lay: 'grid' }));
-    if (!r.pull) return; if (reel) c.translate(-4, 0); // 마지막 전체 장면: 이름은 양옆 여백에 정리하고 가는 선으로 봉우리에 이음
+    if (reel) c.translate(-4, 0); if (face && !pinned) runner(c, R, t, W, H, face, o, r.pull); if (!r.pull) return; // 마지막 전체 장면: 이름은 양옆 여백에 정리하고 가는 선으로 봉우리에 이음
     var fg = o.tone === 'white' ? '#111111' : '#FFFFFF', side = [[], []], XR = reel ? 465 : W - 32, XL = reel ? 40 : 32, MO = 'px "Space Mono", ui-monospace, monospace'; c.fillStyle = c.strokeStyle = fg; c.lineJoin = 'round';
     function ft(s, x, y, m) { var w = Math.min(m || 999, c.measureText(s).width); c.strokeStyle = bg; c.lineWidth = 4.5; c.strokeText(s, x, y, m || 999); c.fillText(s, x, y, m || 999); return w; }
-    r.labels.slice().sort(function (a, b) { return b.g.ele - a.g.ele; }).forEach(function (q) { if (q.g !== R.hero) { var k = q.g.x < 0 ? 0 : 1; side[k].push(q); return; } var X = q.x * W, Y = q.y * H; c.globalAlpha = a0 * q.a; c.textAlign = 'center'; c.fillRect(X - 0.5, Y - 22, 1, 17); c.font = '700 17px ' + KO; ft(nameOf(q.g), X, Y - 41, 260); c.font = '700 11' + MO; ft(hi(q.g), X, Y - 27); });
+    r.labels.slice().sort(function (a, b) { return b.g.ele - a.g.ele; }).forEach(function (q) { if (q.g !== R.hero) { var k = q.g.x < 0 ? 0 : 1; side[k].push(q); return; } var X = q.x * W, Y = q.y * H - (pinned ? 52 : 0); c.globalAlpha = a0 * q.a; c.textAlign = 'center'; if (!pinned) c.fillRect(X - 0.5, Y - 22, 1, 17); c.font = '700 17px ' + KO; ft(nameOf(q.g), X, Y - 41, 260); c.font = '700 11' + MO; ft(hi(q.g), X, Y - 27); });
     side.forEach(function (S2, k) { S2.sort(function (a, b) { return a.y - b.y; }); var one = S2.length > 11, gap = Math.min(34, (B - (reel ? 330 : 215)) / Math.max(1, S2.length)), ns = one ? cl(gap * 0.72, 8, 11.5) : 13, y = S2.map(function (q) { return q.y * H; }); for (var n = 0; n < 200; n++) for (var i = 1; i < y.length; i++) { var d = gap - (y[i] - y[i - 1]); if (d > 0) { y[i] += d / 2; y[i - 1] -= d / 2; } }
       S2.forEach(function (q, i) { var a = a0 * cl(q.a * 2.2 - i * 1.2 / S2.length), x = k ? XR : XL, X = q.x * W, Y = q.y * H; if (a <= 0) return; c.globalAlpha = a; c.fillStyle = fg; c.textAlign = k ? 'right' : 'left'; c.font = '700 ' + ns + 'px ' + KO; var w = ft(nameOf(q.g), x, y[i], one ? 84 : 112); if (one) { c.font = '700 ' + ns * 0.72 + MO; w += 5 + ft(hi(q.g), k ? x - w - 5 : x + w + 5, y[i]); } else { c.font = '700 9.5' + MO; ft(hi(q.g), x, y[i] + 12); } var x1 = k ? x - w - 8 : x + w + 8; c.globalAlpha = a * (one ? 0.38 : 0.6); c.strokeStyle = fg; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x1, y[i] - 4.5); c.lineTo(X + (k ? 14 : -14), y[i] - 4.5); c.lineTo(X, Y); c.stroke(); c.globalAlpha = a; c.beginPath(); c.arc(X, Y, 1.8, 0, 7); c.fill(); }); }); c.globalAlpha = a0;
   }

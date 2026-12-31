@@ -453,6 +453,7 @@ body.feLock .overlay{z-index:950}
           <button type="button" data-mpeak="ridge" aria-pressed="false">RIDGE</button>
           <button type="button" data-mpeak="ink" aria-pressed="false">INK</button>
         </div>
+        <div id="mFace" class="hidden"></div>
         <div id="mLayWrap" style="margin-top:14px">
           <h3>배치</h3>
           <div class="seg" style="margin:0" role="group" aria-label="배치">
@@ -655,7 +656,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=37"></script>
+<script src="month.js?v=39"></script>
 <script>
 (function () {
   'use strict';
@@ -2142,7 +2143,7 @@ body.feLock .overlay{z-index:950}
     } }));
   }
   document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
-  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', /^(range|engrave|ridge|ink)$/.test(st.mPeak)); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
+  document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', /^(range|engrave|ridge|ink)$/.test(st.mPeak)); $('mFace').classList.toggle('hidden', !/^(engrave|ridge|ink)$/.test(st.mPeak)); if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (st.layout !== 'mpeaks' || mode !== 'monthly') return; if (done) { restartAnim(); queueThumbs(); } }); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
   document.querySelectorAll('[data-mlay]').forEach(function (b) { b.addEventListener('click', function () { st.mLay = b.dataset.mlay; document.querySelectorAll('[data-mlay]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); peaksSync(); restartAnim(); queueThumbs(); }); });
   // EARTH를 고르고 있을 때만 지도를 받음. 달·종목·배경·비율이 바뀌면 다시 맞춤

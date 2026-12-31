@@ -344,6 +344,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-peak="ridge" aria-pressed="false">RIDGE</button>
           <button type="button" data-peak="ink" aria-pressed="false">INK</button>
         </div>
+        <div id="faceBox" class="hidden"></div>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
     </div>
@@ -402,7 +403,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="summit.js?v=25"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=1"></script><script src="summit.js?v=27"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1498,7 +1499,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
       : state.demo ? K('예시 산이에요. 기록을 불러오면 내가 다녀온 산으로 바뀌어요.', 'Sample mountains. Load your activities to see your own.')
       : K('트레일러닝·하이킹 코스가 지나간 산 ' + i.all + '곳을 모았어요.', 'Your trail runs and hikes reached ' + i.all + ' mountains.');
   }
-  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') { var pp = SUM.S.prep(PEAKST); if (SUM.S.state !== 'ok') { peakUI(SUM.S); s.run = (s.run || 0) + 1; (function spin() { if (slides[0] !== s || SUM.S.state !== 'wait') return; paint(s.cv.getContext('2d'), s, 1); requestAnimationFrame(spin); })(); } pp.then(function () { return SUM.S.prep(PEAKST); }).then(function () { if (slides[0] !== s) return; peakUI(SUM.S); s.ms = SUM.S.len(PEAKST); lenNote(s.ms / 1000); play(s); drawThumbs(); }); } }); });
+  document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { PEAKST = b.dataset.peak; $('faceBox').classList.toggle('hidden', !/^(engrave|ridge|ink)$/.test(PEAKST)); if (!$('faceBox').firstChild) window.RMW_FACE.ui($('faceBox'), function (done) { var s = slides[0]; if (done && s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') { play(s); drawThumbs(); } }); document.querySelectorAll('[data-peak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); var s = slides[0]; if (s && s.name === 'peaks' && SUM && SUM.S.state === 'ok') { var pp = SUM.S.prep(PEAKST); if (SUM.S.state !== 'ok') { peakUI(SUM.S); s.run = (s.run || 0) + 1; (function spin() { if (slides[0] !== s || SUM.S.state !== 'wait') return; paint(s.cv.getContext('2d'), s, 1); requestAnimationFrame(spin); })(); } pp.then(function () { return SUM.S.prep(PEAKST); }).then(function () { if (slides[0] !== s) return; peakUI(SUM.S); s.ms = SUM.S.len(PEAKST); lenNote(s.ms / 1000); play(s); drawThumbs(); }); } }); });
   function lenNote(s) { s = Math.round(s * 2) / 2; $('lenNote').textContent = K('영상은 ' + s + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + s + ' seconds. On iPhone, open this page in Safari to save straight to Photos.'); }
   function tplUI(tpl, plan) {
     var rep = tpl === 'report', box = $('tplChips');

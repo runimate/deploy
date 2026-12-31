@@ -123,16 +123,28 @@ precision highp float;in float S,Z,U,W,X;uniform float F,al,far,pull,wide,ink;un
     function cam(t, o) { // 골짜기를 날다가 → 가장 높은 산을 한 바퀴 → 뒤로 빠지며 전체
       var u = cl(t / TR), k = (function (x) { var a = 0.12, b = 0.30, v = 1 / (1 - a / 2 - b / 2); return x < a ? v * x * x / (2 * a) : x > 1 - b ? 1 - v * (1 - x) * (1 - x) / (2 * b) : v * (x - a / 2); })(u), z = mix(zs, ze, k), end = sm((u - 0.72) / 0.28);
       var x = mix(path(z), CX, end), y0 = along(PY, z), y = mix(y0, Math.max(y0, HA * 0.62 + 0.30), end), fw = 2.1, l = [mix(path(z + fw), CX, end), mix(y0 - 0.16, HA * 0.42, end), mix(z + fw, CZ, end)];
-      var q = { e: [x, y, z], l: l, roll: (path(z + 0.8) - path(z)) * 0.35 * (1 - end), end: end, pull: 0, turn: 0, far: mix(5.6, 6.6, end), F: z + mix(3.3, 7, end) - 2.6 * (1 - sm(t / 1.6)) + Math.max(0, t - OS) * 3 };
-      if (t > OS) { var w = cl((t - OS) / OD), a = 0.22, v = 1 / (1 - a), h = w < a ? v * w * w / (2 * a) : w > 1 - a ? 1 - v * (1 - w) * (1 - w) / (2 * a) : v * (w - a / 2), th = h * Math.PI * 2, s = sm((t - OS) / 1.8), R = mix(CZ - z, 2.75, s); q.turn = w; q.e = [CX - Math.sin(th) * R + (x - CX) * (1 - s), mix(y, OY, s), CZ - Math.cos(th) * R]; q.l = [mix(l[0], CX, s), mix(l[1], HA * 0.36, s), mix(l[2], CZ, s)]; q.far = mix(q.far, 7.5, s); }
+      var q = { zc: z, th: 0, e: [x, y, z], l: l, roll: (path(z + 0.8) - path(z)) * 0.35 * (1 - end), end: end, pull: 0, turn: 0, far: mix(5.6, 6.6, end), F: z + mix(3.3, 7, end) - 2.6 * (1 - sm(t / 1.6)) + Math.max(0, t - OS) * 3 };
+      if (t > OS) { var w = cl((t - OS) / OD), a = 0.22, v = 1 / (1 - a), h = w < a ? v * w * w / (2 * a) : w > 1 - a ? 1 - v * (1 - w) * (1 - w) / (2 * a) : v * (w - a / 2), th = h * Math.PI * 2, s = sm((t - OS) / 1.8), R = mix(CZ - z, 2.75, s); q.turn = w; q.th = th; q.e = [CX - Math.sin(th) * R + (x - CX) * (1 - s), mix(y, OY, s), CZ - Math.cos(th) * R]; q.l = [mix(l[0], CX, s), mix(l[1], HA * 0.36, s), mix(l[2], CZ, s)]; q.far = mix(q.far, 7.5, s); }
       if (t > PS && o) { var p = cl((t - PS) / PD), g = p * p * p * (p * (6 * p - 15) + 10), f = fit(o.asp, o.sy, o.yb, 0.56, o.yt), dr = 1 + 0.012 * Math.max(0, t - PS - PD * 0.8), fe = f.e.map(function (c, i) { return f.l[i] + (c - f.l[i]) * dr; }); q.pull = g; q.e = q.e.map(function (c, i) { return mix(c, fe[i], g); }); q.l = q.l.map(function (c, i) { return mix(c, f.l[i], Math.min(1, g * 1.15)); }); q.far = mix(q.far, f.D * 2.4, g); }
       return q;
+    }
+    /* 달리는 사진 핀: 골짜기에서는 카메라 앞을 달리고, 마지막 산에서는 카메라와 같은 쪽으로 돌며 올라가 늘 앞에서 보임 */
+    var UP = OS + OD * 0.66, MV = null; // UP: 정상에 닿는 때
+    function spot(t) {
+      var q = cam(t), z = q.zc + mix(1.45, 2.15, q.end), k = cl((t - OS) / (UP - OS)), g = mix(k, sm(k), 0.6), rho = (CZ - z) * (1 - g), ph = q.th + 0.42 * Math.sin(Math.PI * k), s = sm((t - OS + 1.2) / 1.2), x = mix(mix(path(z), CX, sm((z - CZ + 3.2) / 1.2)), CX - Math.sin(ph) * rho, s), zz = mix(z, CZ - Math.cos(ph) * rho, s); if (k >= 1) { x = CX; zz = CZ; }
+      return [x, (k >= 1 ? HA : hAt(x, zz)) * (1 - Math.pow(1 - cl((q.F - zz) / 1.7), 3)) + 0.012, zz];
+    }
+    function proj(p) { var M = MV.M, w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15]; return w < 0.08 ? null : [(M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]) / w * 0.5 + 0.5, 0.5 - (M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]) / w * 0.5, w]; }
+    function seen(p) { var e = MV.e; for (var s = 1; s < 16; s++) { var m = s / 16 * 0.97, x = mix(e[0], p[0], m), z = mix(e[2], p[2], m); if (hAt(x, z) * (1 - Math.pow(1 - cl((MV.F - z) / 1.7), 3)) > mix(e[1], p[1] + 0.02, m)) return false; } return true; }
+    function mark(t) { // 방금 그린 화면 기준 (0~1). tail: 지나온 길 [x, y, 보임, 나이 0~1]
+      if (!MV) return null; var p = spot(t), a = proj(p); if (!a) return null; var b = spot(Math.max(0, t - 0.06)), v = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) / 0.06, tail = [], N = 44; for (var i = 0; i < N; i++) { var tt = t - i * 0.042; if (tt < 0) break; var s = spot(tt), r = proj(s); if (!r) break; tail.push([r[0], r[1], seen(s), i / N]); }
+      return { x: a[0], y: a[1], d: a[2], run: cl(v / 0.25), top: t - UP, tail: tail, dx: tail.length > 3 ? a[0] - tail[3][0] : 0 };
     }
     function draw(t, o) {
       var w = o.w, h = o.h, asp = w / h, sy = o.cy == null ? 0.17 : o.cy, q = cam(t, { asp: asp, sy: sy, yb: o.yb == null ? -0.42 : o.yb, yt: o.yt == null ? 0.72 : o.yt }), F = q.F, e = q.e; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       var vw = look(e, q.l, q.roll), f = vw.f, r2 = vw.r, u2 = vw.u;
       function dt(a) { return a[0] * e[0] + a[1] * e[1] + a[2] * e[2]; }
-      var VM = new Float32Array([r2[0], u2[0], -f[0], 0, r2[1], u2[1], -f[1], 0, r2[2], u2[2], -f[2], 0, -dt(r2), -dt(u2), dt(f), 1]), nn = 0.06, ff = q.pull > 0 ? 70 : 16, hx = mix(0.60, 0.56, q.end), PM = new Float32Array([1 / hx, 0, 0, 0, 0, asp / hx, 0, 0, 0, -sy, -(ff + nn) / (ff - nn), -1, 0, 0, -2 * ff * nn / (ff - nn), 0]), M = mul(PM, VM);
+      var VM = new Float32Array([r2[0], u2[0], -f[0], 0, r2[1], u2[1], -f[1], 0, r2[2], u2[2], -f[2], 0, -dt(r2), -dt(u2), dt(f), 1]), nn = 0.06, ff = q.pull > 0 ? 70 : 16, hx = mix(0.60, 0.56, q.end), PM = new Float32Array([1 / hx, 0, 0, 0, 0, asp / hx, 0, 0, 0, -sy, -(ff + nn) / (ff - nn), -1, 0, 0, -2 * ff * nn / (ff - nn), 0]), M = mul(PM, VM); MV = { M: M, e: e, F: F };
       var bg = o.paper || BG[o.tone] || BG.black, fg = FG[o.tone] || FG.black; gl.viewport(0, 0, w, h); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
       gl.useProgram(P1); gl.uniformMatrix4fv(P1.u.M, false, M); gl.uniform3fv(P1.u.E, e); gl.uniform1f(P1.u.F, F); gl.uniform3fv(P1.u.bg, bg); gl.uniform3fv(P1.u.fg, fg); gl.uniform1f(P1.u.px, w / 720); gl.uniform1f(P1.u.sty, Math.max(0, STY.indexOf(o.style))); gl.uniform1f(P1.u.far, q.far); gl.uniform1f(P1.u.zend, mix(Z1, hero.z + 1.9, q.pull)); gl.uniform1f(P1.u.pull, q.pull); gl.uniform1f(P1.u.wide, deep ? 0.75 : 0); gl.uniform1f(P1.u.inv, o.tone === 'white' ? 0 : 1);
       gl.bindVertexArray(va); var all = t > OS, j0 = all ? 0 : cl(Math.floor((e[2] - 0.3 - Z0) / C), 0, nz), j1 = all ? nz : cl(Math.ceil((e[2] + 9 - Z0) / C), 0, nz); if (all && q.pull < 0.02) j0 = cl(Math.floor((CZ - 9.5 - Z0) / C), 0, nz); gl.drawElements(gl.TRIANGLES, (j1 - j0) * nx * 6, gl.UNSIGNED_INT, j0 * nx * 24);
@@ -148,6 +160,6 @@ precision highp float;in float S,Z,U,W,X;uniform float F,al,far,pull,wide,ink;un
       return { k: k, labels: labels, hero: cl((t - OS - 0.2) / 0.6) * cl(1 - (t - PS - 0.1) / 0.7), pull: q.pull, F: F };
     }
     G.forEach(function (g) { for (var t = 0; t < TOTAL; t += 0.04) { var F = cam(t).F; if ((F - g.top[2]) / 1.7 > 0.3) break; } g.t = t; });
-    return { cam: cam, hAt: hAt, look: look, ex: ex, box: [XW, Z0, Z1], draw: draw, free: function () { var e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }, T: TOTAL, TR: TR, OS: OS, PS: PS, hero: hero, G: G, n: N + 1, tris: nx * nz * 2 };
+    return { mark: mark, cam: cam, hAt: hAt, look: look, ex: ex, box: [XW, Z0, Z1], draw: draw, free: function () { var e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }, T: TOTAL, TR: TR, OS: OS, PS: PS, hero: hero, G: G, n: N + 1, tris: nx * nz * 2 };
   };
 })();
