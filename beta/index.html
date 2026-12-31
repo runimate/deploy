@@ -660,7 +660,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=40"></script>
+<script src="month.js?v=41"></script>
 <script>
 (function () {
   'use strict';
@@ -2136,7 +2136,7 @@ body.feLock .overlay{z-index:950}
     Lay[id] = { still: 60000, rect: full, draw: function (c, f, t, M) { window.RM_MONTH.draw(id, c, f, t, M, Object.assign(monthOpt(id), { thumb: c !== ctx, key: wxKey })); } };
   });
   function monthLoad() {
-    window.RM_MONTH.load().then(function () { if (mode === 'monthly') { earthSync(); restartAnim(); } }).catch(function (e) { console.warn('month', e); if (isMGfx()) showErr('월말 결산 디자인을 불러오지 못했어요. 인터넷 연결을 확인하고 MONTHLY를 다시 눌러주세요.'); });
+    window.RM_MONTH.load().then(function () { if (mode === 'monthly') { faceOn(); earthSync(); restartAnim(); } }).catch(function (e) { console.warn('month', e); if (isMGfx()) showErr('월말 결산 디자인을 불러오지 못했어요. 인터넷 연결을 확인하고 MONTHLY를 다시 눌러주세요.'); });
   }
   function saveLock() { var w = isMGfx() && (!window.RM_MONTH.ok() || ((st.layout === 'mearth' || isPk()) && window.RM_MONTH.busy(st.layout))); $('btnVideo').disabled = $('btnImage').disabled = w; }
   // PEAKS: 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생하고 저장 버튼을 켬
@@ -2150,7 +2150,7 @@ body.feLock .overlay{z-index:950}
     } }));
   }
   document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
-  function faceOn() { if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (done && st.layout === 'msummit' && mode === 'monthly') { restartAnim(); queueThumbs(); } }); }
+  function faceOn() { if (window.RMW_FACE) window.RMW_FACE.tip(document.querySelector('.stageIn'), isMGfx() && st.layout === 'msummit'); if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (done && st.layout === 'msummit' && mode === 'monthly') { restartAnim(); queueThumbs(); } }); }
   document.querySelectorAll('[data-msum]').forEach(function (b) { b.addEventListener('click', function () { st.mSum = b.dataset.msum; document.querySelectorAll('[data-msum]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); toneUI(); peaksSync(); restartAnim(); queueThumbs(); }); });
   document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음

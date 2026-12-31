@@ -404,7 +404,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="face.js?v=1"></script><script src="summit.js?v=28"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=2"></script><script src="summit.js?v=28"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1575,7 +1575,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     setFmt();
     var opt = { who: $('who').value.trim(), sport: state.sport, vow: VOW.text };
     var recs = pick(state.kind, state.sport), box = $('slides');
-    $('tplStage').innerHTML = ''; peakUI(null);
+    window.RMW_FACE.tip(null, false); $('tplStage').innerHTML = ''; peakUI(null);
     box.innerHTML = ''; $('dots').innerHTML = ''; slides = [];
     box.classList.toggle('story', state.story);
     if (!recs.length) {
@@ -1607,7 +1607,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var GL = null; // EARTH 지도를 처음 받을 때만 지구본을 띄움
     if (redrawThumbs !== false && !(tpl === 'earth' && !atlasOf().loaded())) drawThumbs();
     if (tpl !== 'report') {
-      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc);
+      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc); window.RMW_FACE.tip($('tplStage'), tpl === 'summit');
       var A = tpl === 'earth' ? atlasOf() : isPk(tpl) ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (isPk(tpl)) { if (A.state === 'ok' && !A.need(styOf(tpl))) A.draw(c, p * A.ms, V, peakLook(tpl)); else window.RMW_SUMMIT.wait(c, V, Object.assign(peakLook(tpl), { u: U(), year: state.year, month: isMo() ? state.month : null, msg: A.state === 'none' ? 'No peaks found' : A.state === 'fail' ? 'The terrain did not load' : '' })); } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0; guides();
       tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
