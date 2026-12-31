@@ -341,8 +341,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-peak="range" aria-pressed="false">RANGE</button>
         </div>
         <div id="sumSeg" class="seg hidden" role="group" aria-label="스타일" style="margin:0 0 6px">
-          <button type="button" data-sum="ink" aria-pressed="true">INK</button>
-          <button type="button" data-sum="engrave" aria-pressed="false">ENGRAVE</button>
+          <button type="button" data-sum="engrave" aria-pressed="true">ENGRAVE</button>
+          <button type="button" data-sum="ink" aria-pressed="false">INK</button>
           <button type="button" data-sum="ridge" aria-pressed="false">RIDGE</button>
         </div>
         <div id="faceBox" class="hidden"></div>
@@ -404,7 +404,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="face.js?v=2"></script><script src="summit.js?v=29"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=2"></script><script src="summit.js?v=30"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1491,7 +1491,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         + ' ' + K('가리기를 켜면 자주 출발하고 도착하는 곳 둘레 약 300m의 코스를 지워서 집 위치가 드러나지 않게 해요.', 'With hiding on, routes within about 300 m of where you usually start and finish are removed, so your home isn\'t shown.');
   }
   // PEAKS: 트레일러닝·하이킹으로 다녀온 산. 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생·저장
-  var SUM = null, PEAKST = 'diorama', SUMST = 'ink', TONE3 = window.RMW_SUMMIT.TONE3, toneWas = null; // SUMMIT: 스타일마다 기본 배경이 다름. 나가면 원래 배경으로
+  var SUM = null, PEAKST = 'diorama', SUMST = 'engrave', TONE3 = window.RMW_SUMMIT.TONE3, toneWas = null; // SUMMIT: 스타일마다 기본 배경이 다름. 나가면 원래 배경으로
   function styOf(t) { return t === 'summit' ? SUMST : PEAKST; }
   function setTone(v) { state.tone = v; document.querySelectorAll('[data-tone]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.tone === v ? 'true' : 'false'); }); }
   function toneFor(tpl) { if (tpl === 'summit') { if (toneWas === null) toneWas = state.tone; setTone(TONE3[SUMST]); } else if (toneWas !== null) { setTone(toneWas); toneWas = null; } }

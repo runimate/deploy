@@ -454,8 +454,8 @@ body.feLock .overlay{z-index:950}
       <div id="mSumWrap" class="hidden" style="margin-bottom:14px">
         <h3>산 스타일</h3>
         <div class="seg" style="margin:0" role="group" aria-label="산 스타일">
-          <button type="button" data-msum="ink" aria-pressed="true">INK</button>
-          <button type="button" data-msum="engrave" aria-pressed="false">ENGRAVE</button>
+          <button type="button" data-msum="engrave" aria-pressed="true">ENGRAVE</button>
+          <button type="button" data-msum="ink" aria-pressed="false">INK</button>
           <button type="button" data-msum="ridge" aria-pressed="false">RIDGE</button>
         </div>
         <div id="mFace"></div>
@@ -663,7 +663,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=42"></script>
+<script src="month.js?v=43"></script>
 <script>
 (function () {
   'use strict';
@@ -2107,7 +2107,7 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'ink'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
+  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'engrave'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
   function isPk() { return /^m(peaks|summit)$/.test(st.layout); } function toneNow() { return mode === 'monthly' && st.layout === 'msummit' ? TONE3[st.mSum] : st.gTone; }
   function monthOpt(id) { var sm = (id || st.layout) === 'msummit';  return { tone: sm ? TONE3[st.mSum] : st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: sm ? st.mSum : st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
