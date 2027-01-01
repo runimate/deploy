@@ -24,7 +24,7 @@ button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--in
 <fieldset><legend>산 개수</legend><div class="row" data-k="n"><button data-v="5">5곳</button><button data-v="12">12곳</button><button data-v="22">22곳</button></div></fieldset>
 <fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
 <p id="msg" role="status" style="margin-top:16px"></p></section></main>
-<script src="record.js?v=1"></script><script src="/lib/earcut.js"></script><script src="face.js?v=1"></script><script src="summit.js?v=4"></script>
+<script src="/beta/wrapped/record.js?v=8"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/face.js?v=2"></script><script src="/beta/wrapped/summit.js?v=34"></script>
 <script>
 (function(){
 var A=RMW_SUMMIT,$=function(i){return document.getElementById(i)},ST={view:'real',mood:'day',tone:'black',n:'12',fmt:'feed'},U={d:1,dl:'KM',e:1,el:'M'},S={},t=0,on=true,last=0,ready=false,T=20,NAME={real:''},cvs=[];
@@ -32,7 +32,7 @@ function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.som
 function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
 function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});
  var L=ST.view.split(','),f=$('films'),h=ST.fmt==='feed'?4/3:16/9;f.className='films'+(L.length>1?' two':'');f.style.maxWidth='min(100%,'+Math.round(80/h*L.length)+'vh)';f.innerHTML='';cvs=L.map(function(st){var g=document.createElement('figure'),c=document.createElement('canvas');c.width=L.length>1?720:1080;c.height=Math.round(c.width*V().h/540);c.st=st;g.append(c);var n=document.createElement('figcaption');n.textContent=NAME[st];g.append(n);f.append(g);return c})}
-function paint(hq){var v=V();cvs.forEach(function(cv){var c=cv.getContext('2d'),k=cv.width/540;c.setTransform(k,0,0,k,-v.x*k,-v.y*k);if(ready)S[ST.n].draw(c,t*1000,v,{tone:ST.tone,style:cv.st,mood:ST.mood,lang:'ko',lay:'grid',hq:hq});else A.wait(c,v,{style:'real',acg:true,tone:ST.tone,u:U,year:2026,month:null})})}
+function paint(hq){var v=V();cvs.forEach(function(cv){var c=cv.getContext('2d'),k=cv.width/540;c.setTransform(k,0,0,k,-v.x*k,-v.y*k);if(ready)S[ST.n].draw(c,t*1000,v,{tone:{day:'black',dusk:'white',snow:'gray'}[ST.mood],style:cv.st,lang:'ko',lay:'grid',hq:hq});else A.wait(c,v,{style:'real',acg:true,tone:{day:'black',dusk:'white',snow:'gray'}[ST.mood],u:U,year:2026,month:null})})}
 function load(){var n=ST.n,s=S[n]||(S[n]=A.make([],{u:U,year:2026,month:null,demo:true,list:list(n)}));ready=false;$('msg').textContent='실제 지형을 받는 중입니다.';
  new Promise(function(ok){if(s.state==='ok')ok('ok');else{s.first='real';s.load(function(){},ok)}}).then(function(r){if(r!=='ok')throw new Error(r);return s.prep('real')}).then(function(){if(ST.n!==n)return;T=s.len('real')/1000;ready=true;t=0;$('msg').textContent='영상 길이 '+Math.round(T)+'초'}).catch(function(e){$('msg').textContent='불러오지 못했습니다. ('+(e&&e.message)+')'})}
 window.LAB={seek:function(s){t=s<0?T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark()},get ok(){return ready},get T(){return T},get cvs(){return cvs},S:S};

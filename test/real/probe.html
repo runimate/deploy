@@ -1,9 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><pre id="o">wait</pre><script>
-(async function(){var o=[],D='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/',Z=13,N=Math.pow(2,Z),T={};
-function X(l){return(l+180)/360*N}function Y(l){var r=l*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*N}
-function tile(x,y){var k=x+','+y;return T[k]||(T[k]=new Promise(function(ok){var i=new Image;i.crossOrigin='anonymous';i.onload=function(){var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');g.drawImage(i,0,0);ok(g.getImageData(0,0,256,256).data)};i.onerror=function(){ok(null)};i.src=D+Z+'/'+x+'/'+y+'.png'}))}
-async function el(la,lo){var x=X(lo),y=Y(la),d=await tile(x|0,y|0);if(!d)return -1;var k=((y%1*256|0)*256+(x%1*256|0))*4;return d[k]*256+d[k+1]+d[k+2]/256-32768}
-async function grid(n,la,lo,st,h){o.push(n+' step '+st+'m, rows N->S');for(var j=h;j>=-h;j--){var r=[];for(var i=-h;i<=h;i++)r.push(Math.round(await el(la+j*st/111195,lo+i*st/(111195*Math.cos(la*Math.PI/180)))));o.push(r.join(' '))}}
-await grid('halla',33.3617,126.5292,45,10);await grid('gwanak',37.4446,126.9638,40,5);
-for(var q of ['관악산 연주대','연주대 과천','응진전 관악산','관악산 기상레이더','백록담','N서울타워'])try{var j=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=3&q='+encodeURIComponent(q))).json();o.push(q+': '+j.map(function(a){return a.lat+','+a.lon+' '+a.type+' '+a.display_name.slice(0,40)}).join(' | '));await new Promise(function(r){setTimeout(r,1200)})}catch(e){o.push(q+' err '+e)}
-document.getElementById('o').textContent=o.join('\n')+'\nEND'})()</script>
