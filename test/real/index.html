@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUMMIT REAL 시안 | RUNIMATE</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+@font-face{font-family:RMHelv;src:url(/fonts/heros-bold.woff2) format("woff2");font-weight:700}@font-face{font-family:RMEX;src:url(/fonts/EX.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#262626;--ink:#f4f4f0;--mute:#b4b4ae;--line:#4a4a4a;--or:#FC4C02}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",-apple-system,'Apple SD Gothic Neo',sans-serif;word-break:keep-all}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){main{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:48px;align-items:start;padding-top:40px}}
+.film{width:100%;max-width:min(100%,60vh);margin:0 auto}.film.tall{max-width:min(100%,46vh)}.films{display:grid;gap:10px;margin:0 auto}.films.two{grid-template-columns:1fr 1fr}.films canvas{display:block;width:100%}.films figure{margin:0}.films figcaption{font-weight:700;font-size:14px;margin-top:6px}
+.bar{display:flex;gap:12px;align-items:center;margin:12px auto 0}.bar input{flex:1;height:44px;accent-color:var(--or)}
+h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}p{margin:0 0 10px;color:var(--mute)}
+fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}#play{min-width:88px}#desc{min-height:3.2em;margin-top:12px}
+.rmF h3{font-size:15px;margin:0 0 8px}.rmF .seg{display:flex;gap:8px}.rmF{margin-top:20px}.rmF-btns button{border-radius:99px!important;border-color:var(--line)!important}</style></head><body><main>
+<section><div class="films two" id="films"></div>
+<div class="bar"><button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div></section>
+<section><h1>SUMMIT REAL 시안</h1><p>실제 지형에 숲, 바위, 눈, 햇빛과 그림자를 입혔습니다. 낮과 노을은 산마다 달린 달의 계절을 따릅니다.</p>
+<fieldset><legend>분위기</legend><div class="row" data-k="mood"><button data-v="day">맑은 낮</button><button data-v="dusk">노을</button><button data-v="snow">설산</button></div></fieldset>
+<div id="face"></div>
+<fieldset><legend>산 개수</legend><div class="row" data-k="n"><button data-v="5">5곳</button><button data-v="12">12곳</button><button data-v="22">22곳</button></div></fieldset>
+<fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
+<p id="msg" role="status" style="margin-top:16px"></p></section></main>
+<script src="record.js?v=1"></script><script src="/lib/earcut.js"></script><script src="face.js?v=1"></script><script src="summit.js?v=1"></script>
+<script>
+(function(){
+var A=RMW_SUMMIT,$=function(i){return document.getElementById(i)},ST={view:'real',mood:'day',tone:'black',n:'12',fmt:'feed'},U={d:1,dl:'KM',e:1,el:'M'},S={},t=0,on=true,last=0,ready=false,T=20,NAME={real:''},cvs=[];
+function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.some(function(d){return d[0]===f[0]})}),L=n==='5'?[0,1,3,9,11].map(function(i){return D[i]}):n==='12'?D:D.slice(0,8).concat(F,D.slice(8));return L}
+function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
+function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});
+ var L=ST.view.split(','),f=$('films'),h=ST.fmt==='feed'?4/3:16/9;f.className='films'+(L.length>1?' two':'');f.style.maxWidth='min(100%,'+Math.round(80/h*L.length)+'vh)';f.innerHTML='';cvs=L.map(function(st){var g=document.createElement('figure'),c=document.createElement('canvas');c.width=L.length>1?720:1080;c.height=Math.round(c.width*V().h/540);c.st=st;g.append(c);var n=document.createElement('figcaption');n.textContent=NAME[st];g.append(n);f.append(g);return c})}
+function paint(hq){var v=V();cvs.forEach(function(cv){var c=cv.getContext('2d'),k=cv.width/540;c.setTransform(k,0,0,k,-v.x*k,-v.y*k);if(ready)S[ST.n].draw(c,t*1000,v,{tone:ST.tone,style:cv.st,mood:ST.mood,lang:'ko',lay:'grid',hq:hq});else A.wait(c,v,{style:'real',acg:true,tone:ST.tone,u:U,year:2026,month:null})})}
+function load(){var n=ST.n,s=S[n]||(S[n]=A.make([],{u:U,year:2026,month:null,demo:true,list:list(n)}));ready=false;$('msg').textContent='실제 지형을 받는 중입니다.';
+ new Promise(function(ok){if(s.state==='ok')ok('ok');else{s.first='real';s.load(function(){},ok)}}).then(function(r){if(r!=='ok')throw new Error(r);return s.prep('real')}).then(function(){if(ST.n!==n)return;T=s.len('real')/1000;ready=true;t=0;$('msg').textContent='영상 길이 '+Math.round(T)+'초'}).catch(function(e){$('msg').textContent='불러오지 못했습니다. ('+(e&&e.message)+')'})}
+window.LAB={seek:function(s){t=s<0?T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark()},get ok(){return ready},get T(){return T},get cvs(){return cvs},S:S};
+function tick(now){var d=Math.min(80,now-last);last=now;if(ready&&on){t+=d/1000;if(t>T)t=0;$('seek').value=t/T*1000}if(on||!ready)paint();requestAnimationFrame(tick)}
+document.querySelectorAll('[data-k]').forEach(function(r){r.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=r.dataset.k,o=ST[k];ST[k]=b.dataset.v;mark();if(k==='n'&&o!==b.dataset.v)load();paint()})});
+$('play').onclick=function(){on=!on;this.textContent=on?'멈춤':'재생'};$('seek').oninput=function(){if(!ready)return;on=false;$('play').textContent='재생';t=this.value/1000*T;paint()};
+RMW_FACE.ui($('face'),function(){if(!on)paint()});mark();requestAnimationFrame(tick);RMW_REC.ready.then(load,load);
+})();
+</script></body></html>
