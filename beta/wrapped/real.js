@@ -37,7 +37,7 @@ void main(){
  vec4 rb=texture(T,vec2(P.z*8.3,P.y*5.1))*w.x+texture(T,vec2(P.x*8.3,P.y*5.1))*w.z+n3*w.y;
  float n=n1.b*.5+n2.b*.3+n3.b*.2;
  float hi=smoothstep(1.35,1.85,alt+(n-.5)*.5);
- float rk=S.z*smoothstep(.22,.85,sl+max(R,0.)*7.),rock=smoothstep(1.05-.72*rk,1.75-.86*rk,sl+(ra.b-.5)*1.5+max(R,0.)*(3.2+7.*rk)+hi*.45+rk*(n2.b-.5)*1.3);
+ float rk=S.z*smoothstep(.38,1.0,sl+max(R,0.)*6.),rock=smoothstep(1.05-.72*rk,1.75-.86*rk,sl+(ra.b-.5)*1.5+max(R,0.)*(3.2+7.*rk)+hi*.45+rk*(n2.b-.5)*1.3);
  // 잔 굴곡
  vec2 bf=(n2.rg-.5)*.7+(n3.rg-.5)*1.3+(n5.rg-.5)*1.1,br=((ra.rg-.5)*1.7+(rb.rg-.5)*1.5)*(1.+.5*rk);
  vec2 g=G+mix(bf*mix(1.,.45,hi),br,rock);vec3 N=normalize(vec3(-g.x,1.,-g.y));
@@ -63,7 +63,7 @@ void main(){
  c+=c*pow(clamp(1.+dot(N0,V),0.,1.),4.)*pow(max(dot(V,L),0.),3.)*3.*sh;
  // 백록담: 물빛과 하늘 되비침, 겨울에는 살얼음
  if(LK.z>0.&&S.w>.4&&P.y<LK.w+.0022&&distance(P.xz,LK.xy)<LK.z){vec3 W=normalize(vec3((n5.rg-.5)*.10+(n3.rg-.5)*.06,1.).xzy),rf=reflect(V,W);rf.y=abs(rf.y);float fr=.04+.96*pow(1.-clamp(dot(-V,W),0.,1.),5.);vec3 wa=mix(vec3(.010,.085,.105)*(Cs*.55*(.4+.6*S.x)+Ca*1.3),sky(rf),clamp(fr*.9+.10,0.,1.));wa+=Cs*pow(max(dot(rf,L),0.),260.)*1.6*S.x;
-  float fr2=smoothstep(.38,.74,texture(T,R2*P.xz*1.7+.3).b*.6+n2.b*.4);vec3 ic=mix(vec3(.040,.110,.155),vec3(.34,.46,.53),fr2)*(Cs*max(L.y,.2)*(.35+.65*S.x)+Ca);c=mix(wa,ic,win*.62);}
+  float fr2=smoothstep(.38,.74,texture(T,R2*P.xz*1.7+.3).b*.6+n2.b*.4);vec3 ic=mix(vec3(.045,.095,.125),vec3(.34,.46,.53),fr2)*(Cs*max(L.y,.2)*(.35+.65*S.x)+Ca);c=mix(wa,ic,win*.62);}
  // 공기: 멀수록 하늘빛. 골짜기엔 옅은 안개, 가장자리는 구름바다로 잠김
  float fo=1.-exp(-pow(D/(far*1.22),1.7)*exp(-max(P.y-.2,0.)*.55));c=mix(c,haze(V),fo);
  float m=(cn(P.xz*3.+7.)-.5)*.34,ex=smoothstep(mix(2.35,1.35,pull)+wide,mix(3.15,2.5,pull)+wide,abs(P.x)+m*2.2),ez=max(smoothstep(zend-1.5,zend-.3,P.z+m*2.),1.-smoothstep(-1.3,-.3,P.z+m*2.)),e=max(ex,ez);
