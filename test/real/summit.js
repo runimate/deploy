@@ -393,7 +393,7 @@
   /* ---------- 선으로 그린 3D 산맥 (ENGRAVE · RIDGE): 산 사이를 앞으로 날아감. 그림은 range3d.js ---------- */
   var PAPER = { white: '#F4F0E7', gray: '#3A3936', black: '#0B0B0C' }; // 수묵은 한지·먹빛 바탕
   function line3(st) { return st === 'engrave' || st === 'ridge' || st === 'ink' || st === 'real'; }
-  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=1'; s.onload = function () { var g = document.createElement('script'); g.src = HERE + 'glsl.js?v=2'; g.onload = ok; g.onerror = no; document.head.appendChild(g); }; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
+  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=1'; s.onload = function () { var g = document.createElement('script'); g.src = HERE + 'glsl.js?v=3'; g.onload = ok; g.onerror = no; document.head.appendChild(g); }; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
   // 산 둘레의 실제 지형을 넓게 받아 옴. 한라산도 실제 분화구 크기 그대로
   function land(G, small) {
     var L = G.map(function (g) { return Object.assign({}, g); }), many = L.length > 15, E = many ? 1.6 : 2.2, s1 = new Set(); LIVE++; function end() { if (!--LIVE) TX = {}; } L.forEach(function (g) { need(s1, g.at[0], g.at[1], 3100); });
