@@ -395,7 +395,7 @@
   // REAL은 배경 버튼 자리에서 분위기를 고름: black 맑은 낮 · white 노을 · gray 설산 (글자는 늘 흰색)
   var MO3 = { black: 'day', white: 'dusk', gray: 'snow' }, MBG = { black: '#0F1B22', white: '#171019', gray: '#0B1624' };
   function line3(st) { return st === 'engrave' || st === 'ridge' || st === 'ink' || st === 'real'; }
-  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=13'; s.onload = function () { var g = document.createElement('script'); g.src = HERE + 'real.js?v=13'; g.onload = ok; g.onerror = ok; document.head.appendChild(g); }; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
+  var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=14'; s.onload = function () { var g = document.createElement('script'); g.src = HERE + 'real.js?v=14'; g.onload = ok; g.onerror = ok; document.head.appendChild(g); }; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
   // 산 둘레의 실제 지형을 넓게 받아 옴. 한라산도 실제 분화구 크기 그대로
   function land(G, small) {
     var L = G.map(function (g) { return Object.assign({}, g); }), many = L.length > 15, E = many ? 1.6 : 2.2, s1 = new Set(); LIVE++; function end() { if (!--LIVE) TX = {}; } L.forEach(function (g) { need(s1, g.at[0], g.at[1], 3100); });
