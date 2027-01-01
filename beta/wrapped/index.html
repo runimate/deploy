@@ -321,6 +321,11 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
         <button type="button" data-tone="white" aria-pressed="false">화이트</button>
         <button type="button" data-tone="gray" aria-pressed="false">그레이</button>
       </div>
+      <div class="seg hidden" id="moodSeg" role="group" aria-label="Mood">
+        <button type="button" data-mood="black" aria-pressed="true">DAY</button>
+        <button type="button" data-mood="white" aria-pressed="false">SUNSET</button>
+        <button type="button" data-mood="gray" aria-pressed="false">SNOW</button>
+      </div>
       <div class="hidden" id="recWrap" style="margin-top:14px">
         <p class="small" style="margin:0 0 6px">기록 구성 (테스트)</p>
         <div class="seg" role="group" aria-label="기록 구성" style="margin:0">
@@ -344,6 +349,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-sum="engrave" aria-pressed="true">ENGRAVE</button>
           <button type="button" data-sum="ink" aria-pressed="false">INK</button>
           <button type="button" data-sum="ridge" aria-pressed="false">RIDGE</button>
+          <button type="button" data-sum="real" aria-pressed="false">REAL</button>
         </div>
         <div id="faceBox" class="hidden"></div>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
@@ -404,7 +410,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="face.js?v=2"></script><script src="summit.js?v=32"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=2"></script><script src="summit.js?v=33"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1494,7 +1500,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   var SUM = null, PEAKST = 'diorama', SUMST = 'engrave', TONE3 = window.RMW_SUMMIT.TONE3, toneWas = null; // SUMMIT: 스타일마다 기본 배경이 다름. 나가면 원래 배경으로
   function styOf(t) { return t === 'summit' ? SUMST : PEAKST; }
   function setTone(v) { state.tone = v; document.querySelectorAll('[data-tone]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.tone === v ? 'true' : 'false'); }); }
-  function toneFor(tpl) { if (tpl === 'summit') { if (toneWas === null) toneWas = state.tone; setTone(TONE3[SUMST]); } else if (toneWas !== null) { setTone(toneWas); toneWas = null; } }
+  function toneFor(tpl) { if (tpl === 'summit') { if (toneWas === null) toneWas = state.tone; setTone(TONE3[SUMST]); } else if (toneWas !== null) { setTone(toneWas); toneWas = null; } moodUI(tpl); }
+  function moodUI(tpl) { var on = tpl === 'summit' && SUMST === 'real'; $('moodSeg').classList.toggle('hidden', !on); document.querySelector('[data-tone]').parentNode.classList.toggle('hidden', on); document.querySelectorAll('[data-mood]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.mood === TONE3.real ? 'true' : 'false'); }); } // REAL: 배경색 대신 분위기
   function toneTh(t) { return t === 'summit' ? TONE3[SUMST] : toneWas !== null ? toneWas : state.tone; }
   function peakLook(t) { t = t || (slides[0] && slides[0].name) || 'peaks'; return { tone: toneTh(t), style: styOf(t), lang: LANG, hq: exporting || VOW.exporting }; }
   function peakUI(S) {
@@ -1514,6 +1521,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     pp.then(function () { return S.prep(styOf(s.name)); }).then(function () { if (slides[0] !== s || !SUM || SUM.S !== S) return; peakUI(S); s.ms = S.len(styOf(s.name)); lenNote(s.ms / 1000); play(s); drawThumbs(); });
   }
   document.querySelectorAll('[data-peak]').forEach(function (b) { b.addEventListener('click', function () { peakPick(b.dataset.peak, 'peaks'); }); });
+  document.querySelectorAll('[data-mood]').forEach(function (b) { b.addEventListener('click', function () { document.querySelector('[data-tone=' + b.dataset.mood + ']').click(); moodUI('summit'); }); });
   document.querySelectorAll('[data-sum]').forEach(function (b) { b.addEventListener('click', function () { peakPick(b.dataset.sum, 'summit'); }); });
   window.RMW_FACE.ui($('faceBox'), function (done) { var s = slides[0]; if (done && s && s.name === 'summit' && SUM && SUM.S.state === 'ok') { play(s); drawThumbs(); } });
   function lenNote(s) { s = Math.round(s * 2) / 2; $('lenNote').textContent = K('영상은 ' + s + '초예요. 아이폰은 사파리에서 열어야 사진 앱에 바로 저장돼요.', 'The video is ' + s + ' seconds. On iPhone, open this page in Safari to save straight to Photos.'); }

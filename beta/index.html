@@ -447,6 +447,7 @@ body.feLock .overlay{z-index:950}
           <button type="button" data-msum="engrave" aria-pressed="true">ENGRAVE</button>
           <button type="button" data-msum="ink" aria-pressed="false">INK</button>
           <button type="button" data-msum="ridge" aria-pressed="false">RIDGE</button>
+          <button type="button" data-msum="real" aria-pressed="false">REAL</button>
         </div>
         <div id="mFace"></div>
       </div>
@@ -485,6 +486,11 @@ body.feLock .overlay{z-index:950}
         <button type="button" data-gtone="black" aria-pressed="true">블랙</button>
         <button type="button" data-gtone="white" aria-pressed="false">화이트</button>
         <button type="button" data-gtone="gray" aria-pressed="false">그레이</button>
+      </div>
+      <div class="seg hidden" id="mMood" style="margin:0" role="group" aria-label="분위기">
+        <button type="button" data-mmood="black" aria-pressed="true">DAY</button>
+        <button type="button" data-mmood="white" aria-pressed="false">SUNSET</button>
+        <button type="button" data-mmood="gray" aria-pressed="false">SNOW</button>
       </div>
       <div class="hidden" id="mRecWrap" style="margin-top:14px">
         <h3>기록 구성 (테스트)</h3>
@@ -660,7 +666,7 @@ body.feLock .overlay{z-index:950}
 <script src="/login.js"></script>
 <script src="kaleido.js?v=3"></script>
 <script src="board.js?v=3"></script>
-<script src="month.js?v=45"></script>
+<script src="month.js?v=46"></script>
 <script>
 (function () {
   'use strict';
@@ -2104,7 +2110,7 @@ body.feLock .overlay{z-index:950}
   ];
 
   // 월말 결산 (month.js, 그림 엔진은 wrapped/ 폴더). MONTHLY를 처음 누를 때 받음
-  var TONE3 = { engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'engrave'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
+  var TONE3 = { real: 'black', engrave: 'black', ridge: 'gray', ink: 'white' }; st.mSum = 'engrave'; // SUMMIT: 스타일마다 기본 배경이 다르고, 바꾸면 그 스타일에만 기억
   function isPk() { return /^m(peaks|summit)$/.test(st.layout); } function toneNow() { return mode === 'monthly' && st.layout === 'msummit' ? TONE3[st.mSum] : st.gTone; }
   function monthOpt(id) { var sm = (id || st.layout) === 'msummit';  return { tone: sm ? TONE3[st.mSum] : st.gTone, mi: curUnit() === 'mi', demo: monthPool() === SAMPLE_MONTH, color: st.mColor, seed: st.mSeed, photo: mPhoto, rain: mRain, peak: sm ? st.mSum : st.mPeak, lay: st.mLay, hq: exporting, lang: window.RM_LANG ? window.RM_LANG() : 'ko' }; }
   // STICKER: 총거리 스티커 컬러, 다르게 섞기, 폴라로이드에 넣을 내 사진 한 장
@@ -2151,6 +2157,9 @@ body.feLock .overlay{z-index:950}
   }
   document.querySelectorAll('[data-mrec]').forEach(function (b) { b.addEventListener('click', function () { if (!window.RMW_REC) return; window.RMW_REC.on = b.dataset.mrec === '1'; document.querySelectorAll('[data-mrec]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); queueThumbs(); restartAnim(); earthSync(); }); });
   function faceOn() { if (window.RMW_FACE) window.RMW_FACE.tip(document.querySelector('.stageIn'), isMGfx() && st.layout === 'msummit'); if (window.RMW_FACE && !$('mFace').firstChild) window.RMW_FACE.ui($('mFace'), function (done) { if (done && st.layout === 'msummit' && mode === 'monthly') { restartAnim(); queueThumbs(); } }); }
+  // REAL: 배경색 대신 분위기(낮·노을·설산)를 고름
+  function moodUI() { var sm = isMGfx() && st.layout === 'msummit', on = sm && st.mSum === 'real', g = document.querySelector('[data-gtone]').parentNode; $('mMood').classList.toggle('hidden', !on); if (sm) g.classList.toggle('hidden', on); document.querySelectorAll('[data-mmood]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.mmood === TONE3.real ? 'true' : 'false'); }); }
+  document.querySelectorAll('[data-mmood]').forEach(function (b) { b.addEventListener('click', function () { document.querySelector('[data-gtone=' + b.dataset.mmood + ']').click(); }); });
   document.querySelectorAll('[data-msum]').forEach(function (b) { b.addEventListener('click', function () { st.mSum = b.dataset.msum; document.querySelectorAll('[data-msum]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); toneUI(); peaksSync(); restartAnim(); queueThumbs(); }); });
   document.querySelectorAll('[data-mpeak]').forEach(function (b) { b.addEventListener('click', function () { st.mPeak = b.dataset.mpeak; document.querySelectorAll('[data-mpeak]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('mLayWrap').classList.toggle('hidden', st.mPeak === 'range'); var pp = window.RM_MONTH.peakPrep(st.mPeak); peaksSync(); pp.then(function () { peaksSync(); restartAnim(); queueThumbs(); }); }); });
   // 배치: 격자 | 가로 (산 하나씩 크게 보여준 뒤 한 화면 격자로 모음). RANGE는 한 산맥이라 고르지 않음
@@ -2522,7 +2531,7 @@ body.feLock .overlay{z-index:950}
     } else {
       c.fillRect(296, 12, 52, 24);                                  // 오른쪽 위 1/N 카운터
       c.fillRect(10, 444, 28, 28);                                  // 왼쪽 아래 태그 아이콘
-      if (LAB) { var GC = isGfx() && !(st.layout === 'board' && st.gPhoto) && toneNow() === 'white' ? '#111111' : '#FFFFFF'; text(c, '1/N 표시에 가려짐 →', 292, 28, GUIDE_FONT, GC, 'right'); text(c, '← 태그 아이콘에 가려짐', 42, 462, GUIDE_FONT, GC); }
+      if (LAB) { var GC = isGfx() && !(st.layout === 'board' && st.gPhoto) && toneNow() === 'white' && !(isMGfx() && st.layout === 'msummit' && st.mSum === 'real') ? '#111111' : '#FFFFFF'; text(c, '1/N 표시에 가려짐 →', 292, 28, GUIDE_FONT, GC, 'right'); text(c, '← 태그 아이콘에 가려짐', 42, 462, GUIDE_FONT, GC); }
       else text(c, '1/N', 312, 28, GUIDE_FONT, '#FFFFFF');
     }
     c.strokeStyle = 'rgba(255,70,70,0.95)'; c.lineWidth = 1; c.setLineDash([4, 3]);
@@ -3669,7 +3678,7 @@ body.feLock .overlay{z-index:950}
     document.querySelector('.mediaBar').classList.toggle('hidden', !ph); $('photoCard').classList.toggle('hidden', !on); $('photoNote').classList.toggle('hidden', !on);
     $('videoCard').classList.toggle('hidden', !on || !(media && media.type === 'video')); $('gfxWrap').classList.toggle('hidden', !g);
     $('kindNote').textContent = isMGfx() && st.layout === 'msticker' ? '사진 없이 바로 저장해도 되고, 내 사진 한 장을 폴라로이드로 붙여도 돼요.' : brd ? '사진 없이 바로 저장해도 되고, 배경에 사진이나 영상을 넣어도 돼요.' : '사진 없이 기록만으로 완성되는 디자인이에요. 바로 저장할 수 있어요.';
-    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); $('mSumWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msummit')); faceOn(); $('mRecWrap').classList.toggle('hidden', !(isMGfx() && /^m(earth|glyph)$/.test(st.layout))); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); });
+    document.querySelectorAll('.gObjEl').forEach(function (x) { x.classList.toggle('hidden', brd || isMGfx()); }); $('mStkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msticker')); $('mPkWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'mpeaks')); $('mSumWrap').classList.toggle('hidden', !(isMGfx() && st.layout === 'msummit')); faceOn(); $('mRecWrap').classList.toggle('hidden', !(isMGfx() && /^m(earth|glyph)$/.test(st.layout))); if (!$('mSwatches').firstChild) swatchRow($('mSwatches'), ['#FC4C02', '#FFE52B', '#C9F73A', '#19CFE0', '#1650FF', '#FF4FE3', '#FFFFFF', '#0C0C0C'], function () { return st.mColor; }, function (a) { st.mColor = a; t0 = performance.now() - 6300; lastLoop = 0; queueThumbs(); }, '총거리 스티커 컬러'); document.querySelectorAll('.gToneEl').forEach(function (x) { x.classList.toggle('hidden', brd && on); }); moodUI();
     document.querySelector('.gAlignEl').classList.toggle('hidden', !brd); document.querySelector('.gColorEl').classList.toggle('hidden', !brd || on); toneUI();
     $('gPhotoWrap').classList.toggle('hidden', !brd || !media);
     var dm = $('dim'); dm.max = brd ? 0.8 : 0.6; dm.value = dimNow(); dm.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3685,6 +3694,7 @@ body.feLock .overlay{z-index:950}
     if (mode === 'monthly' && st.layout === 'msummit') { TONE3[st.mSum] = tone; toneUI(); peaksSync(); queueThumbs(); return; } st.gTone = tone; st.gColor = color; toneUI(); queueThumbs(); earthSync();
   }
   function toneUI() {
+    moodUI();
     document.querySelectorAll('[data-gtone]').forEach(function (x) { x.setAttribute('aria-pressed', !(st.gColor && st.layout === 'board') && x.dataset.gtone === toneNow() ? 'true' : 'false'); });
     if (!st.gColor || !$('gSwatches').firstChild) { swatchRow($('gSwatches'), G_COLORS, function () { return st.gColor || ''; }, function (a) { setTone(st.gTone, a); }, '배경 컬러'); if (!st.gColor) { var pk = $('gSwatches').querySelector('.picker'); pk.classList.remove('on'); pk.style.background = ''; } }
   }
