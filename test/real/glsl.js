@@ -30,6 +30,7 @@ void main(){P=vec3(a.x,a.z,a.y);G=b;R=tp;K=c;S=s;D=distance(P,E);gl_Position=M*v
 void main(){
  vec3 V=(P-E)/D,N0=normalize(vec3(-G.x,1.,-G.y));float sl=length(G),alt=K.x,aut=K.y,win=max(K.z,snow),spr=K.w;
  vec4 n1=texture(T,P.xz*.9),n2=texture(T,R1*P.xz*3.1+.37),n3=texture(T,R2*P.xz*9.7+.11),n4=texture(T,R3*P.xz*.37+.6);
+ vec4 n5=mix(texture(T,R3*P.xz*23.+.53),texture(T,R1*P.xz*17.3+.19),smoothstep(.44,.56,n2.a*.3+n3.b*.7));
  // 비탈을 타고 내리는 골: 가파른 곳은 옆면에서 본 무늬
  vec3 w=pow(abs(N0),vec3(3.));w/=w.x+w.y+w.z;
  vec4 ra=texture(T,vec2(P.z*2.6,P.y*1.5))*w.x+texture(T,vec2(P.x*2.6,P.y*1.5))*w.z+n2*w.y;
@@ -41,7 +42,7 @@ void main(){
  vec2 bf=(n2.rg-.5)*.7+(n3.rg-.5)*1.3+(n5.rg-.5)*1.1,br=(ra.rg-.5)*1.7+(rb.rg-.5)*1.5;
  vec2 g=G+mix(bf*mix(1.,.45,hi),br,rock);vec3 N=normalize(vec3(-g.x,1.,-g.y));
  // 숲: 나무 머리(a)마다 밝기가 다르고 사이는 어두움
- vec4 n5=mix(texture(T,R3*P.xz*23.+.53),texture(T,R1*P.xz*17.3+.19),smoothstep(.44,.56,n2.a*.3+n3.b*.7));float near=1.-smoothstep(1.2,3.2,D),cr=mix(n3.a,n5.a,.55*near+.15),v0=texture(T,R2*P.xz*2.3+.7).b,v=v0*.45+n3.b*.30+n5.b*.25,v2=texture(T,R3*P.xz*6.1+.2).b*.6+n5.g*.4;
+ float near=1.-smoothstep(1.2,3.2,D),cr=mix(n3.a,n5.a,.55*near+.15),v0=texture(T,R2*P.xz*2.3+.7).b,v=v0*.45+n3.b*.30+n5.b*.25,v2=texture(T,R3*P.xz*6.1+.2).b*.6+n5.g*.4;
  vec3 pine=vec3(.026,.050,.024),leaf=mix(vec3(.046,.084,.022),vec3(.105,.140,.036),v2);
  vec3 fall=mix(mix(vec3(.27,.060,.022),vec3(.34,.145,.030),smoothstep(.36,.56,v)),vec3(.34,.235,.055),smoothstep(.50,.72,v2));
  vec3 bud=mix(mix(vec3(.085,.13,.035),vec3(.15,.19,.06),v2),vec3(.34,.23,.215),smoothstep(.56,.66,v)*.75);
