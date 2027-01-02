@@ -26,7 +26,7 @@ void main(){vec3 d=normalize(f+r*q.x*lens.x+u*(q.y-lens.z)*lens.y),c=sky(d);floa
   var TV = `#version 300 es
 precision highp float;layout(location=0)in vec3 a;layout(location=1)in vec2 b;layout(location=2)in float tp;layout(location=3)in vec4 c;layout(location=4)in vec4 s;layout(location=5)in vec4 s5;out vec4 S5;uniform mat4 M;uniform vec3 E;out vec3 P;out vec2 G;out vec4 K,S;out float R,D;
 void main(){P=vec3(a.x,a.z,a.y);G=b;R=tp;K=c;S=s;S5=s5;D=distance(P,E);gl_Position=M*vec4(P,1.);}`;
-  var TF = COM + `in vec3 P;in vec2 G;in vec4 K,S,S5;uniform vec4 LK,SW;uniform float S0;in float R,D;uniform float pull,wide,zend;out vec4 o;
+  var TF = COM + `in vec3 P;in vec2 G;in vec4 K,S,S5;uniform vec4 LK,SW;uniform float S0,SO;in float R,D;uniform float pull,wide,zend;out vec4 o;
 void main(){
  vec3 V=(P-E)/D,N0=normalize(vec3(-G.x,1.,-G.y));float sl=length(G),alt=K.x,aut=K.y,win=max(K.z,snow),spr=K.w;
  vec4 n1=texture(T,P.xz*.9),n2=texture(T,R1*P.xz*3.1+.37),n3=texture(T,R2*P.xz*9.7+.11),n4=texture(T,R3*P.xz*.37+.6);
@@ -37,7 +37,7 @@ void main(){
  vec4 rb=texture(T,vec2(P.z*8.3,P.y*5.1))*w.x+texture(T,vec2(P.x*8.3,P.y*5.1))*w.z+n3*w.y;
  float n=n1.b*.5+n2.b*.3+n3.b*.2;
  float hi=smoothstep(1.35,1.85,alt+(n-.5)*.5);
- float rk=S.z*smoothstep(.38,1.0,sl+max(R,0.)*6.),rock=smoothstep(1.05-.72*rk,1.75-.86*rk,sl+(ra.b-.5)*1.5+max(R,0.)*(3.2+7.*rk)+hi*.45+rk*(n2.b-.5)*1.3);
+ float rk=S.z*smoothstep(.38,1.0,sl+max(R,0.)*6.),soil=SO*.95*(1.-smoothstep(.16,.50,S.z))*(1.-.6*hi),rock=smoothstep(1.05-.72*rk+soil,1.75-.86*rk+soil,sl+(ra.b-.5)*1.5+max(R,0.)*(3.2+7.*rk)+hi*.45+rk*(n2.b-.5)*1.3);
  // 지도에 그려진 드러난 바위: 비탈이 완만해도 바위. 가장자리는 나무가 파고듦
  float mk=S.w>.37?0.:smoothstep(.07,.21,S.w+(n3.b-.5)*.13+(n5.b-.5)*.09);rock=max(rock,mk);rk=max(rk,mk);
  // 잔 굴곡
@@ -48,14 +48,14 @@ void main(){
  vec3 pine=vec3(.026,.050,.024),leaf=mix(vec3(.050,.076,.027),vec3(.104,.122,.044),v2);
  vec3 fall=mix(mix(vec3(.27,.060,.022),vec3(.34,.145,.030),smoothstep(.36,.56,v)),vec3(.34,.235,.055),smoothstep(.50,.72,v2));
  vec3 bud=mix(mix(vec3(.085,.13,.035),vec3(.15,.19,.06),v2),vec3(.34,.23,.215),smoothstep(.56,.66,v)*.75);
- leaf=mix(leaf,fall,aut*.92);leaf=mix(leaf,bud,spr);leaf=mix(leaf,mix(vec3(.085,.066,.05),vec3(.13,.10,.075),v2),win*.9);
+ leaf=mix(leaf,fall,aut*.92);leaf=mix(leaf,bud,spr);leaf=mix(leaf,mix(mix(vec3(.085,.066,.05),vec3(.13,.10,.075),v2),mix(vec3(.050,.038,.029),vec3(.082,.062,.046),v2),SO),win*.9);
  vec3 tree=mix(pine,leaf,smoothstep(.36,.58,n4.b*.35+v0*.35+n5.b*.30));tree*=mix(.34,1.5,cr);
  vec3 mead=mix(vec3(.10,.115,.035),vec3(.20,.155,.07),clamp(aut+win+n2.b*.5-.1,0.,1.));
- vec3 stone=mix(vec3(.17,.155,.135),vec3(.36,.33,.29),ra.b*.6+rb.b*.4);stone=mix(stone,mix(vec3(.25,.235,.21),vec3(.58,.545,.49),ra.b*.55+rb.b*.45),rk*.85);stone*=mix(.55,1.1,smoothstep(.3,.6,rb.a));
+ vec3 stone=mix(vec3(.17,.155,.135),vec3(.36,.33,.29),ra.b*.6+rb.b*.4);stone=mix(stone,mix(vec3(.25,.235,.21),vec3(.58,.545,.49),ra.b*.55+rb.b*.45),rk*.85);stone*=1.+.30*mk;stone*=mix(.55,1.1,smoothstep(.3,.6,rb.a));
  stone*=1.-rk*.55*max(1.-smoothstep(.0,.030,abs(ra.b-.5)),.8*(1.-smoothstep(.0,.035,abs(rb.b-.47)))); // 화강암의 갈라진 금
  vec3 c=mix(mix(tree,mead,hi*.85),stone,rock);
  // 눈: 평평한 곳과 높은 곳에 쌓이고, 절벽과 나무 사이로 바탕이 드러남
- float sn=win*smoothstep(.42,.70,N.y*.75+(n-.5)*.7+alt*.07+snow*.16);sn*=mix(1.,mix(.22,1.,smoothstep(.55,.18,cr)),(1.-hi)*(1.-rock)*.92);sn*=1.-rock*smoothstep(.40,.66,rb.b*.5+ra.b*.5+sl*.10)*.85;float fw=(1.-hi)*(1.-rock)*smoothstep(.02,.12,P.y);sn*=1.-fw*(.12+.70*smoothstep(.60,.40,n4.b*.3+v0*.4+n3.b*.3))*smoothstep(.10,.55,cr+.2)*.9;sn*=mix(.70,1.,snow);
+ float sn=win*smoothstep(.42,.70,N.y*.75+(n-.5)*.7+alt*.07+snow*.16);sn*=mix(1.,mix(.22,1.,smoothstep(.55,.18,cr)),(1.-hi)*(1.-rock)*.92);sn*=1.-rock*smoothstep(.40,.66,rb.b*.5+ra.b*.5+sl*.10)*.85;float fw=(1.-hi)*(1.-rock)*smoothstep(.02,.12,P.y);sn*=1.-fw*(.12+.70*smoothstep(.60,.40,n4.b*.3+v0*.4+n3.b*.3))*smoothstep(.10,.55,cr+.2)*.9;sn*=mix(.70,1.,snow);sn*=1.-SO*(1.-snow)*.45*(1.-rock)*(1.-hi);
  c=mix(c,vec3(.72,.75,.80),sn);N=normalize(mix(N,N0,sn*.35));
  // 빛: 해(그림자) + 하늘 + 땅에서 되비친 빛
  float nl=dot(N,L),sh=S.x*S0+dot(S5,SW),ao=mix(.38,1.,clamp(S.y,0.,1.))*clamp(1.+R*2.2,.55,1.2);
