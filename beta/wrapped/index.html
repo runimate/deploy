@@ -351,7 +351,12 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-sum="ridge" aria-pressed="false">RIDGE</button>
           <button type="button" data-sum="real" aria-pressed="false">REAL</button>
         </div>
-        <div id="faceBox" class="hidden"></div>
+        <div id="filmSeg" class="seg hidden" role="group" aria-label="영상" style="margin:0 0 6px">
+          <button type="button" data-sum="aerial" aria-pressed="false">AERIAL</button>
+          <button type="button" data-sum="scroll" aria-pressed="false">SCROLL</button>
+          <button type="button" data-sum="chart" aria-pressed="false">CHART</button>
+        </div>
+        <style>#faceBox.film .seg{display:none!important}</style><div id="faceBox" class="hidden"></div>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
     </div>
@@ -410,7 +415,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="face.js?v=2"></script><script src="summit.js?v=38"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=2"></script><script src="summit.js?v=39"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1498,14 +1503,15 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   }
   // PEAKS: 트레일러닝·하이킹으로 다녀온 산. 고를 때만 지형을 받고, 다 받은 뒤에 처음부터 재생·저장
   var SUM = null, PEAKST = 'diorama', SUMST = 'engrave', TONE3 = window.RMW_SUMMIT.TONE3, toneWas = null; // SUMMIT: 스타일마다 기본 배경이 다름. 나가면 원래 배경으로
+  function isFilm() { return SUMST === 'aerial' || SUMST === 'scroll' || SUMST === 'chart'; } // 따로 만든 영상 셋: 배경색과 사진 위치가 정해져 있음
   function styOf(t) { return t === 'summit' ? SUMST : PEAKST; }
   function setTone(v) { state.tone = v; document.querySelectorAll('[data-tone]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.tone === v ? 'true' : 'false'); }); }
   function toneFor(tpl) { if (tpl === 'summit') { if (toneWas === null) toneWas = state.tone; setTone(TONE3[SUMST]); } else if (toneWas !== null) { setTone(toneWas); toneWas = null; } moodUI(tpl); }
-  function moodUI(tpl) { var on = tpl === 'summit' && SUMST === 'real'; $('moodSeg').classList.toggle('hidden', !on); document.querySelector('[data-tone]').parentNode.classList.toggle('hidden', on); document.querySelectorAll('[data-mood]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.mood === TONE3.real ? 'true' : 'false'); }); } // REAL: 배경색 대신 분위기
+  function moodUI(tpl) { var on = tpl === 'summit' && SUMST === 'real'; $('moodSeg').classList.toggle('hidden', !on); document.querySelector('[data-tone]').parentNode.classList.toggle('hidden', on || tpl === 'summit' && isFilm()); document.querySelectorAll('[data-mood]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.mood === TONE3.real ? 'true' : 'false'); }); } // REAL: 배경색 대신 분위기
   function toneTh(t) { return t === 'summit' ? TONE3[SUMST] : toneWas !== null ? toneWas : state.tone; }
   function peakLook(t) { t = t || (slides[0] && slides[0].name) || 'peaks'; return { tone: toneTh(t), style: styOf(t), lang: LANG, hq: exporting || VOW.exporting }; }
   function peakUI(S) {
-    $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var sm = !!slides[0] && slides[0].name === 'summit'; $('peakSeg').classList.toggle('hidden', sm); $('sumSeg').classList.toggle('hidden', !sm); $('faceBox').classList.toggle('hidden', !sm); var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
+    $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var sm = !!slides[0] && slides[0].name === 'summit'; $('peakSeg').classList.toggle('hidden', sm); $('sumSeg').classList.toggle('hidden', !sm); $('filmSeg').classList.toggle('hidden', !sm); $('faceBox').classList.toggle('hidden', !sm || SUMST === 'chart'); $('faceBox').classList.toggle('film', isFilm()); var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
     $('peakInfo').textContent = S.state === 'fail' ? K('지형을 불러오지 못했어요. 인터넷 연결을 확인하고 이 디자인을 다시 눌러주세요.', 'Couldn\'t load the terrain. Check your connection and tap this design again.')
       : S.state === 'none' ? K('코스가 지나간 산을 찾지 못했어요. 다른 종목이나 연도를 골라주세요.', 'No mountains found on your routes. Try another sport or year.')
       : S.state !== 'ok' ? K('지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.', 'Loading the terrain. You can save once it\'s done.')

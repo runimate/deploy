@@ -25,15 +25,15 @@ button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--in
 <fieldset id="fRock"><legend>바위</legend><div class="row" data-k="rock"><button data-v="1">지도의 바위 자리</button><button data-v="0">예전 방식</button></div></fieldset>
 <fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
 <p id="msg" role="status" style="margin-top:16px"></p></section></main>
-<script src="/beta/wrapped/record.js?v=8"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/face.js?v=2"></script><script src="/beta/wrapped/summit.js?v=38"></script>
-<script src="range3d.js?v=11"></script>
-<script src="real.js?v=4"></script>
-<script src="rock.js?v=1"></script>
-<script src="trio.js?v=12"></script>
+<script src="/beta/wrapped/record.js?v=8"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/face.js?v=2"></script><script src="/beta/wrapped/summit.js?v=39"></script>
+<script src="/beta/wrapped/range3d.js?v=18"></script>
+<script src="/beta/wrapped/real.js?v=18"></script>
+<script src="/beta/wrapped/rock.js?v=18"></script>
+<script src="/beta/wrapped/trio.js?v=18"></script>
 <script>
 (function(){
 var A=RMW_SUMMIT,X=RM_TRIO,$=function(i){return document.getElementById(i)},ST={film:'aerial',n:'12',fmt:'feed',rock:'1'},S={},t=0,on=true,last=0,ready=false,T=20,cv,Q=1,slow=0,n0=0,
-TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 왼쪽 위 프로필 둘레의 링이 재생 위치를 따라 채워집니다.',scroll:'INK를 두루마리 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 마지막에는 낙관이 찍힌 족자가 됩니다.',chart:'ENGRAVE를 탐험 지도로. 첫 지도 화면을 끝까지 유지한 채, 산마다 확대해 단면을 보여 주고, 마지막에는 같은 지도 위로 산이 솟아오릅니다.'};
+TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 왼쪽 위 프로필 둘레의 링이 재생 위치를 따라 채워집니다.',scroll:'INK를 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 가장 높은 산에서 낙관을 찍으며 끝납니다.',chart:'ENGRAVE를 탐험 지도로. 첫 지도 화면을 끝까지 유지한 채, 산마다 확대해 단면을 보여 주고, 마지막에는 같은 지도 위로 산이 솟아오릅니다.'};
 function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.some(function(d){return d[0]===f[0]})});return n==='5'?[0,1,3,9,11].map(function(i){return D[i]}):n==='12'?D:D.slice(0,8).concat(F,D.slice(8))}
 function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
 function key(){return ST.film==='aerial'?'a'+ST.rock:'n'}
@@ -41,7 +41,7 @@ function mark(){$('fRock').hidden=ST.film!=='aerial';document.querySelectorAll('
  var f=$('films'),h=ST.fmt==='feed'?4/3:16/9;f.className='films';f.style.maxWidth='min(100%,'+Math.round(80/h)+'vh)';f.innerHTML='';var g=document.createElement('figure');cv=document.createElement('canvas');cv.width=1080;cv.height=Math.round(1080*V().h/540);g.append(cv);f.append(g);if(ready&&S[ST.n]&&S[ST.n].R)T=X[ST.film].len(S[ST.n].R)}
 function paint(hq){var v=V(),c=cv.getContext('2d'),k=2;c.setTransform(k,0,0,k,0,0);c.globalAlpha=1;c.textBaseline='alphabetic';if(!ready){c.fillStyle='#111';c.fillRect(0,0,v.w,v.h);c.fillStyle='#fff';c.textAlign='center';c.font='600 15px "Pretendard Variable",sans-serif';c.fillText('실제 지형을 받는 중입니다',v.w/2,v.h/2);return}
  c.save();c.beginPath();c.rect(0,0,v.w,v.h);c.clip();X[ST.film].draw(c,S[ST.n].R,t,v,{px:hq?1080:Math.round(540*Q)*2,lang:'ko',year:2026,runs:S[ST.n].runs});c.restore()}
-function load(){var n=ST.n,line=ST.film==='aerial',ky=key(),s=S[n];if(s&&s.ky!==ky){if(s.R)s.R.free();s=S[n]=null}Object.keys(S).forEach(function(k){if(k!==n&&S[k]&&S[k].R){S[k].R.free();S[k]=null}});ready=false;t=0;$('msg').textContent='실제 지형을 받는 중입니다.';if(!s){var o={year:2026,month:null,demo:true,list:list(n)},runs=A.lab.sample(o),lite=Math.min(screen.width,screen.height)<700;if(lite)Q=.8;s=S[n]={runs:runs,ky:ky,p:Promise.all([A.lab.load(runs.map(function(r){return Object.assign({},r)}),{small:lite||n==='22',say:function(){}}),X.ready,RMW_REC.ready,A.pics()]).then(function(g){G=g[0];return A.lab.land(G,lite).then(function(L){return ky==='a1'?RM_ROCK.load(L):L}).then(function(L){window.RM3_LINE=line;s.R=A.lab.flight(G,L,lite);window.RM3_LINE=false;if(!s.R)throw new Error('3D')})})}}var G;
+function load(){var n=ST.n,line=ST.film==='aerial',ky=key(),s=S[n];if(s&&s.ky!==ky){if(s.R)s.R.free();s=S[n]=null}Object.keys(S).forEach(function(k){if(k!==n&&S[k]&&S[k].R){S[k].R.free();S[k]=null}});ready=false;t=0;$('msg').textContent='실제 지형을 받는 중입니다.';if(!s){var o={year:2026,month:null,demo:true,list:list(n)},runs=A.lab.sample(o),lite=Math.min(screen.width,screen.height)<700;if(lite)Q=.8;s=S[n]={runs:runs,ky:ky,p:Promise.all([A.lab.load(runs.map(function(r){return Object.assign({},r)}),{small:lite||n==='22',say:function(){}}),X.ready,RMW_REC.ready,A.pics()]).then(function(g){G=g[0];return A.lab.land(G,lite).then(function(L){return ky==='a1'?RM_ROCK.load(L):L}).then(function(L){window.RM3_LINE=line;s.R=A.lab.flight(G,L,lite);window.RM3_LINE=false;if(!s.R)throw new Error('3D');return X.scroll.ready(s.R)})})}}var G;
  s.p.then(function(){if(ST.n!==n||S[n]!==s)return;ready=true;T=X[ST.film].len(s.R);$('msg').textContent='영상 길이 '+Math.round(T)+'초'}).catch(function(e){console.warn(e&&e.stack||e);$('msg').textContent='불러오지 못했습니다. ('+(e&&e.message)+')'})}
 window.LAB={seek:function(s){t=s<0?T+s:s;on=false},paint:paint,set:function(o){Object.assign(ST,o);mark();if(S[ST.n]&&S[ST.n].ky!==key())load()},get ok(){return ready},get T(){return T},get cvs(){return [cv]},get R(){return S[ST.n].R}};
 function tick(now){var d=Math.min(80,now-last);last=now;if(d>4){n0++;slow+=d>24?1:0;if(n0>=24){if(ready&&on&&slow>11&&Q>.5)Q=Math.max(.5,Q-.15);n0=slow=0}}if(ready&&on){t+=d/1000;if(t>T)t=0;$('seek').value=t/T*1000}if(on||!ready)paint();requestAnimationFrame(tick)}
