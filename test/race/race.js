@@ -88,7 +88,7 @@ precision highp float;in float U,S,W;uniform float cut,soft,al;uniform vec3 on,o
 
   // 바닥 그림(도로·물)을 읽는 땅 셰이더
   function landFS(X) { var t = X.TF, a = ' // 눈: 평평한 곳', b = ' // 공기: 멀수록'; if (t.indexOf(a) < 0 || t.indexOf(b) < 0) throw new Error('shader');
-    return t.replace('uniform float S0,SO;', 'uniform float S0,SO,HM;uniform sampler2D MP;uniform vec4 MB;').replace(a, ' vec3 mp=HM>.5?texture(MP,(P.xz-MB.xy)/MB.zw).rgb:vec3(0.);mp=smoothstep(.10,.55,mp);c=mix(c,vec3(.30,.235,.155)*(.8+.4*n3.b),mp.b*.75*(1.-mp.r));c=mix(c,mix(vec3(.20,.20,.205),vec3(.30,.295,.285),n5.b),mp.r*.94);\n' + a)
+    return t.replace('uniform float S0,SO;', 'uniform float S0,SO,HM;uniform sampler2D MP;uniform vec4 MB;').replace(a, ' vec3 mp=HM>.5?texture(MP,(P.xz-MB.xy)/MB.zw).rgb:vec3(0.);mp=smoothstep(.10,.55,mp);c=mix(c,vec3(.30,.235,.155)*(.8+.4*n3.b),mp.b*.75*(1.-mp.r));c=mix(c,mix(vec3(.135,.135,.14),vec3(.215,.21,.20),n5.b),mp.r*.92);\n' + a)
       .replace(b, ' if(mp.g>.01){vec3 W=normalize(vec3((n5.rg-.5)*.16+(n3.rg-.5)*.08,1.).xzy),rf=reflect(V,W);rf.y=abs(rf.y);float fr=.05+.95*pow(1.-clamp(dot(-V,W),0.,1.),5.);vec3 wa=mix(vec3(.012,.060,.072)*(Cs*.55*(.4+.6*sh)+Ca*1.3),sky(rf),clamp(fr+.14,0.,1.));wa+=Cs*pow(max(dot(rf,L),0.),180.)*1.2*sh;c=mix(c,wa,mp.g*(1.-mp.r));}\n' + b); }
   // 건물 벽에 층을 나누는 가는 띠
   function bldFS(X) { return X.BF.replace('uniform', 'uniform float FL;uniform').replace('vec3 c=k*(', 'if(abs(n.y)<.5){float q=P.y/FL,f=fract(q),w=fwidth(q);k*=mix(1.,mix(1.08,.50,smoothstep(.30,.40,f)*(1.-smoothstep(.72,.82,f))),clamp(1.2-w*1.6,0.,1.));}vec3 c=k*('); }
