@@ -38,6 +38,8 @@ void main(){
  float n=n1.b*.5+n2.b*.3+n3.b*.2;
  float hi=smoothstep(1.35,1.85,alt+(n-.5)*.5);
  float rk=S.z*smoothstep(.38,1.0,sl+max(R,0.)*6.),rock=smoothstep(1.05-.72*rk,1.75-.86*rk,sl+(ra.b-.5)*1.5+max(R,0.)*(3.2+7.*rk)+hi*.45+rk*(n2.b-.5)*1.3);
+ // 지도에 그려진 드러난 바위: 비탈이 완만해도 바위. 가장자리는 나무가 파고듦
+ float mk=S.w>.37?0.:smoothstep(.07,.21,S.w+(n3.b-.5)*.13+(n5.b-.5)*.09);rock=max(rock,mk);rk=max(rk,mk);
  // 잔 굴곡
  vec2 bf=(n2.rg-.5)*.7+(n3.rg-.5)*1.3+(n5.rg-.5)*1.1,br=((ra.rg-.5)*1.7+(rb.rg-.5)*1.5)*(1.+.5*rk);
  vec2 g=G+mix(bf*mix(1.,.45,hi),br,rock);vec3 N=normalize(vec3(-g.x,1.,-g.y));
@@ -124,7 +126,9 @@ precision highp float;layout(location=0)in vec3 a;layout(location=1)in vec3 b;la
   function mix(a, b, k) { return a + (b - a) * k; }
   // 바위산: 이름으로 아는 산은 정해 두고, 나머지는 실제 비탈이 얼마나 가파른지로 정함
   var ROCKY = { '설악산': 1, '북한산': 1, '백운대': 1, '인수봉': 1, '만경대': 1, '도봉산': 1, '월출산': 1, '대둔산': 1, '마이산': 1, '인왕산': 0.95, '관악산': 0.9, '불암산': 0.9, '주왕산': 0.9, '수락산': 0.85, '속리산': 0.85, '월악산': 0.8, '가야산': 0.8, '청량산': 0.8, '황석산': 0.8, '희양산': 0.9, '도락산': 0.8, '계룡산': 0.7, '천관산': 0.7, '금정산': 0.65, '팔공산': 0.6, '감악산': 0.55, '북악산': 0.5, '한라산': 0.3, '지리산': 0.2, '남산': 0.1, '태백산': 0.15, '소백산': 0.1, '덕유산': 0.15, '오대산': 0.1, '청계산': 0.1, '아차산': 0.35 };
-  function rocky(g, steep) { var k = ROCKY[g.name]; return k == null ? Math.max(0.2, Math.min(1, (steep - 0.05) / 0.25)) : k; }
+  function rocky(g, steep, m) { var k = ROCKY[g.name];
+    // 지도에 바위가 그려진 산은 그 자리를 따르고, 나머지 비탈은 약하게. 안 그려진 산은 목록, 목록에도 없으면 경사를 절반만 믿음
+    if (m) return k == null ? Math.max(0.12, Math.min(0.5, (steep - 0.05) / 0.25 * 0.5)) * (1 - 0.3 * m.lev) : k * (1 - 0.35 * m.lev - 0.25 * Math.min(1, m.pct / 4)); return k == null ? Math.max(0.2, Math.min(1, (steep - 0.05) / 0.25)) : k; }
   function n3(v) { var l = Math.hypot(v[0], v[1], v[2]); return v.map(function (x) { return x / l; }); }
   // L 해의 방향, Cs 햇빛, Ca 하늘에서 오는 빛, Ch 지평선, Cz 하늘 꼭대기, Cg 해 둘레
   var MOOD = {
