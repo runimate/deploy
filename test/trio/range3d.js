@@ -159,7 +159,7 @@ precision highp float;in float S,Z,U,W,X,TM;uniform float DR,F,al,far,pull,wide,
     function proj(p) { var M = MV.M, w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15]; return w < 0.08 ? null : [(M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]) / w * 0.5 + 0.5, 0.5 - (M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]) / w * 0.5, w]; }
     function seen(p) { var e = MV.e; for (var s = 1; s < 16; s++) { var m = s / 16 * 0.97, x = mix(e[0], p[0], m), z = mix(e[2], p[2], m); if (hAt(x, z) * (1 - Math.pow(1 - cl((MV.F - z) / 1.7), 3)) > mix(e[1], p[1] + 0.02, m)) return false; } return true; }
     function mark(t) { // 방금 그린 화면 기준 (0~1). tail: 지나온 길 [x, y, 보임, 나이 0~1]
-      if (!MV) return null; var p = spot(t), a = proj(line ? [p[0], over(p), p[2]] : p); if (!a) return null; var b = spot(Math.max(0, t - 0.06)), v = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) / 0.06, tail = [], N = 44; for (var i = 0; i < N; i++) { var tt = t - i * 0.042; if (tt < 0) break; var s = spot(tt), r = proj(s); if (!r) break; tail.push([r[0], r[1], seen(s), i / N]); }
+      if (!MV) return null; var p = spot(t), lf = line ? 1 - sm((t - OS - 0.2) / 1.6) : 0, a = proj(lf > 0 ? [p[0], mix(p[1], over(p), lf), p[2]] : p); if (!a) return null; var b = spot(Math.max(0, t - 0.06)), v = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) / 0.06, tail = [], N = 44; for (var i = 0; i < N; i++) { var tt = t - i * 0.042; if (tt < 0) break; var s = spot(tt), r = proj(s); if (!r) break; tail.push([r[0], r[1], seen(s), i / N]); }
       return { x: a[0], y: a[1], d: a[2], run: cl(v / 0.25), top: t - UP, tail: tail, dx: tail.length > 3 ? a[0] - tail[3][0] : 0 };
     }
     /* ---- REAL의 땅: 바위산은 암봉을 세우고, 백록담에는 물을 채움. 선 스타일의 땅은 그대로 둠 ---- */
