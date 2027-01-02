@@ -25,13 +25,13 @@ button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--in
 <fieldset><legend>비율</legend><div class="row" data-k="fmt"><button data-v="feed">피드 3:4</button><button data-v="story">스토리 9:16</button><button data-v="reels">릴스 9:16</button></div></fieldset>
 <p id="msg" role="status" style="margin-top:16px"></p></section></main>
 <script src="/beta/wrapped/record.js?v=8"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/face.js?v=2"></script><script src="/beta/wrapped/summit.js?v=38"></script>
-<script src="range3d.js?v=5"></script>
-<script src="real.js?v=1"></script>
-<script src="trio.js?v=7"></script>
+<script src="range3d.js?v=6"></script>
+<script src="real.js?v=2"></script>
+<script src="trio.js?v=8"></script>
 <script>
 (function(){
 var A=RMW_SUMMIT,X=RM_TRIO,$=function(i){return document.getElementById(i)},ST={film:'aerial',n:'12',fmt:'feed'},S={},t=0,on=true,last=0,ready=false,T=20,cv,Q=1,slow=0,n0=0,
-TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 산을 하나씩 넘어갑니다.',scroll:'INK를 두루마리 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 마지막에는 낙관이 찍힌 족자가 됩니다.',chart:'ENGRAVE를 탐험 지도로. 등고선 지도가 그려진 뒤 그대로 입체로 솟아오르고, 마지막에는 지도 위에 산맥이 서 있습니다.'};
+TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 사진 핀이 산을 타고 앞서 달립니다.',scroll:'INK를 두루마리 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 마지막에는 낙관이 찍힌 족자가 됩니다.',chart:'ENGRAVE를 탐험 지도로. 첫 지도 화면을 끝까지 유지한 채, 산마다 확대해 단면을 보여 주고, 마지막에는 같은 지도 위로 산이 솟아오릅니다.'};
 function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.some(function(d){return d[0]===f[0]})});return n==='5'?[0,1,3,9,11].map(function(i){return D[i]}):n==='12'?D:D.slice(0,8).concat(F,D.slice(8))}
 function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
 function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});$('desc').textContent=TX[ST.film];
