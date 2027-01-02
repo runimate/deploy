@@ -121,13 +121,13 @@ window.RM_TRIO = (function () {
       var S0 = (ZB - ZA) / mh, full = { x: 0, z: (ZA + ZB) / 2, S: S0, sk: 0, hs: 0 };
       function at(G) { return { x: G.top[0], z: G.top[2] + 0.30 * G.top[1], S: 2.35 * G.s / mw, sk: 0.62, hs: 1 }; }
       function lerp(a, b, k) { return { x: mix(a.x, b.x, k), z: mix(a.z, b.z, k), S: Math.exp(mix(Math.log(a.S), Math.log(b.S), k)), sk: mix(a.sk, b.sk, k), hs: mix(a.hs, b.hs, k) }; }
-      var rise = Object.assign({}, full, { z: full.z + 0.28, sk: window.SK || 0.75, hs: window.HZ || 1.15 }), C, vi = -1, va = 0, vu = 0;
+      var rise = Object.assign({}, full, { z: full.z + 0.28, sk: 0.9, hs: 1.02 }), C, vi = -1, va = 0, vu = 0;
       if (t < T1) { var k = s5((t - M) / this.IN); C = lerp(full, at(VS[0]), k); if (k > 0) { var kz = k < 1 ? (1 - Math.exp(-3 * k)) / (1 - Math.exp(-3)) : 1; C.x = mix(full.x, at(VS[0]).x, kz); C.z = mix(full.z, at(VS[0]).z, kz); } }
       else if (t < T2) { i = Math.min(n - 1, Math.floor((t - T1) / this.VD)); var u = t - T1 - i * this.VD, gl0 = s5((u - this.VD + 0.75) / 0.75); C = at(VS[i]); if (i < n - 1 && gl0 > 0) { C = lerp(C, at(VS[i + 1]), gl0); C.S *= 1 + 0.35 * Math.sin(Math.PI * gl0); } }
       else { k = s5((t - T2) / this.OUT); C = lerp(at(VS[n - 1]), rise, k); var ko = k > 0 ? (Math.exp(3 * k) - 1) / (Math.exp(3) - 1) : 0; C.x = mix(at(VS[n - 1]).x, 0, ko); C.z = mix(at(VS[n - 1]).z, rise.z, ko); }
       for (i = 0; i < n; i++) { var s0 = T1 + i * this.VD - 0.45, e0 = s0 + this.VD; if (t > s0 && t < e0) { vi = i; vu = t - s0; va = sm(vu / 0.25) * sm((e0 - t) / 0.2); } }
       var D = C.S * W / 2 / hx, ox = (mx - W / 2) * C.S, rev = mix(-2.2, ZB + 2.2, cl((t - 0.7) / (M - 1.5))), zoom = cl((t - M) / 0.6) * cl((T3 - 0.2 - t) / 0.6);
-      var q = { e: [C.x - ox, D, C.z - 0.0002 * D], l: [C.x - ox, 0, C.z], roll: 0, hx: hx, far: D * 5, F: t < M ? rev : 1e3, pull: 0, end: 1, hs: C.hs, sk: C.sk, mx: 0.45 * sm(C.hs) + (window.MQ || 0), ff: 1, nn: D * 0.4 };
+      var q = { e: [C.x - ox, D, C.z - 0.0002 * D], l: [C.x - ox, 0, C.z], roll: 0, hx: hx, far: D * 5, F: t < M ? rev : 1e3, pull: 0, end: 1, hs: C.hs, sk: C.sk, mx: 0.45 * sm(C.hs) + 0.4 * sm((t - T2) / this.OUT), ff: 1, nn: D * 0.4 };
       c.save(); c.beginPath(); c.rect(X0, Y0, mw, mh); c.clip(); gl(c, R, t, W, H, o, { style: 'engrave', tone: 'black', q: q, cy: 1 - 2 * my / H });
       function px(a) { return mx + (a - C.x) / C.S; } function py(b) { return my - (b - C.z) / C.S; }
       // 지도와 함께 움직이는 좌표선. 확대하면 사이에 가는 눈이 더 생김
