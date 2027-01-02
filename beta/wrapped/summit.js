@@ -402,7 +402,7 @@
   function film(st) { return st === 'aerial' || st === 'scroll' || st === 'chart'; } // 따로 만든 영상 셋 (trio.js)
   function kindOf(st) { return st === 'aerial' ? 'line' : st === 'real' ? 'rock' : 'plain'; } // 산 배치와 바위 자리가 필요한지
   function fits(F, st) { return F && !F.lost() && (F.kind === kindOf(st) || F.kind === 'rock' && kindOf(st) === 'plain'); }
-  var EV = 18; // range3d·real·rock·trio 파일 버전
+  var EV = 19; // range3d·real·rock·trio 파일 버전
   var ENG = null; function engine() { return ENG || (ENG = window.RM_R3 ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = HERE + 'range3d.js?v=' + EV; s.onload = function () { Promise.all(['real', 'rock', 'trio'].map(function (n) { return new Promise(function (k) { var g = document.createElement('script'); g.src = HERE + n + '.js?v=' + EV; g.onload = g.onerror = k; document.head.appendChild(g); }); })).then(function () { ok(); }); }; s.onerror = function () { ENG = null; s.remove(); no(new Error('range3d')); }; document.head.appendChild(s); })); }
   // 산 둘레의 실제 지형을 넓게 받아 옴. 한라산도 실제 분화구 크기 그대로
   function land(G, small) {

@@ -356,7 +356,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
           <button type="button" data-sum="scroll" aria-pressed="false">SCROLL</button>
           <button type="button" data-sum="chart" aria-pressed="false">CHART</button>
         </div>
-        <style>#faceBox.film .seg{display:none!important}</style><div id="faceBox" class="hidden"></div>
+        <style>#faceBox.film .seg,#faceBox.film p{display:none!important}</style><div id="faceBox" class="hidden"></div>
+        <p class="small hidden" id="filmNote" style="margin:6px 0 0"></p>
         <p class="small" id="peakInfo" style="margin:6px 0 0"></p>
       </div>
     </div>
@@ -415,7 +416,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 <script src="/lib/earcut.js"></script>
 <script src="globe.js?v=23"></script><!-- EARTH 지도 로딩 -->
 <script src="atlas.js?v=25"></script><!-- EARTH (3D 지도) -->
-<script src="face.js?v=2"></script><script src="summit.js?v=39"></script><!-- PEAKS (다녀온 산) -->
+<script src="face.js?v=2"></script><script src="summit.js?v=40"></script><!-- PEAKS (다녀온 산) -->
 <script src="demo.js"></script>
 <script src="/login.js"></script>
 <script src="/strava-file.js?v=4"></script><!-- 스트라바 ZIP 파일 읽기 -->
@@ -1511,7 +1512,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
   function toneTh(t) { return t === 'summit' ? TONE3[SUMST] : toneWas !== null ? toneWas : state.tone; }
   function peakLook(t) { t = t || (slides[0] && slides[0].name) || 'peaks'; return { tone: toneTh(t), style: styOf(t), lang: LANG, hq: exporting || VOW.exporting }; }
   function peakUI(S) {
-    $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var sm = !!slides[0] && slides[0].name === 'summit'; $('peakSeg').classList.toggle('hidden', sm); $('sumSeg').classList.toggle('hidden', !sm); $('filmSeg').classList.toggle('hidden', !sm); $('faceBox').classList.toggle('hidden', !sm || SUMST === 'chart'); $('faceBox').classList.toggle('film', isFilm()); var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
+    $('peakOpt').classList.toggle('hidden', !S); if (!S) return; var sm = !!slides[0] && slides[0].name === 'summit'; $('peakSeg').classList.toggle('hidden', sm); $('sumSeg').classList.toggle('hidden', !sm); $('filmSeg').classList.toggle('hidden', !sm); $('faceBox').classList.toggle('hidden', !sm || SUMST === 'chart'); $('faceBox').classList.toggle('film', isFilm()); window.RMW_FACE.tip($('tplStage'), sm && !isFilm()); $('filmNote').classList.toggle('hidden', !sm || !isFilm() || SUMST === 'chart'); $('filmNote').textContent = SUMST === 'aerial' ? K('사진은 왼쪽 위 프로필에 들어가고, 둘레의 링이 재생 위치를 따라 채워져요.', 'Your photo sits at the top left, and the ring around it fills as the video plays.') : K('사진은 마지막 장면의 도장 안에 들어가요.', 'Your photo goes inside the seal in the last scene.'); var i = S.info(); $('btnTplVid').disabled = $('btnTplImg').disabled = S.state !== 'ok';
     $('peakInfo').textContent = S.state === 'fail' ? K('지형을 불러오지 못했어요. 인터넷 연결을 확인하고 이 디자인을 다시 눌러주세요.', 'Couldn\'t load the terrain. Check your connection and tap this design again.')
       : S.state === 'none' ? K('코스가 지나간 산을 찾지 못했어요. 다른 종목이나 연도를 골라주세요.', 'No mountains found on your routes. Try another sport or year.')
       : S.state !== 'ok' ? K('지형을 불러오는 중이에요. 다 불러오면 저장할 수 있어요.', 'Loading the terrain. You can save once it\'s done.')
@@ -1621,7 +1622,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
     var GL = null; // EARTH 지도를 처음 받을 때만 지구본을 띄움
     if (redrawThumbs !== false && !(tpl === 'earth' && !atlasOf().loaded())) drawThumbs();
     if (tpl !== 'report') {
-      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc); window.RMW_FACE.tip($('tplStage'), tpl === 'summit');
+      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; $('tplStage').appendChild(tc); window.RMW_FACE.tip($('tplStage'), tpl === 'summit' && !isFilm());
       var A = tpl === 'earth' ? atlasOf() : isPk(tpl) ? peaksOf() : FREE[tpl] === 2 ? mkNext() : FREE[tpl] ? mkPlay() : R, one = { cv: tc, no: '', isRoute: true, name: tpl, ms: window.RMW_PLAY.LEN[tpl] || window.RMW_ROUTES.MS, draw: function (c, p) { if (isPk(tpl)) { if (A.state === 'ok' && !A.need(styOf(tpl))) A.draw(c, p * A.ms, V, peakLook(tpl)); else window.RMW_SUMMIT.wait(c, V, Object.assign(peakLook(tpl), { u: U(), year: state.year, month: isMo() ? state.month : null, msg: A.state === 'none' ? 'No peaks found' : A.state === 'fail' ? 'The terrain did not load' : '' })); } else if (tpl === 'stack' && PHO.mode() === 'cut' && !exporting) PHO.edit(c); else A.draw(c, p, V, tpl, state.tone); } };
       slides = [one]; cur = 0; guides();
       tc.addEventListener('click', function () { if (!PHO.mode()) play(one); });
