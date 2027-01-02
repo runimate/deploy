@@ -15,7 +15,7 @@ h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:700;letter-spacing
 fieldset{border:0;padding:0;margin:20px 0 0}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px}
 button{font:700 15px/1.2 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}#play{min-width:88px}#desc{min-height:3.2em;margin-top:12px}
-.rmF h3{font-size:15px;margin:0 0 8px}.rmF .seg{display:flex;gap:8px}.rmF{margin-top:20px}.rmF-btns button{border-radius:99px!important;border-color:var(--line)!important}</style></head><body><main>
+.rmF h3{font-size:15px;margin:0 0 8px}.rmF .seg{display:none!important}.rmF{margin-top:20px}.rmF-btns button{border-radius:99px!important;border-color:var(--line)!important}</style></head><body><main>
 <section><div class="films two" id="films"></div>
 <div class="bar"><button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div></section>
 <section><h1>같은 산, 세 가지 영상</h1><p id="desc"></p>
@@ -27,11 +27,11 @@ button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--in
 <script src="/beta/wrapped/record.js?v=8"></script><script src="/lib/earcut.js"></script><script src="/beta/wrapped/face.js?v=2"></script><script src="/beta/wrapped/summit.js?v=38"></script>
 <script src="range3d.js?v=9"></script>
 <script src="real.js?v=2"></script>
-<script src="trio.js?v=10"></script>
+<script src="trio.js?v=11"></script>
 <script>
 (function(){
 var A=RMW_SUMMIT,X=RM_TRIO,$=function(i){return document.getElementById(i)},ST={film:'aerial',n:'12',fmt:'feed'},S={},t=0,on=true,last=0,ready=false,T=20,cv,Q=1,slow=0,n0=0,
-TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 사진 핀이 산을 타고 앞서 달립니다.',scroll:'INK를 두루마리 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 마지막에는 낙관이 찍힌 족자가 됩니다.',chart:'ENGRAVE를 탐험 지도로. 첫 지도 화면을 끝까지 유지한 채, 산마다 확대해 단면을 보여 주고, 마지막에는 같은 지도 위로 산이 솟아오릅니다.'};
+TX={aerial:'REAL을 드론 다큐멘터리로. 새벽에 떠서 산맥을 지나는 동안 해가 동쪽에서 서쪽으로 넘어가고, 왼쪽 위 프로필 둘레의 링이 재생 위치를 따라 채워집니다.',scroll:'INK를 두루마리 산수화로. 옆으로 쭉 이동하는 동안 붓이 산을 하나씩 그리고, 마지막에는 낙관이 찍힌 족자가 됩니다.',chart:'ENGRAVE를 탐험 지도로. 첫 지도 화면을 끝까지 유지한 채, 산마다 확대해 단면을 보여 주고, 마지막에는 같은 지도 위로 산이 솟아오릅니다.'};
 function list(n){var D=A.lab.DEMO,F=A.lab.FAMED.filter(function(f){return !D.some(function(d){return d[0]===f[0]})});return n==='5'?[0,1,3,9,11].map(function(i){return D[i]}):n==='12'?D:D.slice(0,8).concat(F,D.slice(8))}
 function V(){return ST.fmt==='feed'?{x:0,y:0,w:540,h:720}:ST.fmt==='story'?{x:0,y:-120,w:540,h:960}:{x:19,y:-98,w:540,h:960}}
 function mark(){document.querySelectorAll('[data-k]').forEach(function(r){r.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',ST[r.dataset.k]===b.dataset.v)})});$('desc').textContent=TX[ST.film];
